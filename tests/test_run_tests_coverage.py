@@ -1926,16 +1926,25 @@ def test_custom_timeout_op_accuracy():
 
     # Mock run_cmd to capture the timeout value
     captured_timeout = []
+
     def mock_run_cmd(op, cmd, cwd, env, timeout, flavor):
         captured_timeout.append(timeout)
         return 0
 
     monkeypatch.setattr(run_tests, "run_cmd", mock_run_cmd)
     monkeypatch.setattr(run_tests, "get_env", lambda gpu: {})
-    monkeypatch.setattr(run_tests, "parse_accuracy_data", lambda f: {
-        "status": "Passed", "total": 1, "passed": 1, "failed": 0,
-        "skipped": 0, "errors": 0
-    })
+    monkeypatch.setattr(
+        run_tests,
+        "parse_accuracy_data",
+        lambda f: {
+            "status": "Passed",
+            "total": 1,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "errors": 0,
+        },
+    )
 
     # Run the function
     run_tests.run_accuracy_q(0, "custom_timeout_op")
@@ -1978,16 +1987,25 @@ def test_default_op_accuracy():
 
     # Mock run_cmd to capture timeout
     captured_timeout = []
+
     def mock_run_cmd(op, cmd, cwd, env, timeout, flavor):
         captured_timeout.append(timeout)
         return 0
 
     monkeypatch.setattr(run_tests, "run_cmd", mock_run_cmd)
     monkeypatch.setattr(run_tests, "get_env", lambda gpu: {})
-    monkeypatch.setattr(run_tests, "parse_accuracy_data", lambda f: {
-        "status": "Passed", "total": 1, "passed": 1, "failed": 0,
-        "skipped": 0, "errors": 0
-    })
+    monkeypatch.setattr(
+        run_tests,
+        "parse_accuracy_data",
+        lambda f: {
+            "status": "Passed",
+            "total": 1,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "errors": 0,
+        },
+    )
 
     # Run the function
     run_tests.run_accuracy_q(0, "default_op")
@@ -2029,6 +2047,7 @@ def test_perf_op_performance():
 
     # Mock run_cmd to capture timeout
     captured_timeout = []
+
     def mock_run_cmd(op, cmd, cwd, env, timeout, flavor):
         captured_timeout.append(timeout)
         return 0

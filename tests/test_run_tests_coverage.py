@@ -1732,6 +1732,21 @@ def test_fast_op_accuracy():
     test_malformed.write_text("this is not valid python @#$%", encoding="utf-8")
     assert run_tests.get_op_timeout_from_tests("bad_op") is None
 
+    # Test 5: Marker with non-int value (string)
+    test_wrong_type = tests_dir / "test_wrong_type_op.py"
+    test_wrong_type.write_text(
+        """
+import pytest
+
+@pytest.mark.op_timeout("not_a_number")
+@pytest.mark.wrong_type_op
+def test_wrong_type_op_accuracy():
+    pass
+""",
+        encoding="utf-8",
+    )
+    assert run_tests.get_op_timeout_from_tests("wrong_type_op") is None
+
 
 def test_get_op_timeout_from_benchmark(tmp_path, monkeypatch):
     """Test reading op_timeout marker from benchmark files."""
@@ -1776,6 +1791,21 @@ def test_light_op_performance():
     bench_malformed = benchmark_dir / "test_broken_op.py"
     bench_malformed.write_text("syntax error !!!", encoding="utf-8")
     assert run_tests.get_op_timeout_from_benchmark("broken_op") is None
+
+    # Test 5: Marker with non-int value (float)
+    bench_wrong_type = benchmark_dir / "test_float_timeout_op.py"
+    bench_wrong_type.write_text(
+        """
+import pytest
+
+@pytest.mark.op_timeout(123.45)
+@pytest.mark.float_timeout_op
+def test_float_timeout_op_performance():
+    pass
+""",
+        encoding="utf-8",
+    )
+    assert run_tests.get_op_timeout_from_benchmark("float_timeout_op") is None
 
 
 def test_run_accuracy_q_uses_op_timeout(tmp_path, monkeypatch):

@@ -1921,9 +1921,12 @@ def test_perf_op_performance():
 
     monkeypatch.setattr(run_tests, "run_cmd", mock_run_cmd)
     monkeypatch.setattr(run_tests, "get_env", lambda gpu: {})
-    monkeypatch.setattr(run_tests, "parse_benchmark_data", lambda f: {
-        "status": "Passed"
-    })
+    monkeypatch.setattr(
+        run_tests,
+        "parse_perf_data",
+        lambda op, f, speedup_source: {"status": "Passed"},
+    )
+    monkeypatch.setattr(run_tests, "invalid_latency_cases", lambda data: [])
 
     # Run the function
     run_tests.run_benchmark_q(0, "perf_op")
@@ -1970,9 +1973,12 @@ def test_standard_op_performance():
 
     monkeypatch.setattr(run_tests, "run_cmd", mock_run_cmd)
     monkeypatch.setattr(run_tests, "get_env", lambda gpu: {})
-    monkeypatch.setattr(run_tests, "parse_benchmark_data", lambda f: {
-        "status": "Passed"
-    })
+    monkeypatch.setattr(
+        run_tests,
+        "parse_perf_data",
+        lambda op, f, speedup_source: {"status": "Passed"},
+    )
+    monkeypatch.setattr(run_tests, "invalid_latency_cases", lambda data: [])
 
     # Run the function
     run_tests.run_benchmark_q(0, "standard_op")

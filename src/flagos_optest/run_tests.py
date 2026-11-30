@@ -949,7 +949,9 @@ def get_op_timeout_from_tests(op):
                     ):
                         # Found @pytest.mark.op_timeout(seconds)
                         if isinstance(decorator.args[0], ast.Constant):
-                            return int(decorator.args[0].value)
+                            value = decorator.args[0].value
+                            if isinstance(value, int):
+                                return value
         return None
     except Exception:
         return None
@@ -984,7 +986,9 @@ def get_op_timeout_from_benchmark(op):
                     ):
                         # Found @pytest.mark.op_timeout(seconds)
                         if isinstance(decorator.args[0], ast.Constant):
-                            return int(decorator.args[0].value)
+                            value = decorator.args[0].value
+                            if isinstance(value, int):
+                                return value
         return None
     except Exception:
         return None

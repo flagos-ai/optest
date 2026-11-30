@@ -1747,6 +1747,26 @@ def test_wrong_type_op_accuracy():
     )
     assert run_tests.get_op_timeout_from_tests("wrong_type_op") is None
 
+    # Test 6: Multiple functions, first has wrong type, second has correct int
+    test_multiple = tests_dir / "test_multi_func_op.py"
+    test_multiple.write_text(
+        """
+import pytest
+
+@pytest.mark.op_timeout("wrong")
+@pytest.mark.multi_func_op
+def test_multi_func_op_first():
+    pass
+
+@pytest.mark.op_timeout(4500)
+@pytest.mark.multi_func_op
+def test_multi_func_op_second():
+    pass
+""",
+        encoding="utf-8",
+    )
+    assert run_tests.get_op_timeout_from_tests("multi_func_op") == 4500
+
 
 def test_get_op_timeout_from_benchmark(tmp_path, monkeypatch):
     """Test reading op_timeout marker from benchmark files."""
@@ -1806,6 +1826,26 @@ def test_float_timeout_op_performance():
         encoding="utf-8",
     )
     assert run_tests.get_op_timeout_from_benchmark("float_timeout_op") is None
+
+    # Test 6: Multiple functions, first has wrong type, second has correct int
+    bench_multiple = benchmark_dir / "test_multi_bench_op.py"
+    bench_multiple.write_text(
+        """
+import pytest
+
+@pytest.mark.op_timeout(999.99)
+@pytest.mark.multi_bench_op
+def test_multi_bench_op_first():
+    pass
+
+@pytest.mark.op_timeout(6000)
+@pytest.mark.multi_bench_op
+def test_multi_bench_op_second():
+    pass
+""",
+        encoding="utf-8",
+    )
+    assert run_tests.get_op_timeout_from_benchmark("multi_bench_op") == 6000
 
 
 def test_run_accuracy_q_uses_op_timeout(tmp_path, monkeypatch):

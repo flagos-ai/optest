@@ -1767,6 +1767,29 @@ def test_multi_func_op_second():
     )
     assert run_tests.get_op_timeout_from_tests("multi_func_op") == 4500
 
+    # Test 7: Marker with variable (not a constant), then another function with valid int
+    # This covers the branch where ast.Constant check fails and continues to next node
+    test_variable = tests_dir / "test_var_timeout_op.py"
+    test_variable.write_text(
+        """
+import pytest
+
+TIMEOUT_VAR = 3600
+
+@pytest.mark.op_timeout(TIMEOUT_VAR)
+@pytest.mark.var_timeout_op
+def test_var_timeout_op_first():
+    pass
+
+@pytest.mark.op_timeout(5500)
+@pytest.mark.var_timeout_op
+def test_var_timeout_op_second():
+    pass
+""",
+        encoding="utf-8",
+    )
+    assert run_tests.get_op_timeout_from_tests("var_timeout_op") == 5500
+
 
 def test_get_op_timeout_from_benchmark(tmp_path, monkeypatch):
     """Test reading op_timeout marker from benchmark files."""
@@ -1846,6 +1869,27 @@ def test_multi_bench_op_second():
         encoding="utf-8",
     )
     assert run_tests.get_op_timeout_from_benchmark("multi_bench_op") == 6000
+
+    # Test 7: Marker with expression (not a constant), then another function with valid int
+    # This covers the branch where ast.Constant check fails and continues to next node
+    bench_expression = benchmark_dir / "test_expr_timeout_op.py"
+    bench_expression.write_text(
+        """
+import pytest
+
+@pytest.mark.op_timeout(60 * 100)
+@pytest.mark.expr_timeout_op
+def test_expr_timeout_op_first():
+    pass
+
+@pytest.mark.op_timeout(7500)
+@pytest.mark.expr_timeout_op
+def test_expr_timeout_op_second():
+    pass
+""",
+        encoding="utf-8",
+    )
+    assert run_tests.get_op_timeout_from_benchmark("expr_timeout_op") == 7500
 
 
 def test_run_accuracy_q_uses_op_timeout(tmp_path, monkeypatch):

@@ -156,20 +156,20 @@ flagos-optest --start mul --stages all --gpus 0
 # tests/test_grouped_topk.py
 import pytest
 
+
 @pytest.mark.op_timeout(7200)  # 此算子需要 7200 秒
 @pytest.mark.grouped_topk
-def test_grouped_topk_accuracy():
-    ...
+def test_grouped_topk_accuracy(): ...
 ```
 
 ```python
 # benchmark/test_grouped_topk.py
 import pytest
 
+
 @pytest.mark.op_timeout(9000)  # 性能测试可能需要更长时间
 @pytest.mark.grouped_topk
-def test_grouped_topk_performance():
-    ...
+def test_grouped_topk_performance(): ...
 ```
 
 **超时优先级（从高到低）：**

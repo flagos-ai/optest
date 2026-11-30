@@ -165,20 +165,20 @@ Individual operators can override the global `--timeout` value by adding the
 # tests/test_grouped_topk.py
 import pytest
 
+
 @pytest.mark.op_timeout(7200)  # This operator needs 7200 seconds
 @pytest.mark.grouped_topk
-def test_grouped_topk_accuracy():
-    ...
+def test_grouped_topk_accuracy(): ...
 ```
 
 ```python
 # benchmark/test_grouped_topk.py
 import pytest
 
+
 @pytest.mark.op_timeout(9000)  # Performance test may need more time
 @pytest.mark.grouped_topk
-def test_grouped_topk_performance():
-    ...
+def test_grouped_topk_performance(): ...
 ```
 
 **Timeout priority (highest to lowest):**

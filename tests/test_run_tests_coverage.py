@@ -2081,6 +2081,7 @@ def test_standard_op_performance():
 
     # Mock run_cmd to capture timeout
     captured_timeout = []
+
     def mock_run_cmd(op, cmd, cwd, env, timeout, flavor):
         captured_timeout.append(timeout)
         return 0
@@ -2100,4 +2101,3 @@ def test_standard_op_performance():
     # Verify global timeout was used
     assert len(captured_timeout) == 1
     assert captured_timeout[0] == 2400
-

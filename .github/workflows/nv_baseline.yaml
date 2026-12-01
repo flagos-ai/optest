@@ -473,12 +473,27 @@ jobs:
           uv pip install --python python3 'flash-moba @ git+https://github.com/mit-han-lab/flash-moba.git@39d9ac043b271d046a2181a9991e99a26b67bca1'
 
           # Patch fla to skip tilelang import (Python 3.12 incompatible)
-          echo "[Patch] Disabling tilelang import in fla to avoid Python 3.12 AttributeError"
-          SINKHORN_INIT="/flagos/lib/python3.12/site-packages/fla/ops/utils/sinkhorn/__init__.py"
-          if [ -f "$SINKHORN_INIT" ]; then
-            sed -i '/from fla.ops.utils.sinkhorn import tilelang/d' "$SINKHORN_INIT"
-            echo "[Patch] Removed tilelang import from $SINKHORN_INIT"
-          fi
+          echo "[Patch] Disabling tilelang in fla to avoid Python 3.12 AttributeError"
+          python3 - <<'EOF'
+import os
+sinkhorn_init = "/flagos/lib/python3.12/site-packages/fla/ops/utils/sinkhorn/__init__.py"
+if os.path.exists(sinkhorn_init):
+    with open(sinkhorn_init, 'r') as f:
+        content = f.read()
+
+    # Replace tilelang import with pass to avoid IndentationError
+    content = content.replace(
+        'from fla.ops.utils.sinkhorn import tilelang  # noqa: F401',
+        'pass  # tilelang disabled for Python 3.12 compatibility'
+    )
+
+    with open(sinkhorn_init, 'w') as f:
+        f.write(content)
+
+    print(f"[Patch] Successfully patched {sinkhorn_init}")
+else:
+    print(f"[Patch] Warning: {sinkhorn_init} not found")
+EOF
 
           echo "[Deps] Verifying FlagAttention installation"
           python3 -c "import flag_attn; print('flag_attn OK')"

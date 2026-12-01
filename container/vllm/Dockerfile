@@ -155,6 +155,13 @@ RUN --mount=type=cache,id=flagos-apt-vllm,target=/var/cache/apt \
         fi; \
     fi
 
+# --- Index strategy -------------------------------------------
+# The uv installs below pair --index-url with --extra-index-url and add
+# --index-strategy unsafe-best-match. The FlagOS daily and vendor indexes
+# carry dev and +flagos wheels whose base name also exists on the public
+# tencent mirror; uv's default first-index strategy would stop at tencent
+# and miss them. -c /tmp/protect.txt still pins torch/triton/numpy either way.
+
 # --- FlagTree (staging-swap, mirrors ops-test pattern) --------
 
 # Install to /opt/flagtree.new and replace /opt/flagtree only on success,
@@ -168,6 +175,7 @@ RUN --mount=type=cache,id=flagos-uv-${FLAGTREE_PACKAGE},target=/root/.cache/uv \
             --python /flagos/bin/python \
             --index-url "${FLAGOS_PYPI_DAILY}" \
             --extra-index-url "${EXTRA_PYPI}" \
+            --index-strategy unsafe-best-match \
             --no-deps \
             --target /opt/flagtree.new \
             -c /tmp/protect.txt \
@@ -186,6 +194,7 @@ RUN --mount=type=cache,id=flagos-uv-flaggems,target=/root/.cache/uv \
             --python /flagos/bin/python \
             --index-url "${FLAGOS_PYPI_DAILY}" \
             --extra-index-url "${EXTRA_PYPI}" \
+            --index-strategy unsafe-best-match \
             --no-deps \
             -c /tmp/protect.txt \
             "flag-gems==${FLAGGEMS_VERSION}"; \
@@ -201,6 +210,7 @@ RUN --mount=type=cache,id=flagos-uv-vllm,target=/root/.cache/uv \
         --python /flagos/bin/python \
         --index-url "${FLAGOS_PYPI}" \
         --extra-index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
         -c /tmp/protect.txt \
         "vllm==${VLLM_VERSION}+flagos"
 
@@ -212,6 +222,7 @@ RUN --mount=type=cache,id=flagos-uv-plugin-fl,target=/root/.cache/uv \
             --python /flagos/bin/python \
             --index-url "${FLAGOS_PYPI}" \
             --extra-index-url "${EXTRA_PYPI}" \
+            --index-strategy unsafe-best-match \
             -c /tmp/protect.txt \
             "vllm-plugin-fl==${PLUGIN_FL_VERSION}"; \
     fi
@@ -227,6 +238,7 @@ RUN --mount=type=cache,id=flagos-uv-flagcx,target=/root/.cache/uv \
             --python /flagos/bin/python \
             --index-url "${FLAGOS_PYPI}" \
             --extra-index-url "${EXTRA_PYPI}" \
+            --index-strategy unsafe-best-match \
             -c /tmp/protect.txt \
             "flagcx==${FLAGCX_VERSION}"; \
     fi
@@ -269,6 +281,7 @@ RUN --mount=type=cache,id=flagos-uv-extra-vllm,target=/root/.cache/uv \
                 --python /flagos/bin/python \
                 --index-url "${_url}" \
                 --extra-index-url "${EXTRA_PYPI}" \
+                --index-strategy unsafe-best-match \
                 -c /tmp/protect.txt \
                 "${_spec}"; \
         done; \

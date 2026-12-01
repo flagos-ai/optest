@@ -158,10 +158,17 @@ are never replaced.
 
 Each `RUN --mount=type=cache` block is keyed by vendor package name and
 points to `/root/.cache/uv` inside the container. Docker manages this
-cache under the BuildKit storage on the runner host.
+cache under the BuildKit storage on the runner host, and because the
+self-hosted runners are long-lived it persists between runs.
 
-The `--cache-from/--cache-to type=local` layer cache is stored at
-`<output_base_dir>/docker-build-cache/<vendor>` on the runner.
+The build uses the default buildx `docker` driver, which supports
+`--mount=type=cache` but cannot export a `--cache-to/--cache-from
+type=local` layer cache — that is only supported by the `docker-container`
+driver, which needs the `moby/buildkit` image the runners cannot pull, and
+which would also keep the built image out of the local store the verify
+step runs `docker run` against. The `type=local` export is therefore not
+used; dockerd's own layer cache plus the `--mount=type=cache` mounts
+provide cross-run caching on these persistent runners.
 
 ## Verify process
 

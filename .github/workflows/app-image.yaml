@@ -98,6 +98,27 @@ jobs:
       matrix: ${{ fromJson(needs.set-matrix.outputs.matrix) }}
 
     steps:
+      # Reset any root-owned files left in this shared runner workspace by a
+      # previous container job. ops-test.yaml runs its test job inside a
+      # container as root (its checkout + "Fix git safe directory" steps run as
+      # the container root), leaving root-owned files in the same self-hosted
+      # runner workspace. This build job runs on the host as a non-root user,
+      # so without a reset actions/checkout fails with "Permission denied" on
+      # .git/index.lock / FETCH_HEAD. Best-effort: a no-op where the runner
+      # already owns the tree, and a warning (not a hard failure) where sudo is
+      # unavailable.
+      - name: Reset workspace ownership
+        run: |
+          set +x
+          ws="${GITHUB_WORKSPACE}"
+          { [ -n "${ws}" ] && [ -d "${ws}" ]; } || exit 0
+          if find "${ws}" ! -uid "$(id -u)" -print -quit 2>/dev/null | grep -q .; then
+            echo "Foreign-owned files detected in workspace; resetting ownership."
+            sudo -n chown -R "$(id -u):$(id -g)" "${ws}" 2>/dev/null \
+              || { sudo -n rm -rf "${ws:?}" 2>/dev/null && mkdir -p "${ws}"; } \
+              || echo "WARNING: could not reset workspace ownership (no sudo?); checkout may fail." >&2
+          fi
+
       - name: Checkout optest
         uses: actions/checkout@v4
 
@@ -144,6 +165,15 @@ jobs:
           done < <(echo '${{ toJson(matrix.build_args) }}' \
             | python3 -c 'import json,sys; print("\n".join(f"{k}={v}" for k,v in json.load(sys.stdin).items()))')
 
+          # Layer/package caching is handled by the Dockerfiles' BuildKit
+          # `RUN --mount=type=cache` mounts, which the default buildx `docker`
+          # driver supports and which persist in dockerd between runs on these
+          # long-lived self-hosted runners. We intentionally do NOT pass
+          # `--cache-to/--cache-from type=local`: local-cache export is only
+          # supported by the `docker-container` driver, which needs the
+          # moby/buildkit image (unreachable from these runners) and would also
+          # keep the built image out of the local store the verify step runs
+          # `docker run` against.
           DOCKER_BUILDKIT=1 docker build \
             --file "container/${{ matrix.app }}/Dockerfile" \
             --tag "${{ matrix.image_tag }}" \
@@ -158,8 +188,6 @@ jobs:
             --build-arg "UV_INDEXED_PACKAGES=${{ matrix.uv_indexed_packages }}" \
             "${app_build_args[@]}" \
             "${proxy_args[@]}" \
-            --cache-from "type=local,src=${{ matrix.docker_cache_dir }}" \
-            --cache-to   "type=local,dest=${{ matrix.docker_cache_dir }},mode=max" \
             container
 
       # -- For skip_build stacks: pull the existing image as the test target --

@@ -154,9 +154,12 @@ platforms:
         # Platform-wide: required on every metax app image.
         env: "MACA_DIRECT_DISPATCH=1\nFLAGTREE_BACKEND=metax"
         apps:
-          vllm:
-            # Generic vLLM 0.32 FL plugin (shared with nvidia/ascend/iluvatar).
-            plugin_fl_version: "0.5.0.dev0_g814b6d3.d20261117"
+          # vllm-plugin-fl temporarily disabled: the configured generic version
+          # 0.5.0.dev0_g814b6d3.d20261117 is not published on the metax index
+          # (only maca-tagged 0.2.x / 0.3.0 builds exist there). Re-enable by
+          # restoring plugin_fl_version once a matching wheel is available:
+          #   plugin_fl_version: "0.5.0.dev0_g814b6d3.d20261117"
+          vllm: {}
           megatron: {}
           sglang: {}
 
@@ -170,8 +173,11 @@ platforms:
             plugin_fl_version: "0.3.0"
           megatron: {}
           sglang:
-            # sglang-fl wheel + sgl-kernel-shim on flagos-pypi-hygon.
-            plugin_fl_version: "0.1.dev1+g440208beb"
+            # sgl-kernel-shim on flagos-pypi-hygon. sglang-fl is temporarily
+            # omitted: no matching wheel is published on the hygon or daily
+            # index (both 404). Re-enable by restoring plugin_fl_version once a
+            # wheel is available:
+            #   plugin_fl_version: "0.1.dev1+g440208beb"
             sgl_kernel_shim_version: "0.5.18"
 
   mthreads:

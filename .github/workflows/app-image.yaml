@@ -138,12 +138,7 @@ jobs:
           while IFS='=' read -r key value; do
             [ -n "${key}" ] && app_build_args+=(--build-arg "${key}=${value}")
           done < <(echo '${{ toJson(matrix.build_args) }}' \
-            | python3 -c "
-import json,sys
-d=json.load(sys.stdin)
-for k,v in d.items():
-    print(f'{k}={v}')
-")
+            | python3 -c 'import json,sys; print("\n".join(f"{k}={v}" for k,v in json.load(sys.stdin).items()))')
 
           DOCKER_BUILDKIT=1 docker build \
             --file "container/${{ matrix.app }}/Dockerfile" \

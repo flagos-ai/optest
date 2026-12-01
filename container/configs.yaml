@@ -164,7 +164,7 @@ platforms:
     BW1000:
       dtk26.04:
         base_image: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.04:2.3.0
-        flagtree_package: flagtree-hygon-dtk26.04
+        flagtree_package: flagtree-hcu
         apps:
           vllm:
             plugin_fl_version: "0.3.0"

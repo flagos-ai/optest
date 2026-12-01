@@ -142,17 +142,27 @@ if [[ -z "${RUNTIME_IMAGE}" ]]; then
     exit 2
 fi
 
-# Device run flags from backend YAML.
+# Device run flags from backend YAML. optest backends express the runtime
+# container config as `container_options` (a folded scalar of docker flags:
+# --privileged, --device=..., --ipc=host, caps) plus `container_volumes` (a list
+# of src:dst[:mode] bind mounts, e.g. hygon's /opt/hyhal, which ships
+# libamd_smi.so). Compose both into `docker run` flags, mirroring how
+# ops-test.yaml applies `options:` and `volumes:` to its job container. Without
+# the devices/mounts the container has no GPU and no vendor HAL libraries, so
+# `import torch` fails on hardware that loads them at import time.
 RUN_FLAGS=$(python3 -c "
-import yaml, sys
+import yaml
 backend_file = '${REPO_ROOT}/.github/configs/backends/${BACKEND}.yaml'
 try:
     with open(backend_file) as f:
-        cfg = yaml.safe_load(f)
-    flags = cfg.get('docker_run_flags', '') or ''
-    print(flags)
+        cfg = yaml.safe_load(f) or {}
 except FileNotFoundError:
-    print('')
+    cfg = {}
+parts = (cfg.get('container_options') or '').split()
+for vol in (cfg.get('container_volumes') or []):
+    if vol:
+        parts += ['-v', str(vol)]
+print(' '.join(parts))
 ")
 
 if [[ " ${RUN_FLAGS} " != *" --network "* ]]; then

@@ -466,8 +466,19 @@ jobs:
           echo "[Deps] Installing flash-attn-4"
           uv pip install --python python3 'flash-attn-4[cu13] @ git+https://github.com/Dao-AILab/flash-attention.git@54b044c8cf897dfcc2577a665559d1bfda0bfc80#subdirectory=flash_attn/cute'
 
+          echo "[Deps] Installing flash-attn 3 for FA3 extension (diffkv_attention)"
+          uv pip install --python python3 'flash-attn>=3.0.0' || echo "[Deps] FA3 optional, continuing"
+
           echo "[Deps] Installing flash-moba"
           uv pip install --python python3 'flash-moba @ git+https://github.com/mit-han-lab/flash-moba.git@39d9ac043b271d046a2181a9991e99a26b67bca1'
+
+          # Patch fla to skip tilelang import (Python 3.12 incompatible)
+          echo "[Patch] Disabling tilelang import in fla to avoid Python 3.12 AttributeError"
+          SINKHORN_INIT="/flagos/lib/python3.12/site-packages/fla/ops/utils/sinkhorn/__init__.py"
+          if [ -f "$SINKHORN_INIT" ]; then
+            sed -i '/from fla.ops.utils.sinkhorn import tilelang/d' "$SINKHORN_INIT"
+            echo "[Patch] Removed tilelang import from $SINKHORN_INIT"
+          fi
 
           echo "[Deps] Verifying FlagAttention installation"
           python3 -c "import flag_attn; print('flag_attn OK')"

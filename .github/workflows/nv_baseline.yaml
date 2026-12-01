@@ -443,11 +443,14 @@ jobs:
           mkdir -p "${UV_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
           cd "${GITHUB_WORKSPACE}/target"
-          # Install without nvidia extra first (避免 tilelang/tvm 冲突)
-          # 然后手动安装 flash-linear-attention 和 flash-attn-4，跳过 flash-moba
+          # Install the base project with the `test` extra only. The `nvidia`
+          # extra is applied by hand below: resolving it as a whole pulls in
+          # tilelang/tvm, which conflict in this image.
           uv pip install --python python3 -e .[test]
 
-          # 手动安装需要的依赖，跳过 tilelang
+          # flash-linear-attention's own resolution pulls in tilelang too, so
+          # install it with --no-deps and add back just the dependencies the
+          # baseline modules actually need.
           echo "[Deps] Installing flash-linear-attention (skipping tilelang optional)"
           uv pip install --python python3 'flash-linear-attention' --no-deps
           uv pip install --python python3 'fla-core' 'apache-tvm-ffi' 'quack-kernels'

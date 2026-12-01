@@ -223,7 +223,14 @@ def _build_per_kernel(agg, tensor_metric):
 
 
 def profile_with_ncu(
-    op_name, profile_script, shape, dtype_str, report_dir=None, ncu_repeats=1
+    op_name,
+    profile_script,
+    shape,
+    dtype_str,
+    report_dir=None,
+    ncu_repeats=1,
+    *,
+    is_inplace=False,
 ):
     tensor_metric = FLOP_TENSOR_CORE.get(dtype_str)
     metrics = list(FLOP_CUDA_CORE) + [MEMORY_BYTES, *UTIL.values(), DURATION]
@@ -243,7 +250,17 @@ def profile_with_ncu(
 op(*args, **kwargs)
 torch.cuda.nvtx.range_pop()"""
 
-        loop_exec = f"""torch.cuda.nvtx.range_push("kiro_target")
+        if is_inplace:
+            # Rebuild the original inputs outside the capture range each time.
+            loop_exec = f"""for _ in range({ncu_repeats}):
+    args, kwargs = _make_args()
+    torch.cuda.synchronize()
+    torch.cuda.nvtx.range_push("kiro_target")
+    op(*args, **kwargs)
+    torch.cuda.nvtx.range_pop()
+    torch.cuda.synchronize()"""
+        else:
+            loop_exec = f"""torch.cuda.nvtx.range_push("kiro_target")
 for _ in range({ncu_repeats}):
     op(*args, **kwargs)
     torch.cuda.synchronize()
@@ -318,6 +335,7 @@ torch.cuda.nvtx.range_pop()"""
                     dtype_str,
                     report_dir,
                     ncu_repeats=100,
+                    is_inplace=is_inplace,
                 )
             return _empty_result()
         report_path = str(candidates[0])
@@ -375,7 +393,13 @@ torch.cuda.nvtx.range_pop()"""
         if len(per_kernel) == 0 and ncu_repeats == 1:
             print("  → NCU captured no kernels, retrying with 100 repetitions")
             return profile_with_ncu(
-                op_name, profile_script, shape, dtype_str, report_dir, ncu_repeats=100
+                op_name,
+                profile_script,
+                shape,
+                dtype_str,
+                report_dir,
+                ncu_repeats=100,
+                is_inplace=is_inplace,
             )
 
         return result
@@ -750,7 +774,12 @@ def _collect_one_op_ops(
                 module_dir, mod_name, binding, dtype_str, warmup=3
             )
             ncu = profile_with_ncu(
-                op_name, script, shape, dtype_str, report_dir=report_dir
+                op_name,
+                script,
+                shape,
+                dtype_str,
+                report_dir=report_dir,
+                is_inplace=op_module.IS_INPLACE,
             )
             # Optional config(binding, dtype) describing real input/output shapes.
             per_dtype[dtype_str] = _finalize_record(latency_ms, ncu, config=cfg)

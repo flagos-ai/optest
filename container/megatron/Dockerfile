@@ -57,6 +57,13 @@ ARG https_proxy=
 ARG no_proxy=
 
 # --- Constraint file (torch / runtime protection) -------------
+#
+# /tmp/protect.txt = base flaggems-constraints.txt + a live pip freeze. Every
+# later uv pip install passes -c /tmp/protect.txt to keep torch/triton/numpy
+# fixed. flag-gems is then dropped from it: the base image ships an older
+# flag-gems that the freeze captures, and keeping it would make -c block the
+# configured flag-gems bake below. That bake uses --no-deps, so the runtime
+# matrix is unaffected.
 
 RUN set -e; \
     protect=/tmp/protect.txt; \
@@ -65,7 +72,9 @@ RUN set -e; \
     else \
         : > "${protect}"; \
     fi; \
-    uv pip freeze --python /flagos/bin/python >> "${protect}" 2>/dev/null || true
+    uv pip freeze --python /flagos/bin/python >> "${protect}" 2>/dev/null || true; \
+    { grep -ivE '^[[:space:]]*flag[_-]gems([[:space:]]|[=<>!~@]|$)' "${protect}" || true; } > "${protect}.tmp"; \
+    mv "${protect}.tmp" "${protect}"
 
 # --- APT packages (optional system-library dependencies) -------
 #

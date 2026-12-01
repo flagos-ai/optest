@@ -97,7 +97,11 @@ ARG no_proxy=
 # Generate /tmp/protect.txt: constraints from the runtime base image
 # (torch, triton, numpy) plus a live freeze snapshot of everything
 # already installed. Every subsequent uv pip install passes
-# -c /tmp/protect.txt so the runtime matrix is never disturbed.
+# -c /tmp/protect.txt so the runtime matrix is never disturbed. flag-gems is
+# then dropped from the file: it is deliberately (re)installed from the
+# configured version below, and the base image's older flag-gems (captured by
+# the freeze) would otherwise make -c block that bake. The FlagGems install
+# uses --no-deps, so torch/triton/numpy pins are unaffected.
 RUN set -e; \
     protect=/tmp/protect.txt; \
     # Seed from the runtime base constraint file when present.
@@ -107,7 +111,9 @@ RUN set -e; \
         : > "${protect}"; \
     fi; \
     # Append a full freeze so any unlisted runtime package is also pinned.
-    uv pip freeze --python /flagos/bin/python >> "${protect}" 2>/dev/null || true
+    uv pip freeze --python /flagos/bin/python >> "${protect}" 2>/dev/null || true; \
+    { grep -ivE '^[[:space:]]*flag[_-]gems([[:space:]]|[=<>!~@]|$)' "${protect}" || true; } > "${protect}.tmp"; \
+    mv "${protect}.tmp" "${protect}"
 
 # --- APT packages (optional system-library dependencies) -------
 #

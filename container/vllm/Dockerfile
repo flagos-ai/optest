@@ -97,14 +97,18 @@ ARG no_proxy=
 # Generate /tmp/protect.txt: constraints from the runtime base image
 # (torch, triton, numpy) plus a live freeze snapshot of everything
 # already installed. Every subsequent uv pip install passes
-# -c /tmp/protect.txt so the runtime matrix is never disturbed. flag-gems and
-# setuptools are dropped from the file. flag-gems is deliberately (re)installed
-# from the configured version below, so the base image's older flag-gems
-# (captured by the freeze) must not pin it. setuptools is dropped because the
-# repacked app wheel can require setuptools<81 while the base freeze captures a
-# newer one (e.g. 84.x); keeping that pin would make the app install
-# unsatisfiable. torch/triton/numpy stay pinned and are never dropped. The final
-# line records the base image's triton version for the triton-provenance guard.
+# -c /tmp/protect.txt so the runtime matrix is never disturbed. flag-gems,
+# setuptools, and transformers are dropped from the file. flag-gems is
+# deliberately (re)installed from the configured version below, so the base
+# image's older flag-gems (captured by the freeze) must not pin it. setuptools is
+# dropped because the repacked app wheel can require setuptools<81 while the base
+# freeze captures a newer one (e.g. 84.x); keeping that pin would make the app
+# install unsatisfiable. transformers is dropped for the same reason: the vllm
+# <version>+flagos wheel requires transformers>=5.16.1,<5.20.0 while the base
+# freeze can capture a newer one (e.g. 5.24.0); transformers is not part of the
+# protected torch/triton/numpy set, so vllm owns its compatible range.
+# torch/triton/numpy stay pinned and are never dropped. The final line records
+# the base image's triton version for the triton-provenance guard.
 RUN set -e; \
     protect=/tmp/protect.txt; \
     # Seed from the runtime base constraint file when present.
@@ -115,7 +119,7 @@ RUN set -e; \
     fi; \
     # Append a full freeze so any unlisted runtime package is also pinned.
     uv pip freeze --python /flagos/bin/python >> "${protect}" 2>/dev/null || true; \
-    { grep -ivE '^[[:space:]]*(flag[_-]gems|setuptools)([[:space:]]|[=<>!~@]|$)' "${protect}" || true; } > "${protect}.tmp"; \
+    { grep -ivE '^[[:space:]]*(flag[_-]gems|setuptools|transformers)([[:space:]]|[=<>!~@]|$)' "${protect}" || true; } > "${protect}.tmp"; \
     mv "${protect}.tmp" "${protect}"; \
     /flagos/bin/python -c "import importlib.metadata as m; print(m.version('triton'))" > /tmp/base_triton.txt 2>/dev/null || : > /tmp/base_triton.txt
 

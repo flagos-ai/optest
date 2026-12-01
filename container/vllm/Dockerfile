@@ -97,11 +97,14 @@ ARG no_proxy=
 # Generate /tmp/protect.txt: constraints from the runtime base image
 # (torch, triton, numpy) plus a live freeze snapshot of everything
 # already installed. Every subsequent uv pip install passes
-# -c /tmp/protect.txt so the runtime matrix is never disturbed. flag-gems is
-# then dropped from the file: it is deliberately (re)installed from the
-# configured version below, and the base image's older flag-gems (captured by
-# the freeze) would otherwise make -c block that bake. The FlagGems install
-# uses --no-deps, so torch/triton/numpy pins are unaffected.
+# -c /tmp/protect.txt so the runtime matrix is never disturbed. flag-gems and
+# setuptools are dropped from the file. flag-gems is deliberately (re)installed
+# from the configured version below, so the base image's older flag-gems
+# (captured by the freeze) must not pin it. setuptools is dropped because the
+# repacked app wheel can require setuptools<81 while the base freeze captures a
+# newer one (e.g. 84.x); keeping that pin would make the app install
+# unsatisfiable. torch/triton/numpy stay pinned and are never dropped. The final
+# line records the base image's triton version for the triton-provenance guard.
 RUN set -e; \
     protect=/tmp/protect.txt; \
     # Seed from the runtime base constraint file when present.
@@ -112,8 +115,9 @@ RUN set -e; \
     fi; \
     # Append a full freeze so any unlisted runtime package is also pinned.
     uv pip freeze --python /flagos/bin/python >> "${protect}" 2>/dev/null || true; \
-    { grep -ivE '^[[:space:]]*flag[_-]gems([[:space:]]|[=<>!~@]|$)' "${protect}" || true; } > "${protect}.tmp"; \
-    mv "${protect}.tmp" "${protect}"
+    { grep -ivE '^[[:space:]]*(flag[_-]gems|setuptools)([[:space:]]|[=<>!~@]|$)' "${protect}" || true; } > "${protect}.tmp"; \
+    mv "${protect}.tmp" "${protect}"; \
+    /flagos/bin/python -c "import importlib.metadata as m; print(m.version('triton'))" > /tmp/base_triton.txt 2>/dev/null || : > /tmp/base_triton.txt
 
 # --- APT packages (optional system-library dependencies) -------
 #
@@ -285,6 +289,32 @@ RUN --mount=type=cache,id=flagos-uv-extra-vllm,target=/root/.cache/uv \
                 -c /tmp/protect.txt \
                 "${_spec}"; \
         done; \
+    fi
+
+# --- Triton provenance guard ----------------------------------
+#
+# FlagTree (installed to /opt/flagtree, first on PYTHONPATH) *is* triton:
+# `import triton` must resolve to FlagTree, which carries the vendor ABI. The
+# repacked app wheel still declares a `triton` dependency, so uv resolves and
+# installs a generic triton wheel into site-packages (wrong ABI for vendor
+# hardware). Remove a generic triton that THIS build newly introduced so
+# FlagTree stays the sole triton. A triton the runtime base legitimately ships
+# is pinned by -c /tmp/protect.txt and is left in place; torch/numpy are never
+# removed here.
+RUN set -e; \
+    base_triton="$(cat /tmp/base_triton.txt 2>/dev/null || true)"; \
+    now_triton="$(/flagos/bin/python -c 'import importlib.metadata as m; print(m.version("triton"))' 2>/dev/null || true)"; \
+    if [ -z "${base_triton}" ] && [ -n "${now_triton}" ]; then \
+        if [ -d /opt/flagtree ]; then \
+            echo "[triton-guard] base shipped no triton; app pulled generic triton==${now_triton}; removing so FlagTree (/opt/flagtree) provides import triton"; \
+            uv pip uninstall --python /flagos/bin/python triton; \
+        else \
+            echo "[triton-guard] WARNING: generic triton==${now_triton} present but /opt/flagtree missing; leaving it so import triton does not break" >&2; \
+        fi; \
+    elif [ -n "${base_triton}" ] && [ "${base_triton}" != "${now_triton}" ]; then \
+        echo "[triton-guard] WARNING: base triton ${base_triton} -> ${now_triton:-<none>}; expected pinned by protect.txt, leaving in place for review" >&2; \
+    else \
+        echo "[triton-guard] triton unchanged (base='${base_triton:-<none>}' now='${now_triton:-<none>}') — no action"; \
     fi
 
 # --- App env ---------------------------------------------------

@@ -196,31 +196,27 @@ log_step "App-image mode: verifying ${APP_IMAGE}"
 docker rm -f "${APP_CONTAINER}" 2>/dev/null || true
 
 # torch_npu only on ascend; watching it on every vendor produces NOT_INSTALLED
-# noise. Flag it exactly where it can exist.
-WATCH_PKGS="torch triton flagtree flag_gems numpy"
-[[ "${VENDOR}" == "ascend" ]] && WATCH_PKGS="torch torch_npu triton flagtree flag_gems numpy"
+# noise. Flag it exactly where it can exist. flagtree and flag_gems are
+# intentionally (re)baked by the app image (two-layer model), so they are NOT
+# watched here. triton stays watched as a tripwire: FlagTree (/opt/flagtree)
+# provides `import triton`, so a generic triton in site-packages is a
+# regression — torch/triton/numpy must never be replaced by an app install.
+WATCH_PKGS="torch triton numpy"
+[[ "${VENDOR}" == "ascend" ]] && WATCH_PKGS="torch torch_npu triton numpy"
 
-# flagtree and triton live in side dirs (/opt/flagtree, /opt/triton), not
-# site-packages; importlib.metadata can't see them. Read their dist-info directly.
+# Every watched package is read from the active environment via
+# importlib.metadata. triton is read here (site-packages), not from the FlagTree
+# tree: FlagTree installs as a differently-named distribution under
+# /opt/flagtree and provides `import triton` from there, so a triton visible to
+# importlib.metadata means a generic wheel leaked into site-packages — exactly
+# the regression this matrix must catch.
 snapshot() {
-    local cid="$1" pkg ver dir
+    local cid="$1" pkg ver
     shift
     for pkg in "$@"; do
-        case "$pkg" in
-            flagtree) dir=/opt/flagtree ;;
-            triton)   dir=/opt/triton ;;
-            *)        dir="" ;;
-        esac
-        if [[ -n "$dir" ]]; then
-            ver=$(docker exec "${cid}" bash -c \
-                "ls -d ${dir}/*.dist-info 2>/dev/null | head -1 | xargs -r basename | sed 's/\.dist-info\$//; s/^[^-]*-//'" \
-                2>/dev/null || true)
-            [[ -n "$ver" ]] || ver="NOT_INSTALLED"
-        else
-            ver=$(docker exec "${cid}" python3 -c \
-                "import importlib.metadata as m; print(m.version('${pkg}'))" \
-                2>/dev/null || echo "NOT_INSTALLED")
-        fi
+        ver=$(docker exec "${cid}" python3 -c \
+            "import importlib.metadata as m; print(m.version('${pkg}'))" \
+            2>/dev/null || echo "NOT_INSTALLED")
         echo "${pkg}=${ver}"
     done
 }
@@ -251,32 +247,55 @@ else
     exit 1
 fi
 
-log_step "Import check (vllm + vllm_fl)"
+log_step "Import check (vllm; vllm_fl when configured)"
 if docker exec "${APP_CONTAINER}" bash -c '
     python3 - <<PY
 import importlib.metadata as m
 def v(p):
     try: return m.version(p)
     except Exception: return "ABSENT"
-import vllm, vllm_fl
+import vllm
 print("vllm", vllm.__version__)
-print("vllm-plugin-fl", v("vllm-plugin-fl"))
 print("flaggems_vllm", v("flaggems_vllm"))
+
+# FlagTree is triton renamed; import triton must resolve under /opt/flagtree.
+try:
+    import triton
+    tfile = getattr(triton, "__file__", "") or ""
+    print("triton imported:", tfile or None)
+    if "/opt/flagtree" not in tfile:
+        print("WARNING: import triton does not resolve under /opt/flagtree (FlagTree):", tfile or None)
+except Exception as exc:
+    print("WARNING: import triton failed:", exc)
+
+# vllm_fl is baked only when vllm-plugin-fl is configured; skip when omitted.
+fl_ver = v("vllm-plugin-fl")
+if fl_ver != "ABSENT":
+    import vllm_fl
+    print("vllm-plugin-fl", fl_ver, "imported:", getattr(vllm_fl, "__file__", None))
+else:
+    print("vllm-plugin-fl not installed — intentionally omitted, skipping vllm_fl import")
 PY'; then
-    log_info "✅ vllm + vllm_fl import OK"
+    log_info "✅ vllm import OK (vllm_fl when configured)"
 else
     log_error "❌ import failed"
     exit 1
 fi
 
 if [[ "${EXPECT_NATIVE_PLUGIN}" == "true" ]]; then
-    log_step "Native plugin check (vllm_fl._C weak_ref_tensor on CUDA)"
-    if docker exec "${APP_CONTAINER}" bash -c '
-        python3 -c "import vllm_fl._C, torch; d = torch._C._dispatch_dump(\"_C::weak_ref_tensor\"); print(d); import sys; sys.exit(0 if any(\"CUDA\" in line for line in d.splitlines()) else 1)"'; then
-        log_info "✅ vllm_fl._C imports and registers weak_ref_tensor on CUDA"
+    plugin_fl_ver=$(docker exec "${APP_CONTAINER}" python3 -c \
+        'import importlib.metadata as m; print(m.version("vllm-plugin-fl"))' 2>/dev/null || true)
+    if [[ -z "${plugin_fl_ver}" ]]; then
+        log_info "Native plugin check skipped — vllm-plugin-fl not configured in this image"
     else
-        log_error "❌ native plugin missing or weak_ref_tensor not CUDA-registered"
-        exit 1
+        log_step "Native plugin check (vllm_fl._C weak_ref_tensor on CUDA)"
+        if docker exec "${APP_CONTAINER}" bash -c '
+            python3 -c "import vllm_fl._C, torch; d = torch._C._dispatch_dump(\"_C::weak_ref_tensor\"); print(d); import sys; sys.exit(0 if any(\"CUDA\" in line for line in d.splitlines()) else 1)"'; then
+            log_info "✅ vllm_fl._C imports and registers weak_ref_tensor on CUDA"
+        else
+            log_error "❌ native plugin missing or weak_ref_tensor not CUDA-registered"
+            exit 1
+        fi
     fi
 fi
 

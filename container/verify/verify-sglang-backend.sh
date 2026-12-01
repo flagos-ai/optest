@@ -116,8 +116,13 @@ SERVE_CONTAINER="${APP_CONTAINER}"
 # container exec blocks below.
 SGLANG_SWITCHES="export SGLANG_IS_FLASHINFER_AVAILABLE=false TORCHINDUCTOR_COMPILE_THREADS=1 SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1"
 
-# Packages that must not change between BEFORE (runtime) and AFTER (app) snapshots.
-WATCH_PKGS="torch triton flag_gems numpy"
+# Packages that must not change between BEFORE (runtime) and AFTER (app)
+# snapshots. flag_gems is intentionally rebaked by the app image (two-layer
+# model: base flag-gems -> configured flag-gems), so it is NOT watched here.
+# triton stays watched as a tripwire: FlagTree (/opt/flagtree) provides
+# `import triton`, so a generic triton in site-packages is a regression, not an
+# upgrade — torch/triton/numpy must never be replaced by an app install.
+WATCH_PKGS="torch triton numpy"
 
 # ---------------------------------------------------------------------------
 # Runtime image: supplied by the caller (--runtime-image). The workflow passes
@@ -251,22 +256,41 @@ else
     exit 1
 fi
 
-log_step "Import check (sglang + sgl_kernel + sglang_fl)"
+log_step "Import check (sglang + sgl_kernel; sglang_fl when configured)"
 if docker exec "${APP_CONTAINER}" bash -c "
     ${SGLANG_SWITCHES}
     python3 - <<'PY'
-import importlib.metadata
+import importlib.metadata as m
 import sglang
 import sgl_kernel
-import sglang_fl
 
 print('sglang imported:', sglang.__file__)
-print('sglang version:', importlib.metadata.version('sglang'))
+print('sglang version:', m.version('sglang'))
 print('sgl_kernel imported:', sgl_kernel.__file__)
-print('sglang_fl imported:', sglang_fl.__file__)
+
+# FlagTree is triton renamed; import triton must resolve under /opt/flagtree.
+try:
+    import triton
+    tfile = getattr(triton, '__file__', '') or ''
+    print('triton imported:', tfile or None)
+    if '/opt/flagtree' not in tfile:
+        print('WARNING: import triton does not resolve under /opt/flagtree (FlagTree):', tfile or None)
+except Exception as exc:
+    print('WARNING: import triton failed:', exc)
+
+# sglang_fl is baked only when sglang-fl is configured; skip when omitted.
+try:
+    fl_ver = m.version('sglang-fl')
+except m.PackageNotFoundError:
+    fl_ver = None
+if fl_ver:
+    import sglang_fl
+    print('sglang_fl imported:', sglang_fl.__file__, 'version', fl_ver)
+else:
+    print('sglang-fl not installed — intentionally omitted, skipping sglang_fl import')
 PY
 "; then
-    log_info "✅ sglang + sgl_kernel + sglang_fl import OK"
+    log_info "✅ sglang + sgl_kernel import OK (sglang_fl when configured)"
 else
     log_error "❌ Import failed on app image"
     exit 1

@@ -141,9 +141,23 @@ jobs:
             sleep 5
           done
 
-      # -- Create docker build cache dir on the runner -------------------------
+      # -- Create docker build cache / verify work dir on the runner ----------
+      # output_base_dir can be root-owned when a prior ops-test container job
+      # (running as root) created it, so a non-root host runner cannot create
+      # or write the per-vendor subdir. Create it with passwordless sudo and
+      # hand the leaf back to the runner user when a plain mkdir/write is not
+      # allowed; a no-op where the runner already owns the path.
       - name: Prepare docker build cache dir
-        run: mkdir -p "${{ matrix.docker_cache_dir }}"
+        run: |
+          set +x
+          d="${{ matrix.docker_cache_dir }}"
+          if mkdir -p "$d" 2>/dev/null && [ -w "$d" ]; then
+            :
+          else
+            sudo -n mkdir -p "$d" \
+              && sudo -n chown -R "$(id -u):$(id -g)" "$d" \
+              || { echo "ERROR: cannot create a writable cache dir at $d" >&2; exit 1; }
+          fi
 
       # -- Build (skip for skip_build stacks) ----------------------------------
       - name: Build image

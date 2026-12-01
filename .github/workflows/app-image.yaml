@@ -60,7 +60,11 @@ jobs:
   # ---------------------------------------------------------------------------
   set-matrix:
     name: Set matrix
-    runs-on: [self-hosted, h20]
+    # Matrix generation only runs gen_matrix.py on the checkout (no GPU, no
+    # Harbor, no internal network), so it uses a GitHub-hosted runner like
+    # ops-test.yaml's matrix-prep job. The per-backend build job below binds to
+    # each backend's own self-hosted runner via matrix.runner_labels.
+    runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.gen.outputs.matrix }}
     steps:

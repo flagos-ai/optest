@@ -247,8 +247,15 @@ else
     exit 1
 fi
 
+# A non-login `docker exec bash -c` does NOT source /etc/profile.d, but the real
+# vllm-serve launcher does (container/vllm/vllm-serve) — that is where the vendor
+# LD_LIBRARY_PATH comes from (e.g. metax MACA / hygon DTK libs that torch.cuda
+# loads at `import torch`). Mirror the launcher in every block below that imports
+# torch or serves, so a direct python3 sees the same vendor env. snapshot() reads
+# only importlib.metadata (no torch import) and is intentionally left untouched.
 log_step "Import check (vllm; vllm_fl when configured)"
 if docker exec "${APP_CONTAINER}" bash -c '
+    if [ -d /etc/profile.d ]; then for f in /etc/profile.d/*.sh; do [ -r "$f" ] && . "$f"; done; fi
     python3 - <<PY
 import importlib.metadata as m
 def v(p):
@@ -290,6 +297,7 @@ if [[ "${EXPECT_NATIVE_PLUGIN}" == "true" ]]; then
     else
         log_step "Native plugin check (vllm_fl._C weak_ref_tensor on CUDA)"
         if docker exec "${APP_CONTAINER}" bash -c '
+            if [ -d /etc/profile.d ]; then for f in /etc/profile.d/*.sh; do [ -r "$f" ] && . "$f"; done; fi
             python3 -c "import vllm_fl._C, torch; d = torch._C._dispatch_dump(\"_C::weak_ref_tensor\"); print(d); import sys; sys.exit(0 if any(\"CUDA\" in line for line in d.splitlines()) else 1)"'; then
             log_info "✅ vllm_fl._C imports and registers weak_ref_tensor on CUDA"
         else
@@ -303,8 +311,9 @@ log_step "Import check (flagcx)"
 flagcx_ver=$(docker exec "${APP_CONTAINER}" python3 -c \
     'import importlib.metadata as m; print(m.version("flagcx"))' 2>/dev/null || true)
 if [[ -n "${flagcx_ver}" ]]; then
-    if docker exec "${APP_CONTAINER}" bash -c \
-        'python3 -c "import flagcx.api; print(\"flagcx.api ok\")"'; then
+    if docker exec "${APP_CONTAINER}" bash -c '
+        if [ -d /etc/profile.d ]; then for f in /etc/profile.d/*.sh; do [ -r "$f" ] && . "$f"; done; fi
+        python3 -c "import flagcx.api; print(\"flagcx.api ok\")"'; then
         log_info "✅ flagcx ${flagcx_ver} present, flagcx.api imports OK"
     else
         log_error "❌ flagcx ${flagcx_ver} present but flagcx.api failed to import"
@@ -340,6 +349,7 @@ else
     [[ -n "${TP_SIZE}" ]] && TP_ARG="--tensor-parallel-size ${TP_SIZE}"
 
     docker exec "${SERVE_CONTAINER}" bash -c "
+        if [ -d /etc/profile.d ]; then for f in /etc/profile.d/*.sh; do [ -r \"\$f\" ] && . \"\$f\"; done; fi
         export VLLM_PLUGINS=fl
         export VLLM_FL_DISPATCH_DEBUG=1
         export SERVE_TIMEOUT=${SERVE_TIMEOUT}

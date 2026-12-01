@@ -116,6 +116,14 @@ SERVE_CONTAINER="${APP_CONTAINER}"
 # container exec blocks below.
 SGLANG_SWITCHES="export SGLANG_IS_FLASHINFER_AVAILABLE=false TORCHINDUCTOR_COMPILE_THREADS=1 SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1"
 
+# A non-login `docker exec bash -c` does NOT source /etc/profile.d, but the real
+# sglang-serve launcher does (container/sglang/sglang-serve) — that is where the
+# vendor LD_LIBRARY_PATH comes from (e.g. hygon DTK libamd_smi.so, which
+# torch.cuda loads at `import torch`). Mirror the launcher in every exec block
+# that imports torch or serves, so a direct python3 sees the same vendor env.
+# snapshot() reads only importlib.metadata (no torch import), so it is left as-is.
+SOURCE_PROFILE='if [ -d /etc/profile.d ]; then for f in /etc/profile.d/*.sh; do [ -r "$f" ] && . "$f"; done; fi'
+
 # Packages that must not change between BEFORE (runtime) and AFTER (app)
 # snapshots. flag_gems is intentionally rebaked by the app image (two-layer
 # model: base flag-gems -> configured flag-gems), so it is NOT watched here.
@@ -259,6 +267,7 @@ fi
 log_step "Import check (sglang + sgl_kernel; sglang_fl when configured)"
 if docker exec "${APP_CONTAINER}" bash -c "
     ${SGLANG_SWITCHES}
+    ${SOURCE_PROFILE}
     python3 - <<'PY'
 import importlib.metadata as m
 import sglang
@@ -319,6 +328,7 @@ else
 
     docker exec "${SERVE_CONTAINER}" bash -c "
         ${SGLANG_SWITCHES}
+        ${SOURCE_PROFILE}
         ${WARMUP_EXPORT}
         rm -f /root/.flaggems/config_cache/TunedConfig_*.db
 

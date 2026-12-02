@@ -76,9 +76,18 @@ ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
 # Vendor transformer_engine (build-infra deps_app.megatron_rl for hygon),
-# installed first from the vendor index. Exact cp310/dtk2604/torch2100 build on
-# flagos-pypi-hygon; re-pin if the index prunes it (the configs.yaml pin
-# ...2610161042.g4b8b86 was already superseded by this one).
+# installed first from the vendor index.
+#
+# KNOWN ISSUE (TE / megatron-core compat): build-infra's validated pin for
+# megatron_rl 0.18.2 is 2.14.1+dtk2604.torch2100.2610161042.g4b8b86
+# (configs.yaml, "re-verified for 0.18.2 ... MLF #189 caveat"). That wheel has
+# been PRUNED from flagos-pypi-hygon; the only cp310 2.14.1 build left is the
+# g5d6bbd daily below, which dropped transformer_engine.pytorch.distributed.
+# megatron-core 0.18.2 needs it, so `import megatron.core` raises
+# `AttributeError: module 'transformer_engine.pytorch' has no attribute
+# 'distributed'`. The build still succeeds; the import-only verify catches this
+# and the push gate holds. Re-pin to g4b8b86 (or a newer 2.14.1 that keeps
+# pytorch.distributed) once such a cp310 wheel is back on the index.
 RUN PYTHONPATH=/opt/triton \
     pip install --no-cache-dir \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \

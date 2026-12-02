@@ -14,10 +14,10 @@
 
 # Build the standalone per-vendor container images (build-only by default).
 #
-# This coexists with the shared app-image.yaml / configs.yaml / gen_matrix.py
-# system; it does NOT read configs.yaml. It drives the self-describing
+# This is the only container build system. It drives the self-describing
 # Dockerfiles under container/<app>/<vendor>-<backend>-<runtime>.Dockerfile (see
-# container/README.md, "Standalone per-vendor Dockerfiles").
+# container/README.md). There is no central config file: each Dockerfile carries
+# its own inline build recipe and a greppable header, discovered by glob.
 #
 # Flow per matrix entry:
 #   1. set-matrix — container/scripts/discover_images.py globs the standalone

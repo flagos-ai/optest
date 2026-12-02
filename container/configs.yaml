@@ -80,10 +80,13 @@
 #                             plugins) so the vendor platform wheel auto-loads;
 #                             "fl" (default) selects the FlagOS plugin path
 # Vendor platform wheels go in vllm_nodeps as direct wheel URLs (installed
-# --no-deps), NOT under `uv`: the `uv` escape hatch resolves dependencies, which
-# fails when a vendor wheel declares conflicting pins (vllm-metax requires both
-# apache-tvm-ffi==0.1.11+maca and ==0.1.16). Supply any vendor runtime dependency
-# the wheel still needs (e.g. apache-tvm-ffi) as its own nodeps URL.
+# --no-deps), NOT under `uv`: the `uv` escape hatch resolves dependencies, so it
+# fails when the vendor set needs a different build of a shared dependency than
+# upstream vLLM pins (upstream vLLM 0.29.0 pins apache-tvm-ffi==0.1.16 while the
+# MetaX stack needs 0.1.11+maca). Supply each vendor runtime dependency the
+# wheels need (e.g. apache-tvm-ffi) as its own nodeps URL. The Dockerfile's
+# --no-deps vendor step also omits the base-image constraint freeze, so an exact
+# vendor build is not re-pinned to (and blocked by) the base's own version.
 #
 # apt / uv escape hatch (additive; the specialized FlagTree/FlagGems/app
 # steps below are unaffected). Every Python install uses `uv pip install`:
@@ -188,13 +191,15 @@ platforms:
           # removed because the base ships it against a torch ABI vllm-metax does
           # not use. Every wheel installs --no-deps (as optest#84 does): the
           # upstream vLLM wheel and xgrammar keep the pinned torch/triton/numpy
-          # matrix untouched, and the MetaX wheels install as direct URLs because
-          # vllm-metax 0.29.0 declares a self-contradictory apache-tvm-ffi pin
-          # (0.1.11+maca and 0.1.16) that a with-deps resolve cannot satisfy, and
-          # a with-deps mcoplib pulls a generic triton that shadows FlagTree.
+          # matrix untouched, and the MetaX wheels install as direct URLs. A
+          # with-deps resolve fails here because upstream vLLM 0.29.0 pins
+          # apache-tvm-ffi==0.1.16 while the MetaX stack needs 0.1.11+maca, and a
+          # with-deps mcoplib pulls a generic triton that shadows FlagTree.
           # apache-tvm-ffi 0.1.11+maca is supplied explicitly since --no-deps
-          # skips vllm-metax's own dependency on it. See the vLLM vendor-platform
-          # note in this file's header.
+          # skips vllm-metax's own dependency on it; the Dockerfile's --no-deps
+          # step omits the base-image constraint freeze (-c /tmp/protect.txt) so
+          # the base's own apache-tvm-ffi==0.1.16 cannot re-pin and block that
+          # wheel. See the vLLM vendor-platform note in this file's header.
           vllm:
             version: "0.29.0"
             vllm_flagos_wheel: false

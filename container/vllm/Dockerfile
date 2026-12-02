@@ -243,13 +243,23 @@ RUN --mount=type=cache,id=flagos-uv-vllm,target=/root/.cache/uv \
             "vllm==${VLLM_VERSION}+flagos"; \
     fi
 
-# --- vLLM vendor base wheel (no-deps, vendor-platform path) ----
+# --- vLLM vendor base + platform wheels (no-deps, vendor-platform path) -------
 #
-# When a vendor platform wheel replaces +flagos, its upstream vLLM base and any
-# sidecar (e.g. xgrammar) install here --no-deps so the pinned torch/triton/
-# numpy matrix is untouched. The vendor platform wheel itself (e.g. vllm-metax,
-# mcoplib) arrives through the uv escape hatch below. Specs are space-separated
-# and may be bare requirements or direct wheel URLs. Empty = skip (default path).
+# When a vendor platform wheel replaces +flagos, every vendor artifact installs
+# here from VLLM_NODEPS_PACKAGES: the upstream vLLM base wheel, xgrammar, and the
+# vendor platform wheels themselves (e.g. apache-tvm-ffi, mcoplib, vllm-metax),
+# as bare requirements or direct wheel URLs. --no-deps keeps the pinned
+# torch/triton/numpy matrix untouched: nothing listed here is torch/triton/numpy
+# and no transitive dependency is resolved, so no install can replace the matrix.
+#
+# This step deliberately does NOT pass -c /tmp/protect.txt. protect.txt is a
+# freeze of the base image, so it pins whatever vendor build the base already
+# ships (e.g. apache-tvm-ffi==0.1.16, upstream vLLM's pin). A vendor platform
+# needs a different build (e.g. apache-tvm-ffi 0.1.11+maca), supplied here as an
+# exact wheel URL. Applying the freeze would re-pin the base's version and make
+# uv resolve an absent one ("no version of apache-tvm-ffi==0.1.16"), failing the
+# build. --no-deps already protects the matrix, so the constraint file is both
+# unnecessary and harmful on this step. Empty = skip (default +flagos path).
 RUN --mount=type=cache,id=flagos-uv-vllm-nodeps,target=/root/.cache/uv \
     if [ -n "${VLLM_NODEPS_PACKAGES}" ]; then \
         uv pip install \
@@ -258,7 +268,6 @@ RUN --mount=type=cache,id=flagos-uv-vllm-nodeps,target=/root/.cache/uv \
             --extra-index-url "${EXTRA_PYPI}" \
             --index-strategy unsafe-best-match \
             --no-deps \
-            -c /tmp/protect.txt \
             ${VLLM_NODEPS_PACKAGES}; \
     fi
 

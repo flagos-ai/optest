@@ -50,16 +50,29 @@ ENV ROCM_PATH=/opt/dtk \
     HYHAL_PATH=/opt/hyhal
 ENV PATH=/opt/dtk/bin:/opt/dtk/hip/bin:/opt/dtk/llvm/bin:/opt/hyhal/bin:${PATH}
 
-# Register the DTK runtime libraries with ldconfig so the non-login import-only
-# verify can load them (torch's ROCm build fails on librocm_smi64.so.2 otherwise).
-# Directories come from the base image's own login-shell LD_LIBRARY_PATH, plus a
-# direct lookup of the failing library; the build fails loudly if it stays
-# unresolved. Re-check after a DTK package bump.
+# Put the DTK runtime SMI libraries on the loader path for the non-login
+# import-only verify. torch's ROCm build dlopens librocm_smi64.so.2 at
+# `import torch`, and on the HIP path torch also imports the amdsmi Python
+# package, whose C extension dlopens libamd_smi.so; neither is on the default
+# loader path in a non-login `docker run`. Register the directories of both
+# (from the base image's own login-shell LD_LIBRARY_PATH plus a direct lookup),
+# and, if libamd_smi.so lives outside /opt/dtk/lib (amdsmi's absolute fallback),
+# symlink it there too. Diagnostics are printed to the build log. The build
+# still fails loudly if librocm_smi64.so.2 stays unresolved. Re-check after a
+# DTK package bump.
 RUN set -eux; \
     { bash -lc 'printf "%s\n" "${LD_LIBRARY_PATH:-}"' | tr ':' '\n'; \
-      find /opt/dtk /opt/hyhal -name 'librocm_smi64.so*' -printf '%h\n' 2>/dev/null; } \
+      find / -xdev \( -name 'librocm_smi64.so*' -o -name 'libamd_smi.so*' \) \
+        -printf '%h\n' 2>/dev/null; } \
       | grep -vE '^[[:space:]]*$' | sort -u > /etc/ld.so.conf.d/zz-dtk-runtime.conf; \
+    cat /etc/ld.so.conf.d/zz-dtk-runtime.conf; \
     ldconfig; \
+    real_amd="$(find / -xdev -name 'libamd_smi.so' 2>/dev/null | head -n1 || true)"; \
+    if [ -n "${real_amd}" ] && [ ! -e /opt/dtk/lib/libamd_smi.so ]; then \
+      mkdir -p /opt/dtk/lib; ln -s "${real_amd}" /opt/dtk/lib/libamd_smi.so; ldconfig; fi; \
+    echo "=== diag libamd_smi.so ==="; find / -xdev -name 'libamd_smi.so*' 2>/dev/null || true; \
+    echo "=== diag ldconfig smi ==="; ldconfig -p | grep -iE 'amd_smi|rocm_smi' || true; \
+    echo "=== diag torch amdsmi import ==="; grep -rn 'import amdsmi' /flagos/lib/python3.*/site-packages/torch/ 2>/dev/null | head || true; \
     ldconfig -p | grep -q 'librocm_smi64\.so\.2'
 
 ARG SGLANG_VERSION=0.5.18

@@ -59,6 +59,22 @@ ARG PLUGIN_FL_VERSION=""
 # flagcx wheel version (full PEP 440 including local segment). Empty = skip.
 ARG FLAGCX_VERSION=""
 
+# --- vLLM vendor-platform controls ----------------------------
+# Defaults reproduce the FlagOS +flagos path. A vendor whose own vLLM platform
+# wheel replaces +flagos (e.g. metax -> vllm-metax, installed via the uv escape
+# hatch) gets these from gen_matrix/configs.yaml:
+#   VLLM_FLAGOS_WHEEL=0         skip the vllm=={version}+flagos install.
+#   VLLM_NODEPS_PACKAGES=...    space-separated specs/URLs installed --no-deps
+#                               (upstream vLLM base wheel, xgrammar) so the
+#                               pinned torch/triton/numpy matrix is untouched.
+#   VLLM_UNINSTALL_PACKAGES=... space-separated packages removed after installs.
+#   VLLM_PLUGINS=fl             baked to /etc/profile.d; "" leaves it unset so a
+#                               vendor platform's own plugins auto-load.
+ARG VLLM_FLAGOS_WHEEL="1"
+ARG VLLM_NODEPS_PACKAGES=""
+ARG VLLM_UNINSTALL_PACKAGES=""
+ARG VLLM_PLUGINS="fl"
+
 # FlagTree wheel version and package name (e.g. flagtree-nvidia).
 ARG FLAGTREE_VERSION=""
 ARG FLAGTREE_PACKAGE="flagtree"
@@ -208,19 +224,43 @@ RUN --mount=type=cache,id=flagos-uv-flaggems,target=/root/.cache/uv \
             "flag-gems==${FLAGGEMS_VERSION}"; \
     fi
 
-# --- vLLM (repacked wheel) ------------------------------------
+# --- vLLM (repacked +flagos wheel, default path) --------------
 
 # The vendor PyPI carries the repacked wheel as vllm=={version}+flagos.
 # The +flagos local label is mandatory — a bare == would fall through to
 # the upstream wheel whose torch constraint would disturb the pinned matrix.
+# Skipped (VLLM_FLAGOS_WHEEL=0) on a vendor-platform stack whose own wheel
+# replaces +flagos; that stack installs its upstream vLLM base via
+# VLLM_NODEPS_PACKAGES below and its platform wheel via the uv escape hatch.
 RUN --mount=type=cache,id=flagos-uv-vllm,target=/root/.cache/uv \
-    uv pip install \
-        --python /flagos/bin/python \
-        --index-url "${FLAGOS_PYPI}" \
-        --extra-index-url "${EXTRA_PYPI}" \
-        --index-strategy unsafe-best-match \
-        -c /tmp/protect.txt \
-        "vllm==${VLLM_VERSION}+flagos"
+    if [ "${VLLM_FLAGOS_WHEEL}" = "1" ]; then \
+        uv pip install \
+            --python /flagos/bin/python \
+            --index-url "${FLAGOS_PYPI}" \
+            --extra-index-url "${EXTRA_PYPI}" \
+            --index-strategy unsafe-best-match \
+            -c /tmp/protect.txt \
+            "vllm==${VLLM_VERSION}+flagos"; \
+    fi
+
+# --- vLLM vendor base wheel (no-deps, vendor-platform path) ----
+#
+# When a vendor platform wheel replaces +flagos, its upstream vLLM base and any
+# sidecar (e.g. xgrammar) install here --no-deps so the pinned torch/triton/
+# numpy matrix is untouched. The vendor platform wheel itself (e.g. vllm-metax,
+# mcoplib) arrives through the uv escape hatch below. Specs are space-separated
+# and may be bare requirements or direct wheel URLs. Empty = skip (default path).
+RUN --mount=type=cache,id=flagos-uv-vllm-nodeps,target=/root/.cache/uv \
+    if [ -n "${VLLM_NODEPS_PACKAGES}" ]; then \
+        uv pip install \
+            --python /flagos/bin/python \
+            --index-url "${FLAGOS_PYPI}" \
+            --extra-index-url "${EXTRA_PYPI}" \
+            --index-strategy unsafe-best-match \
+            --no-deps \
+            -c /tmp/protect.txt \
+            ${VLLM_NODEPS_PACKAGES}; \
+    fi
 
 # --- vllm-plugin-fl -------------------------------------------
 
@@ -295,6 +335,16 @@ RUN --mount=type=cache,id=flagos-uv-extra-vllm,target=/root/.cache/uv \
         done; \
     fi
 
+# --- vLLM vendor cleanup (uninstall incompatible packages) -----
+#
+# A vendor platform may ship a package built against a torch ABI it does not
+# use (e.g. the base image's torchaudio). Remove it after all installs so it
+# cannot shadow the vendor stack. torch/triton/numpy are never listed here.
+# '|| true' keeps an already-absent package non-fatal. Empty = skip.
+RUN if [ -n "${VLLM_UNINSTALL_PACKAGES}" ]; then \
+        uv pip uninstall --python /flagos/bin/python ${VLLM_UNINSTALL_PACKAGES} || true; \
+    fi
+
 # --- Triton provenance guard ----------------------------------
 #
 # FlagTree (installed to /opt/flagtree, first on PYTHONPATH) *is* triton:
@@ -336,7 +386,16 @@ RUN if [ -n "${APP_ENV}" ]; then \
 COPY vllm/vllm-serve /usr/local/bin/vllm-serve
 RUN chmod +x /usr/local/bin/vllm-serve
 
-ENV VLLM_PLUGINS=fl
+# vLLM plugin allowlist. VLLM_PLUGINS is an allowlist: "fl" selects the FlagOS
+# plugin; an empty value must leave the variable UNSET, because an empty
+# allowlist loads NO plugins and a vendor platform wheel could not register its
+# MACA/HCU/MUSA platform. Docker ENV cannot express "unset when empty", so write
+# it to /etc/profile.d only when non-empty; the vllm-serve launcher and the
+# verify blocks source /etc/profile.d/*.sh before exec.
+RUN if [ -n "${VLLM_PLUGINS}" ]; then \
+        printf 'export VLLM_PLUGINS=%s\n' "${VLLM_PLUGINS}" \
+            > /etc/profile.d/vllm_plugins.sh; \
+    fi
 WORKDIR /workspace
 CMD ["vllm-serve", "--model", "/data/models/Qwen3-4B", "--port", "8031", \
     "--gpu-memory-utilization", "0.6", "--enforce-eager", "--trust-remote-code", \

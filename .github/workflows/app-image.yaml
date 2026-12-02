@@ -223,12 +223,20 @@ jobs:
             echo "No verify script for ${{ matrix.app }} — skipping serve/dep check."
             exit 0
           fi
+          # vLLM carries the plugin allowlist so the serve test exports the same
+          # VLLM_PLUGINS the image bakes ("fl" by default, "" for a vendor
+          # platform whose own plugins must auto-load). Other apps take no extra.
+          extra_args=()
+          if [ "${{ matrix.app }}" = "vllm" ]; then
+            extra_args+=(--vllm-plugins "${{ matrix.vllm_plugins }}")
+          fi
           bash "${script}" \
             --app-image     "${{ matrix.image_tag }}" \
             --runtime-image "${{ matrix.base_image }}" \
             --vendor        "${{ matrix.vendor }}" \
             --backend       "${{ matrix.backend }}" \
-            --stack         "${{ matrix.stack }}"
+            --stack         "${{ matrix.stack }}" \
+            "${extra_args[@]}"
 
       # Step B: op gate — parse per-operator results from summary.json.
       - name: Verify image (op gate)

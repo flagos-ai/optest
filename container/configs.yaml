@@ -56,9 +56,28 @@
 #   plugin_fl_version                      — apps.<app> (vllm/sglang only)
 #   flagcx_version                         — apps.vllm (vllm only)
 #   sgl_kernel_shim_version                — apps.sglang (sglang only)
+#   version                                — apps.<app> override of the global
+#                                            apps.<app>.version (vendor app pin)
+#   vllm_flagos_wheel / vllm_plugins /     — apps.vllm, vendor-platform vLLM
+#   vllm_nodeps / vllm_uninstall             (see the vLLM vendor-platform note)
 # gen_matrix merges leaf + overlay field-by-field (overlay wins); `env` is
 # newline-joined (leaf then app), and `apt`/`uv` maps are merged (overlay
 # keys win).
+#
+# vLLM vendor-platform fields (apps.vllm). The default vLLM path installs the
+# FlagOS wheel vllm=={version}+flagos and bakes VLLM_PLUGINS=fl. A vendor whose
+# own vLLM platform wheel replaces +flagos (e.g. metax -> vllm-metax) sets:
+#   version: "<x.y.z>"        app version pin for this stack (tag + VLLM_VERSION)
+#   vllm_flagos_wheel: false  skip the +flagos wheel install
+#   vllm_nodeps: [spec, ...]  specs/URLs installed --no-deps (upstream vLLM base
+#                             wheel, xgrammar) so torch/triton/numpy stay pinned
+#   vllm_uninstall: [pkg,...] packages removed after all installs (e.g. a
+#                             torchaudio built against an unused torch ABI)
+#   vllm_plugins: ""          leave VLLM_PLUGINS unset (empty allowlist loads no
+#                             plugins) so the vendor platform wheel auto-loads;
+#                             "fl" (default) selects the FlagOS plugin path
+# The vendor platform wheel itself (vllm-metax, mcoplib) goes under `uv` with an
+# index_url so the escape hatch installs it directly from the vendor index.
 #
 # apt / uv escape hatch (additive; the specialized FlagTree/FlagGems/app
 # steps below are unaffected). Every Python install uses `uv pip install`:
@@ -154,12 +173,32 @@ platforms:
         # Platform-wide: required on every metax app image.
         env: "MACA_DIRECT_DISPATCH=1\nFLAGTREE_BACKEND=metax"
         apps:
-          # vllm-plugin-fl temporarily disabled: the configured generic version
-          # 0.5.0.dev0_g814b6d3.d20261117 is not published on the metax index
-          # (only maca-tagged 0.2.x / 0.3.0 builds exist there). Re-enable by
-          # restoring plugin_fl_version once a matching wheel is available:
-          #   plugin_fl_version: "0.5.0.dev0_g814b6d3.d20261117"
-          vllm: {}
+          # MetaX vLLM uses the vendor platform wheel (vllm-metax), not the
+          # FlagOS +flagos wheel or vllm-plugin-fl. Recipe validated by
+          # flagos-ai/optest#84: upstream vLLM 0.29.0 base (installed --no-deps)
+          # + vllm-metax 0.29.0 + mcoplib 0.4.14, all matching this base image's
+          # torch 2.10.0+metax3.9.0.8. VLLM_PLUGINS is left unset so vllm-metax's
+          # platform and general plugins auto-load (an empty allowlist loads
+          # none). vllm-metax/mcoplib install from the MetaX index via the uv
+          # escape hatch; xgrammar and the upstream vLLM wheel install --no-deps
+          # so the pinned torch/triton/numpy matrix is untouched; torchaudio is
+          # removed because the base ships it against a torch ABI vllm-metax does
+          # not use. See the vLLM vendor-platform note in this file's header.
+          vllm:
+            version: "0.29.0"
+            vllm_flagos_wheel: false
+            vllm_plugins: ""
+            vllm_uninstall: [torchaudio]
+            vllm_nodeps:
+              - "https://files.pythonhosted.org/packages/ca/09/7f79450e21bd1c2a0897ab946a544816a4f7e04c54f0ca49849b14b12d6a/vllm-0.29.0-cp38-abi3-manylinux_2_28_x86_64.whl#sha256=09d48617fc2be9c6cdcd5db480651ab0d84817b257204f2cc2e3ecbb70bbb635"
+              - "xgrammar==0.2.8"
+            uv:
+              mcoplib:
+                version: "0.4.14+gf3794c4.maca3.9.0.31.torch2.10"
+                index_url: "https://repos.metax-tech.com/r/maca-pypi/simple/"
+              vllm-metax:
+                version: "0.29.0+gdc48c1.d20261030.maca3.9.0.9.torch2.10.0"
+                index_url: "https://repos.metax-tech.com/r/maca-pypi/simple/"
           megatron: {}
           sglang: {}
 

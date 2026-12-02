@@ -140,10 +140,25 @@ def backend_output_base_dir(backend_name: str, backends_dir: Path) -> str:
 def _app_build_args(app_name: str, app_version: str, stack_cfg: dict) -> dict:
     """Return per-app Dockerfile ARG name → value mapping for docker build."""
     if app_name == "vllm":
+        nodeps = stack_cfg.get("vllm_nodeps") or []
+        uninstall = stack_cfg.get("vllm_uninstall") or []
+        plugins = stack_cfg.get("vllm_plugins", "fl")
         return {
             "VLLM_VERSION": app_version,
             "PLUGIN_FL_VERSION": stack_cfg.get("plugin_fl_version", ""),
             "FLAGCX_VERSION": stack_cfg.get("flagcx_version", ""),
+            # Vendor-platform controls; defaults reproduce the FlagOS +flagos
+            # path. A vendor stack (e.g. metax) sets vllm_flagos_wheel:false and
+            # supplies the upstream vLLM base wheel via vllm_nodeps plus the
+            # vendor platform wheel via the uv escape hatch (see configs.yaml).
+            "VLLM_FLAGOS_WHEEL": (
+                "1" if stack_cfg.get("vllm_flagos_wheel", True) else "0"
+            ),
+            "VLLM_NODEPS_PACKAGES": " ".join(str(p) for p in nodeps),
+            "VLLM_UNINSTALL_PACKAGES": " ".join(str(p) for p in uninstall),
+            # Allowlist baked to profile.d: "fl" for the FlagOS plugin, "" to
+            # leave VLLM_PLUGINS unset so a vendor platform's plugins auto-load.
+            "VLLM_PLUGINS": "" if plugins is None else str(plugins),
         }
     if app_name == "megatron":
         return {
@@ -319,7 +334,13 @@ def build_matrix(
                         continue
 
                     merged = _merge_leaf_overlay(leaf, overlay or {})
-                    app_version = str(apps_meta.get(app_name, {}).get("version", ""))
+                    # App version: a leaf/overlay `version` wins over the global
+                    # apps.<app>.version, so a vendor stack can pin a different
+                    # app version (e.g. metax vLLM 0.29.0 vs the global 0.32.0).
+                    app_version = str(
+                        merged.get("version")
+                        or apps_meta.get(app_name, {}).get("version", "")
+                    )
                     skip_build = merged.get("skip_build", False)
 
                     # Published image tag:
@@ -350,6 +371,8 @@ def build_matrix(
                         merged["uv"]
                     )
 
+                    app_build_args = _app_build_args(app_name, app_version, merged)
+
                     entry: dict = {
                         "app": app_name,
                         "app_version": app_version,
@@ -376,13 +399,17 @@ def build_matrix(
                             "sgl_kernel_shim_version", ""
                         ),
                         "app_env": merged.get("env", ""),
+                        # vLLM plugin allowlist for the verify serve block: "fl"
+                        # by default, "" (leave unset) for a vendor platform,
+                        # "" for non-vllm apps. Mirrors the VLLM_PLUGINS build arg.
+                        "vllm_plugins": app_build_args.get("VLLM_PLUGINS", ""),
                         # Per-app build args: passed as --build-arg by the workflow.
                         # vllm    → VLLM_VERSION / PLUGIN_FL_VERSION / FLAGCX_VERSION
+                        #           / VLLM_FLAGOS_WHEEL / VLLM_NODEPS_PACKAGES
+                        #           / VLLM_UNINSTALL_PACKAGES / VLLM_PLUGINS
                         # megatron → MEGATRON_VERSION
                         # sglang  → SGLANG_VERSION / SGLANG_FL_VERSION / SGL_KERNEL_SHIM_VERSION
-                        "build_args": _app_build_args(
-                            app_name, app_version, merged
-                        ),
+                        "build_args": app_build_args,
                     }
 
                     if skip_build:

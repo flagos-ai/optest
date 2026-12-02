@@ -34,7 +34,8 @@
 #       [--skip-serve] \
 #       [--vllm-version <version>] \
 #       [--plugin-fl-version <version>] \
-#       [--flagcx-version <version>]
+#       [--flagcx-version <version>] \
+#       [--vllm-plugins <value>]
 
 set -euo pipefail
 
@@ -60,6 +61,10 @@ SKIP_SERVE=false
 VLLM_VERSION="0.32.0"
 PLUGIN_FL_VERSION=""
 FLAGCX_VERSION=""
+# vLLM plugin allowlist to export for the serve test. "fl" (default) selects the
+# FlagOS plugin; "" leaves VLLM_PLUGINS unset so a vendor platform's own plugins
+# auto-load. Mirrors the image's baked /etc/profile.d/vllm_plugins.sh.
+VLLM_PLUGINS_VALUE="fl"
 EXPECT_NATIVE_PLUGIN=false
 TP_SIZE=""
 
@@ -79,6 +84,7 @@ while [[ $# -gt 0 ]]; do
         --vllm-version)      VLLM_VERSION="$2";       shift 2 ;;
         --plugin-fl-version) PLUGIN_FL_VERSION="$2";  shift 2 ;;
         --flagcx-version)    FLAGCX_VERSION="$2";     shift 2 ;;
+        --vllm-plugins)      VLLM_PLUGINS_VALUE="$2"; shift 2 ;;
         --expect-native-plugin) EXPECT_NATIVE_PLUGIN=true; shift ;;
         --tp-size)           TP_SIZE="$2";            shift 2 ;;
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
@@ -160,8 +166,9 @@ echo "Vendor-Backend:   ${VENDOR_BACKEND}"
 echo "Stack:            ${STACK:-<none>}"
 echo "Runtime Image:    ${RUNTIME_IMAGE}"
 echo "App Image:        ${APP_IMAGE}"
-echo "vLLM Version:     ${VLLM_VERSION}+flagos"
+echo "vLLM Version:     ${VLLM_VERSION}"
 echo "Plugin Version:   ${PLUGIN_FL_VERSION:-<none>}"
+echo "VLLM_PLUGINS:     ${VLLM_PLUGINS_VALUE:-<unset>}"
 echo "Model Path:       ${MODEL_PATH}"
 echo "Proxy relay:      ${PROXY_RELAY_DESC}"
 echo ""
@@ -358,10 +365,23 @@ else
     TP_ARG=""
     [[ -n "${TP_SIZE}" ]] && TP_ARG="--tensor-parallel-size ${TP_SIZE}"
 
+    # VLLM_PLUGINS is an allowlist. Export it only when non-empty: an empty value
+    # must leave it UNSET so a vendor platform wheel's own plugins load (an empty
+    # allowlist loads none). VLLM_FL_DISPATCH_DEBUG is FlagOS-plugin specific, so
+    # add it only when the allowlist selects "fl". The image already bakes this
+    # via /etc/profile.d/vllm_plugins.sh (sourced below); exporting here keeps the
+    # serve env explicit and lets a standalone caller override it.
+    PLUGINS_EXPORT=""
+    if [[ -n "${VLLM_PLUGINS_VALUE}" ]]; then
+        PLUGINS_EXPORT="export VLLM_PLUGINS=${VLLM_PLUGINS_VALUE}"
+        if [[ "${VLLM_PLUGINS_VALUE}" == *fl* ]]; then
+            PLUGINS_EXPORT="${PLUGINS_EXPORT}; export VLLM_FL_DISPATCH_DEBUG=1"
+        fi
+    fi
+
     docker exec "${SERVE_CONTAINER}" bash -c "
         if [ -d /etc/profile.d ]; then for f in /etc/profile.d/*.sh; do [ -r \"\$f\" ] && . \"\$f\"; done; fi
-        export VLLM_PLUGINS=fl
-        export VLLM_FL_DISPATCH_DEBUG=1
+        ${PLUGINS_EXPORT}
         export SERVE_TIMEOUT=${SERVE_TIMEOUT}
 
         echo 'Starting serve...'

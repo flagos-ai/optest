@@ -292,6 +292,25 @@ jobs:
           # with the DeepSpeed / Megatron stack this baseline needs.
           python3 -m pip uninstall -y vllm || true
 
+          # Transformer Engine's prebuilt core library (wheel_lib/
+          # libtransformer_engine.so, from the transformer_engine_cu13 wheel)
+          # calls the cuBLASLt grouped-GEMM layout API, which cuBLAS added in
+          # library version 13.2.0. This image ships nvidia-cublas 13.1.0.3
+          # (pinned by the cuda-toolkit 13.0.2 that torch pulls in), so loading
+          # TE dies with:
+          #   undefined symbol: cublasLtGroupedMatrixLayoutInit_internal,
+          #   version libcublasLt.so.13
+          # Upgrade to the first release that exports it, and no further: a
+          # larger jump would shift GEMM kernel selection, and this run
+          # publishes performance numbers. pip warns that cuda-toolkit's pin is
+          # no longer satisfied; cuBLAS keeps ABI compatibility across CUDA 13
+          # minor versions, so the image's torch keeps working. Done before the
+          # symlink sweep below so the unversioned links point at the final
+          # libraries.
+          echo "[Deps] cuBLAS before upgrade:"
+          python3 -m pip show nvidia-cublas 2>/dev/null | grep -i '^Version:' || echo "  (not installed)"
+          python3 -m pip install 'nvidia-cublas==13.2.0.9'
+
           # DeepSpeed / Megatron ship CUDA C++ extensions that are JIT-compiled
           # at collection time. This image provides CUDA via the pip package
           # nvidia/cu13, which is not on the compiler/linker search path, so the
@@ -394,6 +413,13 @@ jobs:
           NV_LIB_PATH="${CU13_LIB}${NV_LIB_DIRS:+:${NV_LIB_DIRS}}"
           NV_INC_PATH="${CU13_INC}${NV_INC_DIRS:+:${NV_INC_DIRS}}"
           {
+            # baseline/README.md: keep NVTE_TORCH_COMPILE=1 when collecting
+            # l2_normalization_backward. Transformer Engine reads it when
+            # transformer_engine.pytorch.jit is imported and falls back to an
+            # eager no-op decorator when it is unset, so the collection
+            # subprocess -- not just this step -- must carry it, or the module
+            # would measure eager instead of Megatron's compiled path.
+            echo "NVTE_TORCH_COMPILE=1"
             echo "CUDA_HOME=${CU13_ROOT}"
             echo "CUDA_PATH=${CU13_ROOT}"
             echo "PATH=${CU13_ROOT}/bin:${PATH}"
@@ -402,6 +428,7 @@ jobs:
             echo "CPATH=${NV_INC_PATH}:${CPATH:-}"
           } >> "$GITHUB_ENV"
           # Apply to this step too (GITHUB_ENV only affects subsequent steps).
+          export NVTE_TORCH_COMPILE=1
           export CUDA_HOME="${CU13_ROOT}" CUDA_PATH="${CU13_ROOT}"
           export PATH="${CU13_ROOT}/bin:${PATH}"
           export LD_LIBRARY_PATH="${NV_LIB_PATH}:${LD_LIBRARY_PATH:-}"
@@ -439,14 +466,35 @@ jobs:
           # be compiled against an ABI this image's torch 2.11.0+cu130 does not
           # have. Build requirements must then be in the active environment.
           echo "[Deps] pip install Transformer Engine build requirements"
-          python3 -m pip install "setuptools<82" wheel pybind11 ninja "cmake>=3.24"
-          echo "[Deps] pip install transformer-engine[pytorch]==2.21.0"
+          python3 -m pip install "setuptools<82" wheel packaging pybind11 ninja "cmake>=3.24"
+          # Extras and --no-build-isolation as prescribed by
+          # baseline/README.md; core_cu13 selects the CUDA 13 core wheel
+          # explicitly instead of letting resolution pick the cu12 one.
+          echo "[Deps] pip install transformer-engine[pytorch,core_cu13]==2.21.0"
           if ! python3 -m pip install --no-build-isolation \
-            "transformer-engine[pytorch]==2.21.0"; then
+            "transformer-engine[pytorch,core_cu13]==2.21.0"; then
             echo "[Deps] ERROR: failed to install transformer-engine"
             exit 1
           fi
-          python3 -c "import torch, transformer_engine.pytorch; print('[Deps] transformer_engine', transformer_engine.__version__)"
+          # Fail fast on TE's own binaries: loading the prebuilt core library
+          # is what surfaces a CUDA-stack mismatch (the cuBLASLt symbol above).
+          # The L2 helpers are the two
+          # transformer_engine/l2_normalization_backward.py resolves; the
+          # Megatron-side entry point baseline/README.md also prescribes is
+          # checked after Megatron-LM is installed below.
+          python3 - <<'CHECK'
+          import torch  # noqa: F401  (loads libc10 before TE's extensions)
+          import transformer_engine
+          from transformer_engine.pytorch.jit import (
+              l2normalization_backward_fused,
+              l2normalization_fwd_fused,
+          )
+
+          assert callable(l2normalization_fwd_fused)
+          assert callable(l2normalization_backward_fused)
+          print("[Deps] transformer_engine", transformer_engine.__version__)
+          print("[Deps] L2 fused helpers OK")
+          CHECK
           # DeepSpeed from source (main).
           if [ ! -d "${WORK}/DeepSpeed" ]; then
             git clone --depth 1 https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
@@ -494,6 +542,20 @@ jobs:
           # extensions can resolve it. Real collection always imports torch via
           # the baseline modules first, so this only affects this check.
           python3 -c "import torch; import scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda; print('apex softmax extensions OK')"
+          # The Megatron-side half of baseline/README.md's post-install check:
+          # megatron/router_gating_linear_function.py raises when
+          # moe_utils.te_general_gemm is None, which happens when Megatron
+          # cannot resolve TE. Checked here because it needs both installs.
+          python3 - <<'CHECK'
+          import torch  # noqa: F401
+          from megatron.core.transformer.moe.moe_utils import te_general_gemm
+
+          assert callable(te_general_gemm), (
+              "megatron.core resolved te_general_gemm to None; "
+              "router_gating_linear_function would fail at collection"
+          )
+          print("[Deps] megatron te_general_gemm OK")
+          CHECK
 
       # FlagAttention only: install the target repository so its baseline modules
       # can import flag_attn. The image's vllm is KEPT: two baseline modules

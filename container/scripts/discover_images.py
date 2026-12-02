@@ -16,8 +16,7 @@
 """Discover standalone per-vendor Dockerfiles and emit a build matrix.
 
 This is the discovery half of the standalone container build (see
-container/README.md, "Standalone per-vendor Dockerfiles"). It coexists with the
-shared gen_matrix.py / configs.yaml system and does NOT read configs.yaml.
+container/README.md, "Standalone per-vendor Dockerfiles").
 
 Each standalone Dockerfile is self-describing: it carries a greppable header
 
@@ -25,11 +24,10 @@ Each standalone Dockerfile is self-describing: it carries a greppable header
     # runner-backend: C550
 
 and defaults its own base image with `ARG BASE_IMAGE=... / FROM ${BASE_IMAGE}`.
-This script globs container/<app>/*.Dockerfile (the shared `Dockerfile`, which
-has no `.Dockerfile` suffix, is skipped), reads those two header lines, resolves
-the runner labels and output base dir from .github/configs/backends/<backend>.yaml
-(reusing gen_matrix's helpers, the single source of truth for runners), and
-prints a GitHub Actions matrix as {"include": [...]} on stdout.
+This script globs container/<app>/*.Dockerfile, reads those two header lines,
+resolves the runner labels and output base dir from
+.github/configs/backends/<backend>.yaml (the single source of truth for
+runners), and prints a GitHub Actions matrix as {"include": [...]} on stdout.
 
 Usage:
     python container/scripts/discover_images.py \\
@@ -40,7 +38,7 @@ Usage:
 
 --app filters by the app directory (vllm|sglang|megatron|all). --target is a
 substring matched against the Dockerfile stem (e.g. metax, c550, nvidia); empty
-matches every discovered file. --image-version defaults to the shared
+matches every discovered file. --image-version defaults to the
 YYYYMMDD-<sha8> computed from the current git checkout.
 """
 
@@ -49,23 +47,61 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
-# gen_matrix.py sits next to this file. The set-matrix job runs on a bare
-# checkout, so reuse its backend-YAML parsing rather than re-implementing it;
-# importing it also pulls its PyYAML dependency check. Keep the registry
-# constants below in sync with container/configs.yaml's `registry:` block.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_matrix import (  # noqa: E402  (path shim must precede the import)
-    backend_output_base_dir,
-    backend_runner_labels,
-    default_image_version,
-    load_yaml,
-)
+try:
+    import yaml
+except ImportError:
+    sys.exit("PyYAML is required: uv pip install PyYAML")
+
+
+# Backend-YAML + version helpers. The set-matrix job runs on a bare checkout
+# with no optest install, so these stay self-contained here (stdlib + PyYAML).
+# They read only .github/configs/backends/<backend>.yaml, never any central
+# config.
+def default_image_version() -> str:
+    """Return YYYYMMDD-<sha8> from the current git checkout, or -unknown."""
+    today = date.today().strftime("%Y%m%d")
+    try:
+        sha = subprocess.check_output(
+            ["git", "rev-parse", "--short=8", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except Exception:
+        sha = "unknown"
+    return f"{today}-{sha}"
+
+
+def load_yaml(path: Path) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def backend_runner_labels(backend_name: str, backends_dir: Path) -> list[str]:
+    """Return runner_labels from the backend YAML as a list, or [] if absent."""
+    backend_file = backends_dir / f"{backend_name}.yaml"
+    if not backend_file.exists():
+        return []
+    data = load_yaml(backend_file) or {}
+    labels = data.get("runner_labels", "")
+    if isinstance(labels, list):
+        return labels
+    return [str(labels)] if labels else []
+
+
+def backend_output_base_dir(backend_name: str, backends_dir: Path) -> str:
+    """Return output_base_dir from the backend YAML, or the default root."""
+    backend_file = backends_dir / f"{backend_name}.yaml"
+    if not backend_file.exists():
+        return "/data/github-outputs"
+    data = load_yaml(backend_file) or {}
+    return data.get("output_base_dir", "/data/github-outputs")
 
 # Published image prefix: harbor.baai.ac.cn/flaggems/<image-tag>:<image-version>.
-# Mirrors container/configs.yaml registry.host / registry.project.
 REGISTRY_HOST = "harbor.baai.ac.cn"
 REGISTRY_PROJECT = "flaggems"
 

@@ -292,25 +292,6 @@ jobs:
           # with the DeepSpeed / Megatron stack this baseline needs.
           python3 -m pip uninstall -y vllm || true
 
-          # Transformer Engine's prebuilt core library (wheel_lib/
-          # libtransformer_engine.so, from the transformer_engine_cu13 wheel)
-          # calls the cuBLASLt grouped-GEMM layout API, which cuBLAS added in
-          # library version 13.2.0. This image ships nvidia-cublas 13.1.0.3
-          # (pinned by the cuda-toolkit 13.0.2 that torch pulls in), so loading
-          # TE dies with:
-          #   undefined symbol: cublasLtGroupedMatrixLayoutInit_internal,
-          #   version libcublasLt.so.13
-          # Upgrade to the first release that exports it, and no further: a
-          # larger jump would shift GEMM kernel selection, and this run
-          # publishes performance numbers. pip warns that cuda-toolkit's pin is
-          # no longer satisfied; cuBLAS keeps ABI compatibility across CUDA 13
-          # minor versions, so the image's torch keeps working. Done before the
-          # symlink sweep below so the unversioned links point at the final
-          # libraries.
-          echo "[Deps] cuBLAS before upgrade:"
-          python3 -m pip show nvidia-cublas 2>/dev/null | grep -i '^Version:' || echo "  (not installed)"
-          python3 -m pip install 'nvidia-cublas==13.2.0.9'
-
           # DeepSpeed / Megatron ship CUDA C++ extensions that are JIT-compiled
           # at collection time. This image provides CUDA via the pip package
           # nvidia/cu13, which is not on the compiler/linker search path, so the
@@ -453,6 +434,83 @@ jobs:
               exit 1
             fi
           done
+
+          # Transformer Engine's prebuilt core library (wheel_lib/
+          # libtransformer_engine.so, from the transformer_engine_cu13 wheel)
+          # calls the cuBLASLt grouped-GEMM layout API. cuBLAS added that
+          # family in library version 13.2.0 (the same threshold PyTorch gates
+          # its nvmath grouped-GEMM path on), and this image ships
+          # nvidia-cublas 13.1.0.3, pinned by the cuda-toolkit 13.0.2 that
+          # torch pulls in, so loading TE dies with:
+          #   undefined symbol: cublasLtGroupedMatrixLayoutInit_internal,
+          #   version libcublasLt.so.13
+          # Upgrading the wheel is not enough on its own: what matters is
+          # whether the libcublasLt.so.13 the dynamic loader actually picks
+          # exports the symbol, and several copies exist in this image
+          # (the cu13 wheel tree, /usr/local/cuda, /usr/local/nvidia). So ask
+          # the loader directly, after the env above has been exported, and
+          # escalate only while the answer is still no. Runs before TE is
+          # installed so a failure here costs no compile time.
+          # cuBLAS keeps ABI compatibility across CUDA 13 minor versions, so
+          # the image's torch keeps working; pip warns that cuda-toolkit's pin
+          # is no longer satisfied, which is expected.
+          cublaslt_symbol_present() {
+            python3 - <<'SYM'
+          import ctypes
+          import sys
+
+          SYMBOL = "cublasLtGroupedMatrixLayoutInit_internal"
+          try:
+              lib = ctypes.CDLL("libcublasLt.so.13", mode=ctypes.RTLD_GLOBAL)
+          except OSError as exc:
+              print(f"[Deps] cannot load libcublasLt.so.13: {exc}")
+              sys.exit(2)
+          path = "<unknown>"
+          try:
+              with open("/proc/self/maps") as maps:
+                  for line in maps:
+                      if "libcublasLt.so.13" in line:
+                          path = line.split()[-1]
+                          break
+          except OSError:
+              pass
+          print(f"[Deps] loader picked {path}")
+          try:
+              getattr(lib, SYMBOL)
+          except AttributeError:
+              print(f"[Deps] {SYMBOL}: MISSING")
+              sys.exit(1)
+          print(f"[Deps] {SYMBOL}: present")
+          SYM
+          }
+          echo "[Deps] cuBLAS currently installed:"
+          python3 -m pip show nvidia-cublas 2>/dev/null | grep -i '^Version:' || echo "  (not installed as a wheel)"
+          if ! cublaslt_symbol_present; then
+            # 13.2.0.9 is the first 13.2 release on PyPI, i.e. the smallest
+            # bump that can export the symbol. Preferred over the newest
+            # release because a larger cuBLAS jump shifts GEMM kernel
+            # selection, and this run publishes performance numbers.
+            echo "[Deps] upgrading cuBLAS to 13.2.0.9"
+            python3 -m pip install 'nvidia-cublas==13.2.0.9'
+            python3 -m pip show nvidia-cublas | grep -i '^Version:'
+            if ! cublaslt_symbol_present; then
+              # Either 13.2.0.9 does not export it after all, or the loader is
+              # picking a copy the wheel did not replace. The newest CUDA 13
+              # release is the last thing worth trying automatically; the log
+              # above names the file that was loaded either way.
+              echo "[Deps] WARNING: still missing; upgrading to the newest CUDA 13 cuBLAS"
+              python3 -m pip install -U 'nvidia-cublas<14'
+              python3 -m pip show nvidia-cublas | grep -i '^Version:'
+              if ! cublaslt_symbol_present; then
+                echo "[Deps] ERROR: no CUDA 13 cuBLAS wheel provides"
+                echo "[Deps]   cublasLtGroupedMatrixLayoutInit_internal to the loader."
+                echo "[Deps]   See the loader path above: if it is outside the cu13 wheel"
+                echo "[Deps]   tree, that copy shadows the upgraded one; otherwise pin"
+                echo "[Deps]   transformer-engine to a release built against cuBLAS 13.1."
+                exit 1
+              fi
+            fi
+          fi
 
           # Transformer Engine. Its torch extension (transformer_engine_torch)
           # ships as an sdist: setup.py first tries a prebuilt wheel from the

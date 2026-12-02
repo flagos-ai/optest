@@ -68,3 +68,14 @@ RUN uv pip install --python /flagos/bin/python --no-deps \
 # Remove torchaudio: the base ships it against a torch ABI vllm_metax does not
 # use, where it would otherwise shadow the vendor stack. Non-fatal if absent.
 RUN uv pip uninstall --python /flagos/bin/python torchaudio || true
+
+# vllm_metax vendor deps that the --no-deps installs above skip. The MetaX extra
+# (vLLM-MetaX pyproject / the optest metax group) requires scikit-learn and
+# xgboost; install them with deps but pin numpy<2 so neither pulls the NumPy 2
+# ABI that torch-metax (numpy 1.26) cannot load.
+RUN uv pip install --python /flagos/bin/python \
+        --index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        "scikit-learn>=1.4,<2.0" \
+        "xgboost==3.3.0" \
+        "numpy<2"

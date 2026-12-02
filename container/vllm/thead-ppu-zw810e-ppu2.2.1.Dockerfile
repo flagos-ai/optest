@@ -1,13 +1,14 @@
-# image-tag: vllm0.32.0-thead-ppu-zw810e-ppu2.2.1
+# image-tag: vllm0.31.0-thead-ppu-zw810e-ppu2.2.1
 # runner-backend: PPU-ZW810E
 # SPDX-License-Identifier: Apache-2.0
 #
 # Standalone T-Head PPU (ZW810E) vLLM image (FlagOS plugin-FL family).
 #
 # Mirrors flagos-ai/vllm-plugin-FL docker/thead: FlagGems + flaggems-vllm from the
-# FlagOS daily index, vLLM 0.32.0+flagos from the T-Head index, then the PPU
+# FlagOS daily index, vLLM 0.31.0+flagos from the T-Head index, then the PPU
 # FlashAttention-3 wheel (--no-deps). `import vllm / torch / flag_gems` is all the
-# import-only verify needs.
+# import-only verify needs. vLLM is pinned to 0.31.0 per the FlagGems-vllm
+# `thead` extra (pyproject.toml); the 0.32.0 line regressed on PPU.
 #
 # See container/README.md "Standalone per-vendor Dockerfiles".
 
@@ -22,7 +23,7 @@ ARG no_proxy=
 ENV DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 
-ARG VLLM_VERSION=0.32.0+flagos
+ARG VLLM_VERSION=0.31.0+flagos
 ARG FLAGGEMS_PIN=5.5.0.dev20261129
 ARG FLAGGEMS_VLLM_VERSION=0.3.0.dev20261129
 ARG FLASH_ATTN_VERSION=3.0.0+v0.2.0.ppu2.2.1

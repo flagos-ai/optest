@@ -272,8 +272,20 @@ jobs:
       - name: Install FlagTrain baseline dependencies
         if: ${{ github.event.inputs.repo == 'FlagTrain' }}
         shell: bash --login -e -o pipefail {0}
+        env:
+          # Persistent per-vendor wheel cache (same location ops-test.yaml and
+          # the FlagAttention step use), so a re-run does not re-download the
+          # large CUDA wheels and a transient index failure is less likely.
+          PIP_CACHE_DIR: /data/github-outputs/pip-cache/nvidia
+          # Tolerate slow/flaky access to the package index: without this a
+          # single dropped connection fails the whole step, which skips
+          # collection and surfaces only as "baseline output missing".
+          PIP_RETRIES: '5'
+          PIP_TIMEOUT: '120'
         run: |
           echo "[Deps] Installing FlagTrain baseline dependencies"
+          echo "[Cache] PIP_CACHE_DIR=${PIP_CACHE_DIR}"
+          mkdir -p "${PIP_CACHE_DIR}" || echo "[Cache] WARNING: cannot create ${PIP_CACHE_DIR}; continuing uncached"
           WORK="${GITHUB_WORKSPACE}/flagtrain_deps"
           mkdir -p "${WORK}"
           # FlagTrain reuses the vllm image; remove vllm so it cannot interfere
@@ -310,6 +322,40 @@ jobs:
             done
           fi
 
+          # The cu13 wheel is slim: it carries the CUDA toolkit only. nccl.h and
+          # cudnn.h live in their own wheels (nvidia-nccl-cu13,
+          # nvidia-cudnn-cu13, both already installed by torch), under
+          # site-packages/nvidia/<name>/include. Transformer Engine's torch
+          # extension includes both, and NVIDIA publishes no prebuilt
+          # transformer_engine_torch wheel for a pip-installed torch, so it is
+          # always compiled here and fails with "nccl.h: No such file or
+          # directory" unless those include dirs are on CPATH. Sweep every
+          # nvidia wheel for include/ and lib/ (the cu13 tree included) instead
+          # of naming individual packages, and create the unversioned symlinks
+          # the linker needs in each lib dir.
+          SITE_PKGS="$(dirname "$(dirname "${CU13_ROOT}")")"
+          NV_INC_DIRS=""
+          NV_LIB_DIRS=""
+          for inc in "${SITE_PKGS}"/nvidia/*/include; do
+            [ -d "${inc}" ] || continue
+            NV_INC_DIRS="${NV_INC_DIRS:+${NV_INC_DIRS}:}${inc}"
+          done
+          for lib in "${SITE_PKGS}"/nvidia/*/lib; do
+            [ -d "${lib}" ] || continue
+            NV_LIB_DIRS="${NV_LIB_DIRS:+${NV_LIB_DIRS}:}${lib}"
+            for versioned in "${lib}"/lib*.so.*; do
+              [ -e "${versioned}" ] || continue
+              base="$(basename "${versioned}")"
+              unversioned="${base%%.so.*}.so"
+              if [ ! -e "${lib}/${unversioned}" ]; then
+                ln -sf "${versioned}" "${lib}/${unversioned}"
+                echo "[Deps] Linked ${unversioned} -> ${base}"
+              fi
+            done
+          done
+          echo "[Deps] nvidia wheel include dirs: ${NV_INC_DIRS}"
+          echo "[Deps] nvidia wheel lib dirs: ${NV_LIB_DIRS}"
+
           # Apex's Megatron fused-softmax extensions
           # (scaled_[upper_triang_]masked_softmax_cuda.cu) #include
           # <cuda_profiler_api.h>, but the slim cu13 wheel's include dir does
@@ -320,7 +366,6 @@ jobs:
           # declares cudaProfilerStart/Stop, whose symbols come from cudart at
           # link time, so a stub is enough to build).
           CU13_INC="${CU13_ROOT}/include"
-          SITE_PKGS="$(dirname "$(dirname "${CU13_ROOT}")")"
           PROF_HDR="$(find "${SITE_PKGS}/nvidia" -name cuda_profiler_api.h -print -quit 2>/dev/null || true)"
           if [ -n "${PROF_HDR}" ]; then
             PROF_INC="$(dirname "${PROF_HDR}")"
@@ -345,29 +390,63 @@ jobs:
           HDR
           fi
 
+          # cu13 first, then the other nvidia wheels (nccl, cudnn, ...).
+          NV_LIB_PATH="${CU13_LIB}${NV_LIB_DIRS:+:${NV_LIB_DIRS}}"
+          NV_INC_PATH="${CU13_INC}${NV_INC_DIRS:+:${NV_INC_DIRS}}"
           {
             echo "CUDA_HOME=${CU13_ROOT}"
             echo "CUDA_PATH=${CU13_ROOT}"
             echo "PATH=${CU13_ROOT}/bin:${PATH}"
-            echo "LD_LIBRARY_PATH=${CU13_LIB}:${LD_LIBRARY_PATH:-}"
-            echo "LIBRARY_PATH=${CU13_LIB}:${LIBRARY_PATH:-}"
-            echo "CPATH=${CU13_INC}:${CPATH:-}"
+            echo "LD_LIBRARY_PATH=${NV_LIB_PATH}:${LD_LIBRARY_PATH:-}"
+            echo "LIBRARY_PATH=${NV_LIB_PATH}:${LIBRARY_PATH:-}"
+            echo "CPATH=${NV_INC_PATH}:${CPATH:-}"
           } >> "$GITHUB_ENV"
           # Apply to this step too (GITHUB_ENV only affects subsequent steps).
           export CUDA_HOME="${CU13_ROOT}" CUDA_PATH="${CU13_ROOT}"
           export PATH="${CU13_ROOT}/bin:${PATH}"
-          export LD_LIBRARY_PATH="${CU13_LIB}:${LD_LIBRARY_PATH:-}"
-          export LIBRARY_PATH="${CU13_LIB}:${LIBRARY_PATH:-}"
-          export CPATH="${CU13_INC}:${CPATH:-}"
+          export LD_LIBRARY_PATH="${NV_LIB_PATH}:${LD_LIBRARY_PATH:-}"
+          export LIBRARY_PATH="${NV_LIB_PATH}:${LIBRARY_PATH:-}"
+          export CPATH="${NV_INC_PATH}:${CPATH:-}"
 
           # Prebuilt wheels: DeepSpeed kernels, CUTLASS ops, NVIDIA resiliency ext.
           # deepspeed-kernels has no plain 0.0.1 on PyPI (only 0.0.1.devNNNN
           # prereleases), so pin the latest dev build explicitly.
-          python3 -m pip install \
-            deepspeed-kernels==0.0.1.dev1698255861 \
-            nvidia-cutlass==3.8.0.0 \
-            nvidia-resiliency-ext==0.6.0 \
-            transformer-engine[pytorch]
+          # Installed one at a time, each with its own log label: a single
+          # combined command makes it impossible to tell from the job log which
+          # package failed (the run that prompted this printed no package name
+          # with the failure). Transformer Engine follows separately below.
+          for req in \
+            "deepspeed-kernels==0.0.1.dev1698255861" \
+            "nvidia-cutlass==3.8.0.0" \
+            "nvidia-resiliency-ext==0.6.0"
+          do
+            echo "[Deps] pip install ${req}"
+            if ! python3 -m pip install "${req}"; then
+              echo "[Deps] ERROR: failed to install ${req}"
+              exit 1
+            fi
+          done
+
+          # Transformer Engine. Its torch extension (transformer_engine_torch)
+          # ships as an sdist: setup.py first tries a prebuilt wheel from the
+          # TransformerEngine GitHub release, keyed by the exact torch version
+          # in the build environment. v2.21.0 publishes only cu12torch2.8.0 and
+          # an NGC-tagged cu13torch26.08 wheel, so that lookup 404s for any
+          # pip-installed torch and the extension is always compiled locally.
+          # --no-build-isolation is therefore required: with isolation pip
+          # installs its own latest torch into the build overlay (the guessed
+          # URL in the failing run said torch2.15.0), and the extension would
+          # be compiled against an ABI this image's torch 2.11.0+cu130 does not
+          # have. Build requirements must then be in the active environment.
+          echo "[Deps] pip install Transformer Engine build requirements"
+          python3 -m pip install "setuptools<82" wheel pybind11 ninja "cmake>=3.24"
+          echo "[Deps] pip install transformer-engine[pytorch]==2.21.0"
+          if ! python3 -m pip install --no-build-isolation \
+            "transformer-engine[pytorch]==2.21.0"; then
+            echo "[Deps] ERROR: failed to install transformer-engine"
+            exit 1
+          fi
+          python3 -c "import torch, transformer_engine.pytorch; print('[Deps] transformer_engine', transformer_engine.__version__)"
           # DeepSpeed from source (main).
           if [ ! -d "${WORK}/DeepSpeed" ]; then
             git clone --depth 1 https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
@@ -569,6 +648,7 @@ jobs:
       # decides the final failed/warning/pass verdict. Only the pre-flight
       # checks here are hard failures.
       - name: Run NV baseline collection
+        id: collect
         shell: bash --login -o pipefail {0}
         run: |
           set -e
@@ -636,6 +716,10 @@ jobs:
         id: classify
         if: always()
         shell: python3 {0}
+        env:
+          # 'success' / 'failure' when the collection step ran, 'skipped' when an
+          # earlier step (dependency install, checkout, GPU check) failed first.
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
         run: |
           import json
           import os
@@ -653,6 +737,18 @@ jobs:
               print(f"[Classify] final result: {result} (committable={committable})")
 
           terminal = {"completed", "failed", "skipped", "profiling_incomplete"}
+          # The collection step is skipped when an earlier step in the job failed
+          # (dependency install, target checkout, GPU/profiler check). There is
+          # then no artifact to grade, and blaming the collector hides the real
+          # failure, so name the upstream step instead.
+          if os.environ.get("COLLECT_OUTCOME") == "skipped":
+              print(
+                  "::error::collection never ran: an earlier step in this job "
+                  "failed (check the preceding step's log, e.g. dependency "
+                  "install, target checkout, or the GPU/profiler check)"
+              )
+              emit("failed", False)
+              sys.exit(1)
           output = pathlib.Path(os.environ["OUTPUT"])
           status_path = pathlib.Path(f"{os.environ['OUTPUT']}.work") / "status.json"
           # Crash/interrupt cases below: the artifact is missing or untrustworthy,

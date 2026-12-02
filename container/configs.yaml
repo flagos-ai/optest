@@ -69,15 +69,21 @@
 # own vLLM platform wheel replaces +flagos (e.g. metax -> vllm-metax) sets:
 #   version: "<x.y.z>"        app version pin for this stack (tag + VLLM_VERSION)
 #   vllm_flagos_wheel: false  skip the +flagos wheel install
-#   vllm_nodeps: [spec, ...]  specs/URLs installed --no-deps (upstream vLLM base
-#                             wheel, xgrammar) so torch/triton/numpy stay pinned
+#   vllm_nodeps: [spec, ...]  specs/URLs installed --no-deps: the upstream vLLM
+#                             base wheel, xgrammar, and each vendor platform wheel
+#                             (e.g. vllm-metax, mcoplib) as a direct wheel URL, so
+#                             torch/triton/numpy stay pinned and a vendor wheel's
+#                             own (sometimes self-contradictory) deps are skipped
 #   vllm_uninstall: [pkg,...] packages removed after all installs (e.g. a
 #                             torchaudio built against an unused torch ABI)
 #   vllm_plugins: ""          leave VLLM_PLUGINS unset (empty allowlist loads no
 #                             plugins) so the vendor platform wheel auto-loads;
 #                             "fl" (default) selects the FlagOS plugin path
-# The vendor platform wheel itself (vllm-metax, mcoplib) goes under `uv` with an
-# index_url so the escape hatch installs it directly from the vendor index.
+# Vendor platform wheels go in vllm_nodeps as direct wheel URLs (installed
+# --no-deps), NOT under `uv`: the `uv` escape hatch resolves dependencies, which
+# fails when a vendor wheel declares conflicting pins (vllm-metax requires both
+# apache-tvm-ffi==0.1.11+maca and ==0.1.16). Supply any vendor runtime dependency
+# the wheel still needs (e.g. apache-tvm-ffi) as its own nodeps URL.
 #
 # apt / uv escape hatch (additive; the specialized FlagTree/FlagGems/app
 # steps below are unaffected). Every Python install uses `uv pip install`:
@@ -175,15 +181,20 @@ platforms:
         apps:
           # MetaX vLLM uses the vendor platform wheel (vllm-metax), not the
           # FlagOS +flagos wheel or vllm-plugin-fl. Recipe validated by
-          # flagos-ai/optest#84: upstream vLLM 0.29.0 base (installed --no-deps)
-          # + vllm-metax 0.29.0 + mcoplib 0.4.14, all matching this base image's
-          # torch 2.10.0+metax3.9.0.8. VLLM_PLUGINS is left unset so vllm-metax's
-          # platform and general plugins auto-load (an empty allowlist loads
-          # none). vllm-metax/mcoplib install from the MetaX index via the uv
-          # escape hatch; xgrammar and the upstream vLLM wheel install --no-deps
-          # so the pinned torch/triton/numpy matrix is untouched; torchaudio is
+          # flagos-ai/optest#84: upstream vLLM 0.29.0 base + vllm-metax 0.29.0 +
+          # mcoplib 0.4.14, all matching this base image's MetaX torch 2.10 stack.
+          # VLLM_PLUGINS is left unset so vllm-metax's platform and general
+          # plugins auto-load (an empty allowlist loads none); torchaudio is
           # removed because the base ships it against a torch ABI vllm-metax does
-          # not use. See the vLLM vendor-platform note in this file's header.
+          # not use. Every wheel installs --no-deps (as optest#84 does): the
+          # upstream vLLM wheel and xgrammar keep the pinned torch/triton/numpy
+          # matrix untouched, and the MetaX wheels install as direct URLs because
+          # vllm-metax 0.29.0 declares a self-contradictory apache-tvm-ffi pin
+          # (0.1.11+maca and 0.1.16) that a with-deps resolve cannot satisfy, and
+          # a with-deps mcoplib pulls a generic triton that shadows FlagTree.
+          # apache-tvm-ffi 0.1.11+maca is supplied explicitly since --no-deps
+          # skips vllm-metax's own dependency on it. See the vLLM vendor-platform
+          # note in this file's header.
           vllm:
             version: "0.29.0"
             vllm_flagos_wheel: false
@@ -192,13 +203,9 @@ platforms:
             vllm_nodeps:
               - "https://files.pythonhosted.org/packages/ca/09/7f79450e21bd1c2a0897ab946a544816a4f7e04c54f0ca49849b14b12d6a/vllm-0.29.0-cp38-abi3-manylinux_2_28_x86_64.whl#sha256=09d48617fc2be9c6cdcd5db480651ab0d84817b257204f2cc2e3ecbb70bbb635"
               - "xgrammar==0.2.8"
-            uv:
-              mcoplib:
-                version: "0.4.14+gf3794c4.maca3.9.0.31.torch2.10"
-                index_url: "https://repos.metax-tech.com/r/maca-pypi/simple/"
-              vllm-metax:
-                version: "0.29.0+gdc48c1.d20261030.maca3.9.0.9.torch2.10.0"
-                index_url: "https://repos.metax-tech.com/r/maca-pypi/simple/"
+              - "https://repos.metax-tech.com/r/maca-pypi/packages/apache-tvm-ffi/0.1.11+maca/apache_tvm_ffi-0.1.11+maca-cp312-abi3-linux_x86_64.whl#sha256=266a9267ff07678c2f18b920c30c3cd0b0c5b0c52971e822714a7cc256bfe060"
+              - "https://repos.metax-tech.com/r/maca-pypi/packages/mcoplib/0.4.14+gf3794c4.maca3.9.0.31.torch2.10/mcoplib-0.4.14+gf3794c4.maca3.9.0.31.torch2.10-cp312-cp312-linux_x86_64.whl#sha256=2733e4d1bb338ef3f6b2e152c41ebdeddff03bd5b28ae87f58177bdcca3adc23"
+              - "https://repos.metax-tech.com/r/maca-pypi/packages/vllm-metax/0.29.0+gdc48c1.d20261030.maca3.9.0.9.torch2.10.0/vllm_metax-0.29.0+gdc48c1.d20261030.maca3.9.0.9.torch2.10.0-cp312-cp312-linux_x86_64.whl#sha256=873329f1dd3d6b01e45d41f9812a576fe792644fb07d80f56817a0a23849a5b8"
           megatron: {}
           sglang: {}
 

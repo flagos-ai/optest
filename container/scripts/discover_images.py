@@ -160,6 +160,28 @@ def _backend_container_options(backend_name: str, backends_dir: Path) -> str:
     return " ".join(str(opts).split())
 
 
+def _backend_container_volumes(backend_name: str, backends_dir: Path) -> str:
+    """Return the backend's `container_volumes` as `-v SRC:DST ...` flags.
+
+    The opt-in verify must run the image the same way ops-test does, so the
+    host driver stack overlays the image at run time. On Hygon this is how
+    /opt/hyhal (which supplies libamd_smi.so, absent from the image itself)
+    reaches the container. Empty when the backend YAML is absent or omits the
+    key.
+    """
+    backend_file = backends_dir / f"{backend_name}.yaml"
+    if not backend_file.exists():
+        return ""
+    data = load_yaml(backend_file) or {}
+    volumes = data.get("container_volumes", []) or []
+    flags: list[str] = []
+    for vol in volumes:
+        spec = " ".join(str(vol).split())
+        if spec:
+            flags.append(f"-v {spec}")
+    return " ".join(flags)
+
+
 def discover(
     container_dir: Path,
     backends_dir: Path,
@@ -217,6 +239,12 @@ def discover(
                     "docker_cache_dir": docker_cache_dir,
                     # Device/privilege flags for the opt-in verify step.
                     "container_options": _backend_container_options(
+                        backend, backends_dir
+                    ),
+                    # Host bind-mounts (-v ...) so the verify runs the image the
+                    # same way ops-test does (e.g. Hygon's /opt/hyhal driver
+                    # libs). Empty string when the backend declares none.
+                    "container_volumes": _backend_container_volumes(
                         backend, backends_dir
                     ),
                 }

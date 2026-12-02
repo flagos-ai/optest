@@ -195,8 +195,10 @@ jobs:
 
       # -- Verify gate (opt-in, import-only) -----------------------------------
       # A single `docker run ... python3 -c` that imports the modules each family
-      # provides. Device/privilege flags come from the backend YAML's
-      # container_options. No serve launcher / fastapi stack is involved. The
+      # provides. Device/privilege flags and host bind-mounts come from the
+      # backend YAML's container_options and container_volumes, and the body runs
+      # under a login shell, so the image is exercised exactly as ops-test runs
+      # it. No serve launcher / fastapi stack is involved. The
       # per-family version asserts stay minimal (strict only where proven, e.g.
       # metax 0.29.0); tighten them per backend as each is validated on its
       # runner.
@@ -224,9 +226,18 @@ jobs:
               echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;
           esac
-          docker run --rm ${{ matrix.container_options }} \
+          # Run like ops-test: mount the backend's container_volumes (Hygon's
+          # host /opt/hyhal supplies libamd_smi.so, which the image does not
+          # ship) and execute under a login shell so the base image's
+          # LD_LIBRARY_PATH resolves the mounted driver libs. The Python body is
+          # passed as an argv element (not spliced into the shell string) so its
+          # embedded single/double quotes survive intact.
+          py="${checks}; print('[import-verify] OK for ${app}/${vendor}')"
+          docker run --rm \
+            ${{ matrix.container_options }} \
+            ${{ matrix.container_volumes }} \
             "${{ matrix.image_tag }}" \
-            python3 -c "${checks}; print('[import-verify] OK for ${app}/${vendor}')"
+            bash -lc 'exec python3 -c "$1"' _ "${py}"
 
       # -- Push (opt-in; gated on build and, when run, verify) -----------------
       # NEVER enable push without explicit confirmation. When verify is off the

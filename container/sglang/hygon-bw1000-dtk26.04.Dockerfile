@@ -39,15 +39,28 @@ ARG no_proxy=
 
 SHELL ["/bin/bash", "-c"]
 
-# DTK environment, baked as ENV so a non-login `docker run ... python3` (the
-# import-only verify) sees it without sourcing /etc/profile.d. Re-sync with the
-# base image's /opt/dtk/env.sh when the DTK package changes.
+# DTK environment. ROCM_PATH/HIP_PATH/PATH are baked as ENV so a non-login
+# `docker run ... python3` (the import-only verify) sees them without a login
+# shell. LD_LIBRARY_PATH is NOT baked here: the base image sets it only for login
+# shells, so instead we register the DTK runtime libraries with ldconfig below,
+# which puts them on the loader path for every process.
 ENV ROCM_PATH=/opt/dtk \
     DTKROOT=/opt/dtk \
     HIP_PATH=/opt/dtk/hip \
     HYHAL_PATH=/opt/hyhal
 ENV PATH=/opt/dtk/bin:/opt/dtk/hip/bin:/opt/dtk/llvm/bin:/opt/hyhal/bin:${PATH}
-ENV LD_LIBRARY_PATH=/opt/dtk/lib:/opt/dtk/lib64:/opt/dtk/hip/lib:/opt/dtk/llvm/lib:/opt/hyhal/lib:/opt/hyhal/lib64:${LD_LIBRARY_PATH}
+
+# Register the DTK runtime libraries with ldconfig so the non-login import-only
+# verify can load them (torch's ROCm build fails on librocm_smi64.so.2 otherwise).
+# Directories come from the base image's own login-shell LD_LIBRARY_PATH, plus a
+# direct lookup of the failing library; the build fails loudly if it stays
+# unresolved. Re-check after a DTK package bump.
+RUN set -eux; \
+    { bash -lc 'printf "%s\n" "${LD_LIBRARY_PATH:-}"' | tr ':' '\n'; \
+      find /opt/dtk /opt/hyhal -name 'librocm_smi64.so*' -printf '%h\n' 2>/dev/null; } \
+      | grep -vE '^[[:space:]]*$' | sort -u > /etc/ld.so.conf.d/zz-dtk-runtime.conf; \
+    ldconfig; \
+    ldconfig -p | grep -q 'librocm_smi64\.so\.2'
 
 ARG SGLANG_VERSION=0.5.18
 ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple

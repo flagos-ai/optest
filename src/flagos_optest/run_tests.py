@@ -146,7 +146,7 @@ from decimal import getcontext
 from importlib import metadata
 from multiprocessing import Process, Queue
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, NamedTuple, TextIO
 
 import distro
 import yaml
@@ -920,6 +920,35 @@ def op_marker(op):
     return stripped
 
 
+def _test_paths(op, directory, files_by_mark):
+    """Return the quoted pytest path arguments for one operator.
+
+    ``-m <marker>`` selects the same items either way, so naming only the
+    files that declare the marker is equivalent to collecting ``directory``
+    and deselecting everything else -- while skipping the import and
+    parametrization of every unrelated test module, which dominates the
+    runtime of a short operator.
+
+    Falls back to the whole directory whenever the narrowed form cannot be
+    proven equivalent: no mark index (mark collection skipped or failed), no
+    entry for this operator, or a recorded path that is missing on disk.
+    """
+    files = files_by_mark.get(op_marker(op)) if files_by_mark else None
+    if not files:
+        return shlex.quote(str(directory))
+    paths = []
+    for name in sorted(files):
+        path = ROOT / name
+        if not path.exists():
+            pwarn(
+                f"Mark index path {name} is missing for {op}, "
+                f"collecting {directory} instead"
+            )
+            return shlex.quote(str(directory))
+        paths.append(shlex.quote(str(path)))
+    return " ".join(paths)
+
+
 def get_op_timeout_from_tests(op):
     """
     Read op_timeout marker from the operator's test file.
@@ -1001,8 +1030,9 @@ def run_accuracy_q(gpu_id, op):
     accuracy_dir = ROOT / "tests"
     result_file = accuracy_dir / f"accuracy_{op}.json"
     marker = op_marker(op)
+    paths = _test_paths(op, accuracy_dir, getattr(CFG, "accuracy_files", None))
     base = (
-        f"pytest {shlex.quote(str(accuracy_dir))} -m {shlex.quote(marker)} "
+        f"pytest {paths} -m {shlex.quote(marker)} "
         f"--record json --output {shlex.quote(str(result_file))}"
     )
     if op not in CFG.skip_cpu_tests:
@@ -1084,8 +1114,9 @@ def run_benchmark_q(gpu_id, op):
 
     dur = time.time()
     marker = op_marker(op)
+    paths = _test_paths(op, benchmark_dir, getattr(CFG, "benchmark_files", None))
     cmd = (
-        f"pytest {shlex.quote(str(benchmark_dir))} -m {shlex.quote(marker)} "
+        f"pytest {paths} -m {shlex.quote(marker)} "
         f"--level core --record json --output {shlex.quote(str(result_file))} "
         "--continue-on-collection-errors"
     )
@@ -1880,27 +1911,60 @@ def get_ops_to_test():
     return selected_ops
 
 
+class MarkIndex(NamedTuple):
+    """Operator marks found in a target repository, and where they live.
+
+    ``*_files`` maps a pytest marker name to the test files that declare it.
+    An operator missing from that map keeps the whole-directory command.
+    """
+
+    accuracy_marks: set
+    accuracy_files: dict
+    benchmark_marks: set
+    benchmark_files: dict
+
+
 def _parse_marks_file(marks_file):
+    """Read a ``--collect-marks`` YAML into marks and their declaring files.
+
+    Returns ``(marks, files_by_mark)``. Each item in the YAML carries the
+    marker names it declares plus ``file``, the path pytest reported through
+    ``item.location[0]`` (relative to the target repository root). Collecting
+    only those files selects exactly the same items as collecting the whole
+    directory and deselecting by ``-m``, so the map lets a per-operator run
+    skip importing every unrelated test module in the tree.
+    """
     marks = set()
+    files_by_mark: dict[str, set[str]] = {}
     try:
         with open(marks_file) as f:
             data = yaml.safe_load(f)
         if data:
             for item in data:
+                location = item.get("file")
                 for mark in item.get("marks", []):
                     marks.add(mark)
+                    if location:
+                        files_by_mark.setdefault(mark, set()).add(location)
     except Exception as e:
         pwarn(f"Failed to read or parse marks file {marks_file}: {e}")
-    return marks
+    return marks, files_by_mark
+
+
+def _file_count(files_by_mark):
+    """Distinct test files a mark index references."""
+    return len({name for names in files_by_mark.values() for name in names})
 
 
 def collect_marks(ops):
     if len(ops) <= 10:
         pinfo(f"Only {len(ops)} operators requested, skipping mark collection")
-        return set(ops), set(ops)
+        return MarkIndex(set(ops), {}, set(ops), {})
 
     accuracy_marks = set()
     benchmark_marks = set()
+    accuracy_files: dict[str, set[str]] = {}
+    benchmark_files: dict[str, set[str]] = {}
 
     with tempfile.TemporaryDirectory() as tmpdir:
         acc_file = os.path.join(tmpdir, "accuracy_marks.yaml")
@@ -1920,12 +1984,16 @@ def collect_marks(ops):
             stderr=subprocess.DEVNULL,
         )
         if os.path.exists(acc_file):
-            accuracy_marks = _parse_marks_file(acc_file)
+            accuracy_marks, accuracy_files = _parse_marks_file(acc_file)
             if accuracy_marks:
-                pinfo(f"Found accuracy tests for {len(accuracy_marks)} operators")
+                pinfo(
+                    f"Found accuracy tests for {len(accuracy_marks)} operators "
+                    f"in {_file_count(accuracy_files)} files"
+                )
             else:
                 pwarn("Marks file empty, falling back to all ops for accuracy")
                 accuracy_marks = set(ops)
+                accuracy_files = {}
         else:
             pwarn(
                 "Failed to collect accuracy marks, all ops will be tested for accuracy"
@@ -1946,20 +2014,26 @@ def collect_marks(ops):
             stderr=subprocess.DEVNULL,
         )
         if os.path.exists(bench_file):
-            benchmark_marks = _parse_marks_file(bench_file)
+            benchmark_marks, benchmark_files = _parse_marks_file(bench_file)
             if benchmark_marks:
-                pinfo(f"Found benchmark tests for {len(benchmark_marks)} operators")
+                pinfo(
+                    f"Found benchmark tests for {len(benchmark_marks)} operators "
+                    f"in {_file_count(benchmark_files)} files"
+                )
             else:
                 pwarn("Marks file empty, falling back to all ops for benchmark")
                 benchmark_marks = set(ops)
+                benchmark_files = {}
         else:
             pwarn("Failed to collect benchmark marks, all ops will be benchmarked")
             benchmark_marks = set(ops)
 
-    # Ensure all requested ops are included even if mark collection missed them
+    # Ensure all requested ops are included even if mark collection missed them.
+    # An operator added here has no entry in the file maps, so it keeps the
+    # whole-directory command rather than silently collecting nothing.
     accuracy_marks.update(ops)
     benchmark_marks.update(ops)
-    return accuracy_marks, benchmark_marks
+    return MarkIndex(accuracy_marks, accuracy_files, benchmark_marks, benchmark_files)
 
 
 def main():
@@ -2217,7 +2291,11 @@ def main():
         perror(f"Infrastructure preflight failed: {error}")
         sys.exit(INFRASTRUCTURE_EXIT_CODE)
 
-    CFG.accuracy_marks, CFG.benchmark_marks = collect_marks(ops)
+    mark_index = collect_marks(ops)
+    CFG.accuracy_marks = mark_index.accuracy_marks
+    CFG.benchmark_marks = mark_index.benchmark_marks
+    CFG.accuracy_files = mark_index.accuracy_files
+    CFG.benchmark_files = mark_index.benchmark_files
 
     CFG.ops = ops
 

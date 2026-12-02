@@ -187,7 +187,9 @@ class ProjectDirectoryTest(unittest.TestCase):
                     ),
                     mock.patch.object(run_tests, "check_shared_memory"),
                     mock.patch.object(
-                        run_tests, "collect_marks", return_value=({"add"}, {"add"})
+                        run_tests,
+                        "collect_marks",
+                        return_value=run_tests.MarkIndex({"add"}, {}, {"add"}, {}),
                     ),
                     mock.patch.object(
                         run_tests, "Process", return_value=mock.MagicMock()

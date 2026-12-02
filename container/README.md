@@ -23,9 +23,9 @@ container/
     iluvatar-bi-v150-corex5.0.1.Dockerfile    # FlagOS plugin-FL
     thead-ppu-zw810e-ppu2.2.1.Dockerfile      # FlagOS plugin-FL
   sglang/
-    hygon-bw1000-dtk26.04.Dockerfile          # vendor adapter: sglang-das
+    hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheels: sglang 0.5.18+flagos
   megatron/
-    hygon-bw1000-dtk26.10.Dockerfile          # vendor adapter: Megatron-LM-das
+    hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheel: megatron-core[rl] 0.18.2
   scripts/
     discover_images.py                         # glob + header -> build matrix
 ```

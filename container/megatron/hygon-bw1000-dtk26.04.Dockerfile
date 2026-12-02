@@ -1,0 +1,69 @@
+# image-tag: megatron_rl0.18.2-hygon-bw1000-dtk26.04
+# runner-backend: BW1000
+# SPDX-License-Identifier: Apache-2.0
+#
+# Standalone Hygon BW1000 Megatron-RL image (FlagOS megatron-core wheel).
+#
+# Mirrors build-infra app/megatron/Containerfile.rl for hygon: install the
+# FlagOS `megatron-core[rl]` wheel from flagos-pypi-hygon. The [rl] extra pulls
+# the full public RL group (pydantic / tensorboard / wandb / fastapi / uvicorn /
+# openai / datasets(+pyarrow) / ...) from the public fallback. The wheel keeps
+# torch>=2.6 as a Requires-Dist, satisfied by the runtime's vendor torch, so the
+# install (no --no-deps) does not touch the baked torch / triton / flag_gems
+# matrix. The one vendor-conditional dep is transformer_engine (build-infra
+# deps_app.megatron_rl for hygon), installed first from the vendor index.
+# torch/triton/flash_attn/flagcx come from the dtk26.04 runtime base and are NOT
+# reinstalled. PYTHONPATH=/opt/triton keeps the side-dir vendor triton dist-info
+# visible so pip does not install a fresh generic triton.
+#
+# Runtime base: flagos-runtime-hygon-dtk26.04 (Python 3.10). megatron-core is
+# published cp310 only (megatron_core-0.18.2+0.3.0-cp310); the dtk26.10 runtime is
+# Python 3.12 and carries no megatron-core wheel, so this image MUST build on
+# dtk26.04. build-infra ships hygon megatron (rl and training) on dtk26.04 only.
+#
+# Verify goal: `import torch` and `import megatron.core` with no error.
+#
+# See container/README.md "Standalone per-vendor Dockerfiles".
+
+ARG BASE_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.04:2.3.0
+FROM ${BASE_IMAGE}
+
+# Proxy relayed from CI as --build-arg. ARG (not ENV) keeps it out of the image.
+ARG http_proxy=
+ARG https_proxy=
+ARG no_proxy=
+
+SHELL ["/bin/bash", "-c"]
+
+# DTK environment, baked as ENV so a non-login `docker run ... python3` (the
+# import-only verify) sees it without sourcing /etc/profile.d. Re-sync with the
+# base image's /opt/dtk/env.sh when the DTK package changes.
+ENV ROCM_PATH=/opt/dtk \
+    DTKROOT=/opt/dtk \
+    HIP_PATH=/opt/dtk/hip \
+    HYHAL_PATH=/opt/hyhal
+ENV PATH=/opt/dtk/bin:/opt/dtk/hip/bin:/opt/dtk/llvm/bin:/opt/hyhal/bin:${PATH}
+ENV LD_LIBRARY_PATH=/opt/dtk/lib:/opt/dtk/lib64:/opt/dtk/hip/lib:/opt/dtk/llvm/lib:/opt/hyhal/lib:/opt/hyhal/lib64:${LD_LIBRARY_PATH}
+
+ARG MEGATRON_VERSION=0.18.2+0.3.0
+ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
+ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
+
+# Vendor transformer_engine (build-infra deps_app.megatron_rl for hygon),
+# installed first from the vendor index. Exact cp310/dtk2604/torch2100 build on
+# flagos-pypi-hygon; re-pin if the index prunes it (the configs.yaml pin
+# ...2610161042.g4b8b86 was already superseded by this one).
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
+        --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
+        "transformer_engine==2.14.1+dtk2604.torch2100.2612011526.g5d6bbd"
+
+# megatron-core with the [rl] extra. No --no-deps: the extra must pull its public
+# deps, while the runtime vendor torch satisfies the wheel's torch>=2.6 so the
+# baked matrix is left intact.
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
+        --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
+        "megatron-core[rl]==${MEGATRON_VERSION}"
+
+WORKDIR /workspace

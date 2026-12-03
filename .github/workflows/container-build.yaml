@@ -187,7 +187,16 @@ jobs:
           # Each Dockerfile hardcodes its own BASE_IMAGE default and COPYs nothing
           # from the context, so no build-args beyond proxy are needed and the
           # small `container` dir is a sufficient (and fast) build context.
+          #
+          # --pull refreshes the FROM base from the registry every build. The
+          # flagos-runtime tags are mutable (e.g. hygon dtk26.04:2.3.0 was
+          # re-pushed 2026-12-01), and a stale cached base silently pairs a new
+          # vendor wheel with an old runtime ABI (the hygon megatron
+          # transformer_engine C-ext mismatch). A published image must be built
+          # on the current runtime, and a changed base digest correctly busts
+          # the layer cache; an unchanged digest makes this a no-op.
           DOCKER_BUILDKIT=1 docker build \
+            --pull \
             --file "${{ matrix.dockerfile }}" \
             --tag "${{ matrix.image_tag }}" \
             "${proxy_args[@]}" \
@@ -221,7 +230,15 @@ jobs:
             sglang/hygon)
               checks='import torch, sglang' ;;
             megatron/hygon)
-              checks='import megatron.core' ;;
+              # TEMP diagnostic probe (revert to 'import megatron.core' once the
+              # root cause is captured). Print the image's torch build string,
+              # then import the TE C-ext and pytorch.distributed DIRECTLY: TE's
+              # top-level __init__ swallows a failed `from . import pytorch`, so a
+              # plain `import megatron.core` only shows the downstream
+              # AttributeError. A direct `import transformer_engine_torch` /
+              # `import transformer_engine.pytorch` re-runs the bindings outside
+              # that swallow and surfaces the real dlopen/undefined-symbol error.
+              checks='import os; os.environ.setdefault("NVTE_FRAMEWORK", "pytorch"); import sys, torch; print("[probe] python", sys.version.split()[0], "torch", torch.__version__); import transformer_engine_torch as tex; print("[probe] transformer_engine_torch OK", tex.__file__); import transformer_engine as te; print("[probe] te", te.__version__); import transformer_engine.pytorch as tep; print("[probe] te.pytorch", tep.__file__); import transformer_engine.pytorch.distributed as d; print("[probe] distributed OK; CudaRNGStatesTracker", hasattr(d, "CudaRNGStatesTracker")); import megatron.core; print("[probe] megatron.core OK")' ;;
             *)
               echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;

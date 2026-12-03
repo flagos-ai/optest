@@ -82,23 +82,29 @@ ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 # first from the vendor index. megatron-core 0.18.2+0.3.0 hard-imports the TE
 # extension (megatron.core.extensions.transformer_engine), which subclasses
 # te.pytorch.distributed.CudaRNGStatesTracker at import
-# (extensions/transformer_engine.py:3056). So `import megatron.core` needs a TE
-# whose pytorch.distributed binds on this runtime.
+# (extensions/transformer_engine.py:3056). So `import megatron.core` needs
+# te.pytorch (hence te.pytorch.distributed) to bind at `import transformer_engine`.
 #
 # Pinned to the rebuilt torch2100 cp310 wheel (flagos-pypi-hygon, built
-# 2026-12-01). Confirmed by unpacking it: it carries
-# transformer_engine/pytorch/distributed.py with `class CudaRNGStatesTracker`,
-# and bundles the C-ext that module imports (transformer_engine_torch
-# .cpython-310 .so + libtransformer_engine.so). torch2100 / cp310 / x86_64
-# matches the dtk26.04 2.3.0 runtime (torch 2.10.0 per its 2.3.0 changelog,
-# Python 3.10, x86_64).
+# 2026-12-01): the only index wheel that matches the dtk26.04 2.3.0 runtime
+# (torch 2.10.0, Python 3.10, x86_64) and carries both
+# transformer_engine/pytorch/distributed.py (class CudaRNGStatesTracker) and the
+# transformer_engine_torch C-ext it imports. Earlier index state had no usable
+# wheel: 2.14.1+...g4b8b86 was pruned; 2.17.0+fl.0.3.0 (TE-FL, py3-none-any) omits
+# that C-ext; 2.10.0+das...torch290 (cp310) targets torch 2.9.0. dtk26.10 is not an
+# alternative: it is cp312, with no cp312 megatron-core and no dtk2610 TE on the index.
 #
-# Earlier index state (pre-2026-12-03 rebuild) had no usable wheel: the validated
-# 2.14.1+...g4b8b86 was pruned; 2.17.0+fl.0.3.0 (TE-FL, py3-none-any) ships
-# distributed.py but omits the transformer_engine_torch C-ext it imports;
-# 2.10.0+das...torch290 (cp310) is built for torch 2.9.0, ABI-mismatched with the
-# runtime's torch 2.10.0. dtk26.10 is not an alternative: it is cp312 and the
-# index carries no cp312 megatron-core and no dtk2610 transformer_engine.
+# This wheel imports fine standalone, but on the current dtk26.04 runtime a plain
+# `import transformer_engine` silently leaves te.pytorch unbound: TE's top-level
+# `from . import pytorch` raises ImportError and swallows it via
+# `except ImportError: pass`. The real error (CI probe, 2026-12-03) is
+# `ModuleNotFoundError: No module named 'pytest'`, raised in the eager
+# pytorch -> attention -> flash_attn chain because hygon's bundled flash_attn
+# (flash_attn/flash_attn_triton.py) does a module-level `import pytest` the image
+# cannot satisfy. The swallow discards the half-built transformer_engine.pytorch,
+# so te.pytorch.distributed is never bound and megatron's subclass line raises
+# AttributeError. The pytest RUN below supplies that missing import so TE
+# initializes fully; see it for the fix rationale.
 RUN PYTHONPATH=/opt/triton \
     pip install --no-cache-dir \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
@@ -111,5 +117,17 @@ RUN PYTHONPATH=/opt/triton \
     pip install --no-cache-dir \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "megatron-core[rl]==${MEGATRON_VERSION}"
+
+# Supply pytest, the missing runtime import behind the megatron break documented in
+# the transformer_engine block above. Hygon's bundled flash_attn does a module-level
+# `import pytest` in flash_attn/flash_attn_triton.py, reached through TE's eager
+# pytorch -> attention -> flash_attn import; without pytest that ImportError is
+# swallowed by TE and leaves te.pytorch.distributed unbound, so `import
+# megatron.core` fails. pytest is pure-Python and test-only, so it does not touch
+# the baked torch / triton / flagcx matrix.
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
+        --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
+        pytest
 
 WORKDIR /workspace

@@ -351,9 +351,22 @@ def _collect(args, *, execute=run_process):
                         for shape in entry.get("shapes", {}).values()
                         for r in shape.values()
                     ]
+                    # Only a measured record can be judged on its kernel count.
+                    # A record the operator itself declared unsupported (a
+                    # shape x dtype pair its benchmark does not run) carries a
+                    # reason and no measurement, so it has no "num_kernels"
+                    # either: counting those graded 58 of the 74
+                    # profiling_incomplete operators in the 2026-12-03 FlagGems
+                    # batch, every one of which had measured every record it
+                    # could. The grade has to mean "NCU captured nothing where
+                    # it should have".
+                    measured = [r for r in records if "T_us" in r]
                     if not records:
                         status = "skipped"
-                    elif any(not r.get("num_kernels") for r in records):
+                    elif not measured:
+                        # Nothing measurable: every record is unsupported.
+                        status = "completed"
+                    elif any(not r.get("num_kernels") for r in measured):
                         status = "profiling_incomplete"
                 record = {
                     "status": status,

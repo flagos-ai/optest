@@ -73,7 +73,9 @@ class TestReportTag:
         "shape",
         [
             # grouped_gemma_rmsnorm: json.dumps(binding)
-            json.dumps({"case": 2, "shape": [81000, [[45000, 3]]]}, separators=(",", ":")),
+            json.dumps(
+                {"case": 2, "shape": [81000, [[45000, 3]]]}, separators=(",", ":")
+            ),
             # triton_reshape_and_cache_flash_per_token_head_quant
             "1/1/64/64/16/contiguous/linear/int8",
             b"1/1/64",

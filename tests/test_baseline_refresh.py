@@ -316,6 +316,91 @@ def test_an_underscore_operator_already_published_is_retained_not_re_collected()
     assert plan.reasons["_conj"] == refresh.REASON_PRESENT
 
 
+class TestBatchLimit:
+    """--limit splits a library too large for one job across successive runs."""
+
+    @staticmethod
+    def _names(count, start=0):
+        return [f"op{i:04d}" for i in range(start, start + count)]
+
+    def test_a_limited_run_queues_the_first_batch_and_defers_the_rest(self):
+        plan = refresh.plan_refresh(self._names(5), {}, VLLM_32, limit=2)
+        assert plan.collect == ["op0000", "op0001"]
+        assert plan.deferred == ["op0002", "op0003", "op0004"]
+        # A deferred operator is not retained either: there is no published
+        # entry to retain, and staying absent is what queues it next time.
+        assert plan.retained == {}
+        assert plan.reasons["op0002"] == refresh.REASON_OVER_LIMIT
+
+    def test_successive_runs_advance_without_overlapping_or_skipping(self):
+        names = self._names(5)
+        baseline, seen = {}, []
+        for _ in range(3):
+            plan = refresh.plan_refresh(names, baseline, VLLM_32, limit=2)
+            seen.extend(plan.collect)
+            # What a run collects is committed, which is what the next run sees.
+            for name in plan.collect:
+                baseline[name] = entry(VLLM_32)
+        assert seen == names
+        assert len(set(seen)) == len(names)
+
+    def test_a_re_run_after_a_crash_resumes_instead_of_repeating(self):
+        # The first batch was collected and committed, the second died before
+        # committing anything.
+        baseline = {name: entry(VLLM_32) for name in self._names(2)}
+        plan = refresh.plan_refresh(self._names(5), baseline, VLLM_32, limit=2)
+        assert plan.collect == ["op0002", "op0003"]
+        assert sorted(plan.retained) == ["op0000", "op0001"]
+
+    def test_a_limit_the_remaining_work_fits_under_defers_nothing(self):
+        plan = refresh.plan_refresh(self._names(2), {}, VLLM_32, limit=200)
+        assert plan.collect == self._names(2)
+        assert plan.deferred == []
+        assert "limit 200" not in "\n".join(plan.summary_lines())
+
+    def test_a_limit_in_full_mode_is_rejected(self):
+        # Full mode ignores the baseline, so every run would re-collect the
+        # same first `limit` operators and the batch would never advance.
+        with pytest.raises(ValueError, match="only supported in incremental"):
+            refresh.plan_refresh(
+                self._names(5), {}, VLLM_32, mode=refresh.MODE_FULL, limit=2
+            )
+
+    @pytest.mark.parametrize("limit", [0, -1])
+    def test_a_non_positive_limit_is_rejected(self, limit):
+        with pytest.raises(ValueError, match="must be positive"):
+            refresh.plan_refresh(self._names(5), {}, VLLM_32, limit=limit)
+
+    def test_the_plan_states_what_is_left_for_a_later_run(self):
+        plan = refresh.plan_refresh(self._names(5), {}, VLLM_32, limit=2)
+        text = "\n".join(plan.summary_lines())
+        assert "limit 2: 3 operator(s) left for a later run" in text
+        assert "starting at op0002" in text
+        meta = plan.metadata()
+        assert meta["limit"] == 2
+        assert meta["deferred"] == ["op0002", "op0003", "op0004"]
+
+
+def test_the_workflow_passes_the_batch_limit_to_the_collector():
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "nv_baseline.yaml").read_text()
+    )
+    # YAML 1.1 parses the bare key "on" as the boolean True.
+    triggers = workflow.get("on") or workflow[True]
+    inputs = triggers["workflow_dispatch"]["inputs"]
+    assert "max_ops" in inputs
+    assert inputs["max_ops"]["default"] == ""
+    job = workflow["jobs"]["collect"]
+    assert job["env"]["MAX_OPS"] == "${{ github.event.inputs.max_ops }}"
+    step = next(s for s in job["steps"] if s["name"] == "Run NV baseline collection")
+    run = step["run"]
+    # Passed as an array so an empty max_ops adds no argument at all, and
+    # refused outright in full mode rather than stalling run after run.
+    assert 'LIMIT_ARGS=(--limit "${MAX_OPS}")' in run
+    assert '"${LIMIT_ARGS[@]}"' in run
+    assert 'if [ "${MODE}" != "incremental" ]; then' in run
+
+
 def test_real_published_baselines_are_fully_labeled():
     """Every committed baseline must carry a comparable label on every
     operator; otherwise an incremental refresh degenerates into a full one."""

@@ -994,6 +994,7 @@ def collect_baseline(
     ops_dir=None,
     mode=baseline_refresh.MODE_INCREMENTAL,
     baseline_path=None,
+    limit=None,
 ):
     if device is not None:
         os.environ["CUDA_VISIBLE_DEVICES"] = str(device)
@@ -1060,6 +1061,7 @@ def collect_baseline(
         _detect_operator_label(),
         mode=mode,
         baseline_path=str(baseline_path) if baseline_path else None,
+        limit=limit,
     )
     for line in plan.summary_lines():
         print(line)
@@ -1177,9 +1179,9 @@ if __name__ == "__main__":
         default=baseline_refresh.MODE_INCREMENTAL,
         help="refresh mode (default incremental). incremental: compare each "
         "operator against --baseline and only re-collect those absent from "
-        "it or whose framework version label changed, carrying the rest "
-        "over unchanged. full: ignore the baseline and re-collect every "
-        "selected operator",
+        "it, carrying the rest over unchanged; the stored framework version "
+        "label is recorded for provenance but not compared. full: ignore the "
+        "baseline and re-collect every selected operator",
     )
     parser.add_argument(
         "--baseline",
@@ -1188,6 +1190,17 @@ if __name__ == "__main__":
         "(e.g. data/op_vllm_perf_baseline.json). A missing file means every "
         "operator is new. Ignored by --mode full; without it an "
         "incremental run has nothing to compare and collects everything",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="collect at most this many operators in this run and leave the "
+        "rest for a later one (incremental mode only; rejected with --mode "
+        "full, which ignores the baseline and would re-collect the same "
+        "operators every run). Use it to split a library too large for one "
+        "job: each run commits what it collected, so the next run starts "
+        "where this one stopped. Default: no limit",
     )
     parser.add_argument(
         "--check",
@@ -1242,6 +1255,7 @@ if __name__ == "__main__":
             ops_dir=args.ops_dir,
             mode=args.mode,
             baseline_path=args.baseline,
+            limit=args.limit,
         )
     except ValueError as exc:
         # An unreadable --baseline is a usage error, not a crash: report it

@@ -231,16 +231,20 @@ jobs:
               checks='import torch, sglang' ;;
             megatron/hygon)
               # TEMP diagnostic probe (revert to 'import megatron.core' once the
-              # root cause is captured). The transformer_engine_torch C-ext is
-              # packaged INSIDE transformer_engine/ and injected into sys.modules
-              # by load_framework_extension (pytorch/__init__.py), so it is only
-              # importable AFTER transformer_engine.pytorch starts loading. Print
-              # the image torch build, then import transformer_engine.pytorch
-              # .distributed DIRECTLY: that runs the extension loader and then the
-              # submodule, surfacing the real loader/dlopen error with a full
-              # traceback instead of TE's swallowed AttributeError from a bare
-              # `import megatron.core`.
-              checks='import os; os.environ.setdefault("NVTE_FRAMEWORK", "pytorch"); import sys, torch; print("[probe] python", sys.version.split()[0], "torch", torch.__version__); import transformer_engine as te; print("[probe] te", te.__version__, "at", te.__file__); import transformer_engine.pytorch.distributed as d; print("[probe] distributed OK; CudaRNGStatesTracker", hasattr(d, "CudaRNGStatesTracker")); import megatron.core; print("[probe] megatron.core OK")' ;;
+              # root cause is captured). transformer_engine/__init__.py wraps
+              # `from . import pytorch` in `except ImportError: pass`, so ANY
+              # failure loading the pytorch bindings (dlopen undefined-symbol, a
+              # broken torch submodule import in distributed.py) is swallowed and
+              # the parent package finishes with no `pytorch` attribute. A plain
+              # `import transformer_engine.pytorch...` then only reports "cannot
+              # import name 'pytorch'", hiding the real cause. Bypass the swallow:
+              # call the loader internals directly and let them propagate. First
+              # load_framework_extension('torch') (pytorch/__init__.py:18, the
+              # torch C-ext dlopen); then importlib.import_module of the
+              # distributed submodule (which re-runs pytorch/__init__ outside the
+              # parent try/except). Whichever fails first dumps a full traceback.
+              # Prints go to stderr so they stay ordered with that traceback.
+              checks='import os, sys; os.environ.setdefault("NVTE_FRAMEWORK", "pytorch"); p=lambda *a: print("[probe]", *a, file=sys.stderr, flush=True); import torch; p("python", sys.version.split()[0], "torch", torch.__version__); import transformer_engine as te; p("te", te.__version__, "at", te.__file__); import transformer_engine.common as c; p("common OK; calling load_framework_extension(torch)"); c.load_framework_extension("torch"); p("load_framework_extension(torch) OK"); import importlib; d = importlib.import_module("transformer_engine.pytorch.distributed"); p("distributed OK; CudaRNGStatesTracker", hasattr(d, "CudaRNGStatesTracker")); import megatron.core; p("megatron.core OK")' ;;
             *)
               echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;

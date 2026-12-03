@@ -132,13 +132,19 @@ For repos that override per-backend images in `repos.yaml`
 - **hygon sglang** (`sglang 0.5.18+flagos` + `sgl-kernel-shim 0.5.18`, FlagOS
   wheels on the `flagos-runtime-hygon-dtk26.04` cp310 base) builds, passes the
   ops-test-faithful import verify, and is published to Harbor.
-- **hygon megatron** (`megatron-core[rl] 0.18.2`) builds green, but
-  `import megatron.core` currently fails the verify: the only `cp310`
-  `transformer_engine 2.14.1` wheel left on `flagos-pypi-hygon` (`...g5d6bbd`)
-  dropped `transformer_engine.pytorch.distributed`, while build-infra's validated
-  pin (`...g4b8b86`) has been pruned from the index. The verify gate holds the
-  push until a compatible TE `cp310` wheel is restored (see the Dockerfile
-  header).
+- **hygon megatron** (`megatron-core[rl] 0.18.2`) is **blocked on a
+  `flagos-pypi-hygon` transformer_engine index regression**, not a Dockerfile
+  defect. `megatron-core 0.18.2+0.3.0` hard-imports the TE extension (via
+  `tensor_parallel.inference_layers`), which subclasses
+  `te.pytorch.distributed.CudaRNGStatesTracker` at import time, so
+  `import megatron.core` needs a `transformer_engine` whose `pytorch.distributed`
+  loads on this runtime. All three TE wheels on the index fail: `2.14.1+...g5d6bbd`
+  dropped that API; the pure-Python `2.17.0+fl.0.3.0` (TE-FL) ships
+  `distributed.py` but it imports a C-ext the wheel omits; `2.10.0+...torch290` is
+  ABI-mismatched with the runtime's torch 2.10.0. build-infra's validated
+  `2.14.1+...g4b8b86` provides the API but has been pruned. The image builds,
+  verifies, and can be pushed with no further change once that wheel (or a newer
+  torch2100 2.14.x cp310 build) is restored; until then the TE install step fails.
 - **iluvatar**, **hygon vLLM**, and **mthreads** are honest **seeds** built
   `FROM` the runtime — their headers list the exact versions/kernels to pin on
   the first green run on each vendor runner.

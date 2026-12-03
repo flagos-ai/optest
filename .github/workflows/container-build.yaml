@@ -230,19 +230,18 @@ jobs:
             sglang/hygon)
               checks='import torch, sglang' ;;
             megatron/hygon)
-              # TEMP diagnostic probe v5 (revert to 'import megatron.core' once the
-              # root cause is captured). v4 proved transformer_engine/__init__.py
-              # swallows an ImportError from `from . import pytorch` (one of the
-              # ~40 eager `from transformer_engine.pytorch.X import ...` lines after
-              # the `distributed` import fails on this runtime), leaving
-              # `transformer_engine.pytorch` unbound while the already-imported
-              # submodules stay in sys.modules. megatron-core 0.18.2 then dies at
-              # `te.pytorch.distributed`. This probe forces the REAL error: after a
-              # plain `import transformer_engine` (swallow), a direct `import
-              # transformer_engine.pytorch` re-runs pytorch/__init__.py outside the
-              # try/except, so the actual failing submodule + symbol surfaces as a
-              # full, unswallowed traceback captured by --log-failed.
-              checks='import os, sys; os.environ.setdefault("NVTE_FRAMEWORK", "pytorch"); p=lambda *a: print("[probe]", *a, file=sys.stderr, flush=True); import transformer_engine as te; p("plain import transformer_engine done; te.pytorch bound:", hasattr(te, "pytorch")); p("forcing direct import transformer_engine.pytorch to surface the swallowed error:"); import transformer_engine.pytorch; p("direct import transformer_engine.pytorch OK; distributed bound:", hasattr(te.pytorch, "distributed")); import megatron.core; p("megatron.core OK")' ;;
+              # TEMP diagnostic probe v6 (revert to 'import megatron.core' once the
+              # root cause is captured). v5 proved `import transformer_engine.pytorch`
+              # SUCCEEDS yet leaves `te.pytorch.distributed` unbound, so the first
+              # `from . import pytorch` in transformer_engine/__init__.py raises an
+              # ORDER-DEPENDENT ImportError that is swallowed by `except ImportError:
+              # pass`. This probe (a) neutralizes that swallow by patching the
+              # installed __init__.py to print_exc() instead of pass (ephemeral --rm
+              # container) so the REAL first-import traceback surfaces, and (b) tests
+              # the candidate fix: whether an explicit `import
+              # transformer_engine.pytorch.distributed` rebinds the attribute and lets
+              # megatron.core import. A green verify means the fix mechanism works.
+              checks='import re, sys; p=lambda *a: print("[probe]", *a, file=sys.stderr, flush=True); f="/flagos/lib/python3.10/site-packages/transformer_engine/__init__.py"; src=open(f).read(); patched, n=re.subn(r"except ImportError:\n(\s+)pass", r"except ImportError:\n\1import traceback; traceback.print_exc()", src, count=1); p("swallow-patch substitutions:", n); open(f, "w").write(patched); p("=== importing transformer_engine with swallow neutralized; REAL first-import error prints below ==="); import transformer_engine as te; p("=== end real error ==="); p("te.pytorch bound after import te:", hasattr(te, "pytorch")); import transformer_engine.pytorch; p("import te.pytorch OK; distributed bound:", hasattr(te.pytorch, "distributed"), "| distributed in sys.modules:", "transformer_engine.pytorch.distributed" in sys.modules); import transformer_engine.pytorch.distributed as dist; p("after explicit import distributed -> te.pytorch.distributed bound:", hasattr(te.pytorch, "distributed"), "| CudaRNGStatesTracker:", hasattr(dist, "CudaRNGStatesTracker")); import megatron.core; p("megatron.core OK -> FIX MECHANISM CONFIRMED")' ;;
             *)
               echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;

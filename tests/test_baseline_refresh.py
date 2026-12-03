@@ -276,6 +276,46 @@ def test_metadata_and_summary_describe_the_plan(tmp_path):
     assert "fresh" in text
 
 
+def test_an_operator_named_after_an_underscore_aten_overload_is_an_operator():
+    # FlagGems names each baseline operator after its aten overload, and 31 of
+    # those start with "_" (_conj, _aminmax, _linalg_svd, ...). While the
+    # planner recognised operators by the absence of that prefix they were
+    # invisible to it: never judged stale, never re-collected, never restored
+    # after a failure, yet still published.
+    baseline = {
+        "_environment": {"hardware": {}},
+        "_scaling_factors": {"chips": []},
+        "_incremental": {"mode": "incremental"},
+        "_conj": entry(VLLM_32),
+        "abs": entry(VLLM_32),
+    }
+    assert sorted(refresh.operator_entries(baseline)) == ["_conj", "abs"]
+
+
+def test_a_bookkeeping_key_is_not_mistaken_for_an_operator():
+    # The replacement rule is structural, so a bookkeeping key stays out even
+    # when it is not named in BOOKKEEPING_KEYS: it carries no "shapes" map.
+    baseline = {
+        "_environment": {"hardware": {}},
+        "_future_bookkeeping": {"whatever": 1},
+        "not_a_dict": "x",
+        "real_op": entry(VLLM_32),
+    }
+    assert list(refresh.operator_entries(baseline)) == ["real_op"]
+
+
+def test_an_underscore_operator_already_published_is_retained_not_re_collected():
+    # The concrete cost of the old prefix rule: _conj was never found among the
+    # baseline entries, so every incremental run classified it "absent" and
+    # re-collected it -- one full operator slot per run, forever -- while the
+    # operators that really were new got the same treatment and no more.
+    baseline = {"_environment": {}, "_conj": entry(VLLM_32), "abs": entry(VLLM_32)}
+    plan = refresh.plan_refresh(["_conj", "abs", "new_op"], baseline, VLLM_32)
+    assert plan.collect == ["new_op"]
+    assert sorted(plan.retained) == ["_conj", "abs"]
+    assert plan.reasons["_conj"] == refresh.REASON_PRESENT
+
+
 def test_real_published_baselines_are_fully_labeled():
     """Every committed baseline must carry a comparable label on every
     operator; otherwise an incremental refresh degenerates into a full one."""
@@ -574,7 +614,27 @@ class TestWorkflowWiring:
         status = {"tasks": {}}
         self.run_classify(script, {"__name__": "classify"}, status, expect_exit=1)
 
-    def run_classify(self, script, namespace, status, expect_exit):
+    def test_classify_blames_the_upstream_step_when_collection_was_skipped(self):
+        # An earlier step (dependency install, checkout, GPU check) failing
+        # skips collection; classify must not report it as a collector crash.
+        script = self.step("Classify collection result")["run"]
+        out = self.run_classify(
+            script,
+            {"__name__": "classify"},
+            {"tasks": {}},
+            expect_exit=1,
+            collect_outcome="skipped",
+        )
+        assert "committable=false" in out
+
+    def test_classify_step_reads_the_collection_step_outcome(self):
+        step = self.step("Classify collection result")
+        assert step["env"]["COLLECT_OUTCOME"] == "${{ steps.collect.outcome }}"
+        assert self.step("Run NV baseline collection")["id"] == "collect"
+
+    def run_classify(
+        self, script, namespace, status, expect_exit, collect_outcome="success"
+    ):
         import tempfile
 
         with tempfile.TemporaryDirectory() as directory:
@@ -590,7 +650,11 @@ class TestWorkflowWiring:
 
             with mock.patch.dict(
                 os.environ,
-                {"OUTPUT": str(output), "GITHUB_OUTPUT": str(github_output)},
+                {
+                    "OUTPUT": str(output),
+                    "GITHUB_OUTPUT": str(github_output),
+                    "COLLECT_OUTCOME": collect_outcome,
+                },
             ):
                 with pytest.raises(SystemExit) as excinfo:
                     exec(compile(script, "classify", "exec"), namespace)

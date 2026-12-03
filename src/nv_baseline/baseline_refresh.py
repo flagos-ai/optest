@@ -106,14 +106,32 @@ def load_baseline(path):
     return data
 
 
+# Bookkeeping keys a baseline may carry alongside its operators. They are named
+# explicitly rather than recognised by their "_" prefix: a FlagGems operator is
+# named after its aten overload, and 31 of those legitimately start with "_"
+# (_conj, _aminmax, _linalg_svd, _logcumsumexp, ...). Excluding every
+# "_"-prefixed key made those operators invisible to this planner -- never
+# judged stale, never re-collected, never protected by restore_missing() --
+# while publishable() still carried them into the published file, so they
+# became data that no refresh could ever update or grade.
+BOOKKEEPING_KEYS = ("_environment", "_scaling_factors", "_incremental")
+
+
 def operator_entries(baseline):
-    """Operator entries of a baseline, without "_"-prefixed bookkeeping keys
-    (_environment, _scaling_factors, _incremental). A non-dict entry is dropped:
-    it cannot carry a label or be published as an operator."""
+    """Operator entries of a baseline, without its bookkeeping keys.
+
+    An operator entry is a dict carrying a "shapes" map, which every collected
+    entry has (see the collector's entry construction). Requiring it keeps a
+    future bookkeeping key out even if it is not in BOOKKEEPING_KEYS yet, and
+    drops a non-dict entry: it cannot carry a label or be published as an
+    operator.
+    """
     return {
         name: entry
         for name, entry in baseline.items()
-        if not name.startswith("_") and isinstance(entry, dict)
+        if name not in BOOKKEEPING_KEYS
+        and isinstance(entry, dict)
+        and "shapes" in entry
     }
 
 

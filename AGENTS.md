@@ -439,8 +439,15 @@ Behavior worth preserving when changing this flow:
   `${OUTPUT}.work/status.json` under `incremental`, which the workflow grades
   and summarizes from and uploads as an artifact. It is deliberately NOT in the
   published baseline, which carries measurements and provenance only. Keep any
-  new bookkeeping key `_`-prefixed; consumers identify operators by the absence
-  of that prefix.
+  new bookkeeping key `_`-prefixed AND add it to `BOOKKEEPING_KEYS` in
+  `baseline_refresh.py`. The prefix alone does not identify bookkeeping: a
+  FlagGems operator is named after its aten overload and 31 of those start with
+  `_` (`_conj`, `_aminmax`, `_linalg_svd`, ...), so `operator_entries` selects
+  operators structurally - a dict carrying a `shapes` map, which every
+  collected entry has - and excludes the named bookkeeping keys. Do not
+  re-introduce a prefix test: while one was in place those operators were
+  classified absent and re-collected on every incremental run, and the
+  published-baseline label contract skipped them.
 
 `tests/test_baseline_refresh.py` covers the planner, the scheduler path with a
 stubbed collector subprocess, and the workflow's classify/update steps. The

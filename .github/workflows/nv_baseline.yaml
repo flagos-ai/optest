@@ -569,6 +569,7 @@ jobs:
       # decides the final failed/warning/pass verdict. Only the pre-flight
       # checks here are hard failures.
       - name: Run NV baseline collection
+        id: collect
         shell: bash --login -o pipefail {0}
         run: |
           set -e
@@ -636,6 +637,12 @@ jobs:
         id: classify
         if: always()
         shell: python3 {0}
+        env:
+          # "success" unless an earlier step (dependency install, checkout, GPU
+          # pre-flight) failed and skipped collection. Without it a skipped
+          # collection is graded as a collector crash, which sends whoever
+          # reads the summary to the wrong step.
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
         run: |
           import json
           import os
@@ -657,6 +664,16 @@ jobs:
           status_path = pathlib.Path(f"{os.environ['OUTPUT']}.work") / "status.json"
           # Crash/interrupt cases below: the artifact is missing or untrustworthy,
           # so grade failed AND committable=false (never overwrites data/).
+          collect_outcome = os.environ.get("COLLECT_OUTCOME", "success")
+          if collect_outcome != "success":
+              # Collection never ran (or died in the step itself); the missing
+              # artifact is a consequence, not the cause.
+              print(
+                  f"::error::collection step did not succeed "
+                  f"(outcome={collect_outcome}); see the collection step log"
+              )
+              emit("failed", False)
+              sys.exit(1)
           if not output.exists():
               print("::error::baseline output missing; collector likely crashed")
               emit("failed", False)

@@ -435,6 +435,75 @@ jobs:
             fi
           done
 
+          # Transformer Engine. Its torch extension (transformer_engine_torch)
+          # ships as an sdist: setup.py first tries a prebuilt wheel from the
+          # TransformerEngine GitHub release, keyed by the exact torch version
+          # in the build environment. v2.21.0 publishes only cu12torch2.8.0 and
+          # an NGC-tagged cu13torch26.08 wheel, so that lookup 404s for any
+          # pip-installed torch and the extension is always compiled locally.
+          # --no-build-isolation is therefore required: with isolation pip
+          # installs its own latest torch into the build overlay (the guessed
+          # URL in the failing run said torch2.15.0), and the extension would
+          # be compiled against an ABI this image's torch 2.11.0+cu130 does not
+          # have. Build requirements must then be in the active environment.
+          echo "[Deps] pip install Transformer Engine build requirements"
+          python3 -m pip install "setuptools<82" wheel packaging pybind11 ninja "cmake>=3.24"
+          # Extras and --no-build-isolation as prescribed by
+          # baseline/README.md; core_cu13 selects the CUDA 13 core wheel
+          # explicitly instead of letting resolution pick the cu12 one.
+          echo "[Deps] pip install transformer-engine[pytorch,core_cu13]==2.21.0"
+          if ! python3 -m pip install --no-build-isolation \
+            "transformer-engine[pytorch,core_cu13]==2.21.0"; then
+            echo "[Deps] ERROR: failed to install transformer-engine"
+            exit 1
+          fi
+          # DeepSpeed from source (main).
+          if [ ! -d "${WORK}/DeepSpeed" ]; then
+            git clone --depth 1 https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
+          fi
+          python3 -m pip install -e "${WORK}/DeepSpeed"
+          # Megatron-LM from source (main), provides megatron.core.
+          if [ ! -d "${WORK}/Megatron-LM" ]; then
+            git clone --depth 1 https://github.com/NVIDIA/Megatron-LM.git "${WORK}/Megatron-LM"
+          fi
+          python3 -m pip install -e "${WORK}/Megatron-LM"
+          # NVIDIA Apex with CUDA extensions: Megatron's fused softmax baselines
+          # (scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda)
+          # are provided by Apex's compiled extensions, not Megatron itself. Build
+          # from source with the C++/CUDA extensions enabled (slow). Relies on the
+          # cu13 toolchain env + symlinks set above.
+          if [ ! -d "${WORK}/apex" ]; then
+            git clone --depth 1 https://github.com/NVIDIA/apex.git "${WORK}/apex"
+          fi
+          # Apex's setup.py calls check_cuda_torch_binary_vs_bare_metal(), which
+          # raises when nvcc's version does not exactly match the CUDA torch was
+          # built with. This image's nvcc is 13.2 but torch is +cu130 (13.0), a
+          # minor mismatch Apex's own comment calls safe but still rejects. No
+          # bypass flag exists, so comment out the check before building.
+          WORK="${WORK}" python3 - <<'PATCH'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["WORK"]) / "apex" / "setup.py"
+          src = p.read_text()
+          line = "check_cuda_torch_binary_vs_bare_metal(CUDA_HOME)"
+          if line in src and src.count(line) == 1:
+              p.write_text(src.replace(line, "# " + line + "  # patched: nvcc 13.2 vs torch cu130"))
+              print("[Deps] Patched apex setup.py: disabled CUDA version check")
+          else:
+              print("[Deps] apex setup.py check already patched or line not found; leaving as-is")
+          PATCH
+          python3 -m pip install -v --no-build-isolation \
+            --config-settings "--build-option=--cpp_ext" \
+            --config-settings "--build-option=--cuda_ext" \
+            "${WORK}/apex"
+          echo "[Deps] Verifying imports"
+          python3 -c "import deepspeed, megatron.core; print('deepspeed', deepspeed.__version__); print('megatron.core OK')"
+          # Import torch first: these apex extensions link against libc10.so,
+          # and torch's lib dir is not on LD_LIBRARY_PATH, so libc10 must already
+          # be loaded into the process (which `import torch` does) before the
+          # extensions can resolve it. Real collection always imports torch via
+          # the baseline modules first, so this only affects this check.
+          python3 -c "import torch; import scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda; print('apex softmax extensions OK')"
           # Transformer Engine's prebuilt core library (wheel_lib/
           # libtransformer_engine.so, from the transformer_engine_cu13 wheel)
           # calls the cuBLASLt grouped-GEMM layout API. cuBLAS added that
@@ -444,13 +513,18 @@ jobs:
           # torch pulls in, so loading TE dies with:
           #   undefined symbol: cublasLtGroupedMatrixLayoutInit_internal,
           #   version libcublasLt.so.13
-          # Upgrading the wheel is not enough on its own: what matters is
-          # whether the libcublasLt.so.13 the dynamic loader actually picks
-          # exports the symbol, and several copies exist in this image
-          # (the cu13 wheel tree, /usr/local/cuda, /usr/local/nvidia). So ask
-          # the loader directly, after the env above has been exported, and
-          # escalate only while the answer is still no. Runs before TE is
-          # installed so a failure here costs no compile time.
+          # This must be the LAST install in the step. nvidia-cublas
+          # 13.2.0.9 does export the symbol (verified in the wheel), but the
+          # pin above is a hard requirement of an installed package, so every
+          # later `pip install` that re-resolves torch's dependency tree --
+          # nvidia-resiliency-ext, transformer-engine, Megatron-LM, apex --
+          # silently downgrades cuBLAS back to 13.1.0.3. Upgrading early
+          # therefore has no effect by the time TE is imported, which is what
+          # the first two attempts at this did.
+          # The check asks the dynamic loader rather than pip: several
+          # libcublasLt.so.13 copies exist in this image (the cu13 wheel tree,
+          # /usr/local/cuda, /usr/local/nvidia), and only the one the loader
+          # picks matters.
           # cuBLAS keeps ABI compatibility across CUDA 13 minor versions, so
           # the image's torch keeps working; pip warns that cuda-toolkit's pin
           # is no longer satisfied, which is expected.
@@ -512,107 +586,30 @@ jobs:
             fi
           fi
 
-          # Transformer Engine. Its torch extension (transformer_engine_torch)
-          # ships as an sdist: setup.py first tries a prebuilt wheel from the
-          # TransformerEngine GitHub release, keyed by the exact torch version
-          # in the build environment. v2.21.0 publishes only cu12torch2.8.0 and
-          # an NGC-tagged cu13torch26.08 wheel, so that lookup 404s for any
-          # pip-installed torch and the extension is always compiled locally.
-          # --no-build-isolation is therefore required: with isolation pip
-          # installs its own latest torch into the build overlay (the guessed
-          # URL in the failing run said torch2.15.0), and the extension would
-          # be compiled against an ABI this image's torch 2.11.0+cu130 does not
-          # have. Build requirements must then be in the active environment.
-          echo "[Deps] pip install Transformer Engine build requirements"
-          python3 -m pip install "setuptools<82" wheel packaging pybind11 ninja "cmake>=3.24"
-          # Extras and --no-build-isolation as prescribed by
-          # baseline/README.md; core_cu13 selects the CUDA 13 core wheel
-          # explicitly instead of letting resolution pick the cu12 one.
-          echo "[Deps] pip install transformer-engine[pytorch,core_cu13]==2.21.0"
-          if ! python3 -m pip install --no-build-isolation \
-            "transformer-engine[pytorch,core_cu13]==2.21.0"; then
-            echo "[Deps] ERROR: failed to install transformer-engine"
-            exit 1
-          fi
-          # Fail fast on TE's own binaries: loading the prebuilt core library
-          # is what surfaces a CUDA-stack mismatch (the cuBLASLt symbol above).
-          # The L2 helpers are the two
-          # transformer_engine/l2_normalization_backward.py resolves; the
-          # Megatron-side entry point baseline/README.md also prescribes is
-          # checked after Megatron-LM is installed below.
+          # baseline/README.md's post-install check, run once everything is in
+          # place: the Megatron Router GEMM entry point (
+          # megatron/router_gating_linear_function.py raises when
+          # moe_utils.te_general_gemm is None) and the two L2 helpers
+          # transformer_engine/l2_normalization_backward.py resolves. Importing
+          # transformer_engine is also what loads its prebuilt core library, so
+          # a remaining CUDA-stack mismatch fails here.
           python3 - <<'CHECK'
           import torch  # noqa: F401  (loads libc10 before TE's extensions)
           import transformer_engine
+          from megatron.core.transformer.moe.moe_utils import te_general_gemm
           from transformer_engine.pytorch.jit import (
               l2normalization_backward_fused,
               l2normalization_fwd_fused,
           )
 
-          assert callable(l2normalization_fwd_fused)
-          assert callable(l2normalization_backward_fused)
-          print("[Deps] transformer_engine", transformer_engine.__version__)
-          print("[Deps] L2 fused helpers OK")
-          CHECK
-          # DeepSpeed from source (main).
-          if [ ! -d "${WORK}/DeepSpeed" ]; then
-            git clone --depth 1 https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
-          fi
-          python3 -m pip install -e "${WORK}/DeepSpeed"
-          # Megatron-LM from source (main), provides megatron.core.
-          if [ ! -d "${WORK}/Megatron-LM" ]; then
-            git clone --depth 1 https://github.com/NVIDIA/Megatron-LM.git "${WORK}/Megatron-LM"
-          fi
-          python3 -m pip install -e "${WORK}/Megatron-LM"
-          # NVIDIA Apex with CUDA extensions: Megatron's fused softmax baselines
-          # (scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda)
-          # are provided by Apex's compiled extensions, not Megatron itself. Build
-          # from source with the C++/CUDA extensions enabled (slow). Relies on the
-          # cu13 toolchain env + symlinks set above.
-          if [ ! -d "${WORK}/apex" ]; then
-            git clone --depth 1 https://github.com/NVIDIA/apex.git "${WORK}/apex"
-          fi
-          # Apex's setup.py calls check_cuda_torch_binary_vs_bare_metal(), which
-          # raises when nvcc's version does not exactly match the CUDA torch was
-          # built with. This image's nvcc is 13.2 but torch is +cu130 (13.0), a
-          # minor mismatch Apex's own comment calls safe but still rejects. No
-          # bypass flag exists, so comment out the check before building.
-          WORK="${WORK}" python3 - <<'PATCH'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["WORK"]) / "apex" / "setup.py"
-          src = p.read_text()
-          line = "check_cuda_torch_binary_vs_bare_metal(CUDA_HOME)"
-          if line in src and src.count(line) == 1:
-              p.write_text(src.replace(line, "# " + line + "  # patched: nvcc 13.2 vs torch cu130"))
-              print("[Deps] Patched apex setup.py: disabled CUDA version check")
-          else:
-              print("[Deps] apex setup.py check already patched or line not found; leaving as-is")
-          PATCH
-          python3 -m pip install -v --no-build-isolation \
-            --config-settings "--build-option=--cpp_ext" \
-            --config-settings "--build-option=--cuda_ext" \
-            "${WORK}/apex"
-          echo "[Deps] Verifying imports"
-          python3 -c "import deepspeed, megatron.core; print('deepspeed', deepspeed.__version__); print('megatron.core OK')"
-          # Import torch first: these apex extensions link against libc10.so,
-          # and torch's lib dir is not on LD_LIBRARY_PATH, so libc10 must already
-          # be loaded into the process (which `import torch` does) before the
-          # extensions can resolve it. Real collection always imports torch via
-          # the baseline modules first, so this only affects this check.
-          python3 -c "import torch; import scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda; print('apex softmax extensions OK')"
-          # The Megatron-side half of baseline/README.md's post-install check:
-          # megatron/router_gating_linear_function.py raises when
-          # moe_utils.te_general_gemm is None, which happens when Megatron
-          # cannot resolve TE. Checked here because it needs both installs.
-          python3 - <<'CHECK'
-          import torch  # noqa: F401
-          from megatron.core.transformer.moe.moe_utils import te_general_gemm
-
           assert callable(te_general_gemm), (
               "megatron.core resolved te_general_gemm to None; "
               "router_gating_linear_function would fail at collection"
           )
-          print("[Deps] megatron te_general_gemm OK")
+          assert callable(l2normalization_fwd_fused)
+          assert callable(l2normalization_backward_fused)
+          print("[Deps] transformer_engine", transformer_engine.__version__)
+          print("[Deps] te_general_gemm and L2 fused helpers OK")
           CHECK
 
       # FlagAttention only: install the target repository so its baseline modules

@@ -230,21 +230,18 @@ jobs:
             sglang/hygon)
               checks='import torch, sglang' ;;
             megatron/hygon)
-              # TEMP diagnostic probe (revert to 'import megatron.core' once the
-              # root cause is captured). transformer_engine/__init__.py wraps
-              # `from . import pytorch` in `except ImportError: pass`, so ANY
-              # failure loading the pytorch bindings (dlopen undefined-symbol, a
-              # broken torch submodule import in distributed.py) is swallowed and
-              # the parent package finishes with no `pytorch` attribute. A plain
-              # `import transformer_engine.pytorch...` then only reports "cannot
-              # import name 'pytorch'", hiding the real cause. Bypass the swallow:
-              # call the loader internals directly and let them propagate. First
-              # load_framework_extension('torch') (pytorch/__init__.py:18, the
-              # torch C-ext dlopen); then importlib.import_module of the
-              # distributed submodule (which re-runs pytorch/__init__ outside the
-              # parent try/except). Whichever fails first dumps a full traceback.
-              # Prints go to stderr so they stay ordered with that traceback.
-              checks='import os, sys; os.environ.setdefault("NVTE_FRAMEWORK", "pytorch"); p=lambda *a: print("[probe]", *a, file=sys.stderr, flush=True); import torch; p("python", sys.version.split()[0], "torch", torch.__version__); import transformer_engine as te; p("te", te.__version__, "at", te.__file__); import transformer_engine.common as c; p("common OK; calling load_framework_extension(torch)"); c.load_framework_extension("torch"); p("load_framework_extension(torch) OK"); import importlib; d = importlib.import_module("transformer_engine.pytorch.distributed"); p("distributed OK; CudaRNGStatesTracker", hasattr(d, "CudaRNGStatesTracker")); import megatron.core; p("megatron.core OK")' ;;
+              # TEMP diagnostic probe v4 (revert to 'import megatron.core' once the
+              # root cause is captured). The v3 probe proved the torch C-ext loads
+              # fine and transformer_engine.pytorch.distributed imports fine, yet
+              # megatron dies at `te.pytorch.distributed` with AttributeError. This
+              # probe captures WHY: dump the exact installed g5d6bbd
+              # pytorch/__init__.py and transformer_engine/__init__.py (the local
+              # extraction is stock NVIDIA TE and may differ), report whether the
+              # `distributed` attribute binds after a plain `import
+              # transformer_engine`, and test whether an explicit submodule import
+              # binds it. All to stderr; the final megatron import fails so
+              # --log-failed captures the whole dump in order.
+              checks='import sys, pathlib; p=lambda *a: print("[probe]", *a, file=sys.stderr, flush=True); import transformer_engine as te; d=pathlib.Path(te.__file__).parent; p("TEDIR", d); p("=== BEGIN pytorch/__init__.py ==="); sys.stderr.write((d / "pytorch" / "__init__.py").read_text()); sys.stderr.flush(); p("=== END pytorch/__init__.py ==="); p("=== BEGIN transformer_engine/__init__.py ==="); sys.stderr.write((d / "__init__.py").read_text()); sys.stderr.flush(); p("=== END transformer_engine/__init__.py ==="); p("hasattr te.pytorch", hasattr(te, "pytorch")); p("pytorch in sys.modules", "transformer_engine.pytorch" in sys.modules); p("hasattr te.pytorch.distributed (after plain import te)", hasattr(getattr(te, "pytorch", None), "distributed")); p("distributed in sys.modules", "transformer_engine.pytorch.distributed" in sys.modules); import transformer_engine.pytorch.distributed; p("hasattr te.pytorch.distributed (after explicit submodule import)", hasattr(te.pytorch, "distributed")); import megatron.core; p("megatron.core OK")' ;;
             *)
               echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;

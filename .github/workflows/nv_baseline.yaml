@@ -457,24 +457,48 @@ jobs:
             echo "[Deps] ERROR: failed to install transformer-engine"
             exit 1
           fi
+          # The three source dependencies below are cloned from GitHub, which
+          # fails often enough to matter: a dropped fetch ("RPC failed ...
+          # fetch-pack: unexpected disconnect") aborts the whole step and
+          # throws away the compiles that preceded it. Retry like the target
+          # checkout above does, and remove the partial tree first -- a failed
+          # clone leaves a directory behind, which the plain `[ ! -d ]` guard
+          # this replaces would then treat as a finished checkout and feed a
+          # broken tree to `pip install -e`.
+          clone_retry() {
+            url="$1"
+            dest="$2"
+            if [ -d "${dest}/.git" ]; then
+              echo "[Deps] reusing existing clone: ${dest}"
+              return 0
+            fi
+            for attempt in 1 2 3; do
+              rm -rf "${dest}"
+              echo "[Deps] git clone attempt ${attempt}/3: ${url}"
+              if git clone --depth 1 "${url}" "${dest}"; then
+                return 0
+              fi
+              if [ "${attempt}" != 3 ]; then
+                echo "[Deps] clone failed; retrying in 30s"
+                sleep 30
+              fi
+            done
+            echo "[Deps] ERROR: could not clone ${url} after 3 attempts"
+            return 1
+          }
+
           # DeepSpeed from source (main).
-          if [ ! -d "${WORK}/DeepSpeed" ]; then
-            git clone --depth 1 https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
-          fi
+          clone_retry https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
           python3 -m pip install -e "${WORK}/DeepSpeed"
           # Megatron-LM from source (main), provides megatron.core.
-          if [ ! -d "${WORK}/Megatron-LM" ]; then
-            git clone --depth 1 https://github.com/NVIDIA/Megatron-LM.git "${WORK}/Megatron-LM"
-          fi
+          clone_retry https://github.com/NVIDIA/Megatron-LM.git "${WORK}/Megatron-LM"
           python3 -m pip install -e "${WORK}/Megatron-LM"
           # NVIDIA Apex with CUDA extensions: Megatron's fused softmax baselines
           # (scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda)
           # are provided by Apex's compiled extensions, not Megatron itself. Build
           # from source with the C++/CUDA extensions enabled (slow). Relies on the
           # cu13 toolchain env + symlinks set above.
-          if [ ! -d "${WORK}/apex" ]; then
-            git clone --depth 1 https://github.com/NVIDIA/apex.git "${WORK}/apex"
-          fi
+          clone_retry https://github.com/NVIDIA/apex.git "${WORK}/apex"
           # Apex's setup.py calls check_cuda_torch_binary_vs_bare_metal(), which
           # raises when nvcc's version does not exactly match the CUDA torch was
           # built with. This image's nvcc is 13.2 but torch is +cu130 (13.0), a

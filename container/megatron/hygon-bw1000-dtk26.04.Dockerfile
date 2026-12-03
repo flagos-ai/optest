@@ -11,10 +11,10 @@
 # torch>=2.6 as a Requires-Dist, satisfied by the runtime's vendor torch, so the
 # install (no --no-deps) does not touch the baked torch / triton / flag_gems
 # matrix. transformer_engine is the one vendor-conditional dep (build-infra
-# deps_app.megatron_rl for hygon), installed first from the vendor index. The
-# validated wheel is currently PRUNED from the index, so this build is blocked on
-# a flagos-pypi-hygon regression; see the TE install block below for the full
-# diagnosis and the ruled-out substitutes.
+# deps_app.megatron_rl for hygon), installed first from the vendor index. It is
+# pinned to the rebuilt torch2100 cp310 TE wheel (flagos-pypi-hygon, built
+# 2026-12-01); see the TE install block below for how it matches the runtime and
+# the earlier (pre-rebuild) index states.
 # torch/triton/flash_attn/flagcx come from the dtk26.04 runtime base and are NOT
 # reinstalled. PYTHONPATH=/opt/triton keeps the side-dir vendor triton dist-info
 # visible so pip does not install a fresh generic triton.
@@ -79,36 +79,30 @@ ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
 # transformer_engine (build-infra deps_app.megatron_rl for hygon), installed
-# first from the vendor index.
+# first from the vendor index. megatron-core 0.18.2+0.3.0 hard-imports the TE
+# extension (megatron.core.extensions.transformer_engine), which subclasses
+# te.pytorch.distributed.CudaRNGStatesTracker at import
+# (extensions/transformer_engine.py:3056). So `import megatron.core` needs a TE
+# whose pytorch.distributed binds on this runtime.
 #
-# BLOCKED -- flagos-pypi-hygon TE index regression (diagnosed 2026-12-03, not a
-# Dockerfile defect). megatron-core 0.18.2+0.3.0 hard-imports the TE extension via
-# megatron.core.tensor_parallel.inference_layers, and that extension subclasses
-# te.pytorch.distributed.CudaRNGStatesTracker at import time
-# (extensions/transformer_engine.py:3056). So `import megatron.core` REQUIRES a
-# transformer_engine whose pytorch.distributed loads on this runtime. build-infra's
-# validated pin -- 2.14.1+dtk2604.torch2100.2610161042.g4b8b86 (configs.yaml,
-# "re-verified for 0.18.2 ... MLF #189 caveat") -- provides it, but that exact
-# wheel has been PRUNED from the index. Until it (or a newer torch2100 2.14.x cp310
-# build that keeps a working pytorch/distributed) is restored, this step fails
-# with "No matching distribution" and the image cannot be built. It builds,
-# verifies, and can be pushed with no further edit once the wheel is back.
+# Pinned to the rebuilt torch2100 cp310 wheel (flagos-pypi-hygon, built
+# 2026-12-01). Confirmed by unpacking it: it carries
+# transformer_engine/pytorch/distributed.py with `class CudaRNGStatesTracker`,
+# and bundles the C-ext that module imports (transformer_engine_torch
+# .cpython-310 .so + libtransformer_engine.so). torch2100 / cp310 / x86_64
+# matches the dtk26.04 2.3.0 runtime (torch 2.10.0 per its 2.3.0 changelog,
+# Python 3.10, x86_64).
 #
-# The three wheels currently on the index are all ruled out; do NOT substitute:
-#   - 2.14.1+...g5d6bbd (torch2100 cp310): dropped transformer_engine.pytorch
-#     .distributed -> AttributeError at `import megatron.core`.
-#   - 2.17.0+fl.0.3.0 (TE-FL, py3-none-any): ships pytorch/distributed.py, but it
-#     imports the C-ext `transformer_engine_torch` that the pure-Python
-#     TE_FL_SKIP_CUDA wheel omits, so te.pytorch.distributed never binds -> same
-#     AttributeError. (Verified by cracking the wheel open.)
-#   - 2.10.0+das...torch290 (cp310): C-ext built for torch 2.9.0, ABI-mismatched
-#     with the runtime's torch 2.10.0, so its extension will not load.
-# dtk26.10 is not an alternative either: it is cp312, and the index carries no
-# cp312 megatron-core and no dtk2610 transformer_engine.
+# Earlier index state (pre-2026-12-03 rebuild) had no usable wheel: the validated
+# 2.14.1+...g4b8b86 was pruned; 2.17.0+fl.0.3.0 (TE-FL, py3-none-any) ships
+# distributed.py but omits the transformer_engine_torch C-ext it imports;
+# 2.10.0+das...torch290 (cp310) is built for torch 2.9.0, ABI-mismatched with the
+# runtime's torch 2.10.0. dtk26.10 is not an alternative: it is cp312 and the
+# index carries no cp312 megatron-core and no dtk2610 transformer_engine.
 RUN PYTHONPATH=/opt/triton \
     pip install --no-cache-dir \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
-        "transformer_engine==2.14.1+dtk2604.torch2100.2610161042.g4b8b86"
+        "transformer_engine==2.14.1+dtk2604.torch2100.2612011526.g5d6bbd"
 
 # megatron-core with the [rl] extra. No --no-deps: the extra must pull its public
 # deps, while the runtime vendor torch satisfies the wheel's torch>=2.6 so the

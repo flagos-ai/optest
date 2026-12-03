@@ -272,8 +272,20 @@ jobs:
       - name: Install FlagTrain baseline dependencies
         if: ${{ github.event.inputs.repo == 'FlagTrain' }}
         shell: bash --login -e -o pipefail {0}
+        env:
+          # Persistent per-vendor wheel cache (same location ops-test.yaml and
+          # the FlagAttention step use), so a re-run does not re-download the
+          # large CUDA wheels and a transient index failure is less likely.
+          PIP_CACHE_DIR: /data/github-outputs/pip-cache/nvidia
+          # Tolerate slow/flaky access to the package index: without this a
+          # single dropped connection fails the whole step, which skips
+          # collection and surfaces only as "baseline output missing".
+          PIP_RETRIES: '5'
+          PIP_TIMEOUT: '120'
         run: |
           echo "[Deps] Installing FlagTrain baseline dependencies"
+          echo "[Cache] PIP_CACHE_DIR=${PIP_CACHE_DIR}"
+          mkdir -p "${PIP_CACHE_DIR}" || echo "[Cache] WARNING: cannot create ${PIP_CACHE_DIR}; continuing uncached"
           WORK="${GITHUB_WORKSPACE}/flagtrain_deps"
           mkdir -p "${WORK}"
           # FlagTrain reuses the vllm image; remove vllm so it cannot interfere
@@ -310,6 +322,40 @@ jobs:
             done
           fi
 
+          # The cu13 wheel is slim: it carries the CUDA toolkit only. nccl.h and
+          # cudnn.h live in their own wheels (nvidia-nccl-cu13,
+          # nvidia-cudnn-cu13, both already installed by torch), under
+          # site-packages/nvidia/<name>/include. Transformer Engine's torch
+          # extension includes both, and NVIDIA publishes no prebuilt
+          # transformer_engine_torch wheel for a pip-installed torch, so it is
+          # always compiled here and fails with "nccl.h: No such file or
+          # directory" unless those include dirs are on CPATH. Sweep every
+          # nvidia wheel for include/ and lib/ (the cu13 tree included) instead
+          # of naming individual packages, and create the unversioned symlinks
+          # the linker needs in each lib dir.
+          SITE_PKGS="$(dirname "$(dirname "${CU13_ROOT}")")"
+          NV_INC_DIRS=""
+          NV_LIB_DIRS=""
+          for inc in "${SITE_PKGS}"/nvidia/*/include; do
+            [ -d "${inc}" ] || continue
+            NV_INC_DIRS="${NV_INC_DIRS:+${NV_INC_DIRS}:}${inc}"
+          done
+          for lib in "${SITE_PKGS}"/nvidia/*/lib; do
+            [ -d "${lib}" ] || continue
+            NV_LIB_DIRS="${NV_LIB_DIRS:+${NV_LIB_DIRS}:}${lib}"
+            for versioned in "${lib}"/lib*.so.*; do
+              [ -e "${versioned}" ] || continue
+              base="$(basename "${versioned}")"
+              unversioned="${base%%.so.*}.so"
+              if [ ! -e "${lib}/${unversioned}" ]; then
+                ln -sf "${versioned}" "${lib}/${unversioned}"
+                echo "[Deps] Linked ${unversioned} -> ${base}"
+              fi
+            done
+          done
+          echo "[Deps] nvidia wheel include dirs: ${NV_INC_DIRS}"
+          echo "[Deps] nvidia wheel lib dirs: ${NV_LIB_DIRS}"
+
           # Apex's Megatron fused-softmax extensions
           # (scaled_[upper_triang_]masked_softmax_cuda.cu) #include
           # <cuda_profiler_api.h>, but the slim cu13 wheel's include dir does
@@ -320,7 +366,6 @@ jobs:
           # declares cudaProfilerStart/Stop, whose symbols come from cudart at
           # link time, so a stub is enough to build).
           CU13_INC="${CU13_ROOT}/include"
-          SITE_PKGS="$(dirname "$(dirname "${CU13_ROOT}")")"
           PROF_HDR="$(find "${SITE_PKGS}/nvidia" -name cuda_profiler_api.h -print -quit 2>/dev/null || true)"
           if [ -n "${PROF_HDR}" ]; then
             PROF_INC="$(dirname "${PROF_HDR}")"
@@ -345,47 +390,115 @@ jobs:
           HDR
           fi
 
+          # cu13 first, then the other nvidia wheels (nccl, cudnn, ...).
+          NV_LIB_PATH="${CU13_LIB}${NV_LIB_DIRS:+:${NV_LIB_DIRS}}"
+          NV_INC_PATH="${CU13_INC}${NV_INC_DIRS:+:${NV_INC_DIRS}}"
           {
+            # baseline/README.md: keep NVTE_TORCH_COMPILE=1 when collecting
+            # l2_normalization_backward. Transformer Engine reads it when
+            # transformer_engine.pytorch.jit is imported and falls back to an
+            # eager no-op decorator when it is unset, so the collection
+            # subprocess -- not just this step -- must carry it, or the module
+            # would measure eager instead of Megatron's compiled path.
+            echo "NVTE_TORCH_COMPILE=1"
             echo "CUDA_HOME=${CU13_ROOT}"
             echo "CUDA_PATH=${CU13_ROOT}"
             echo "PATH=${CU13_ROOT}/bin:${PATH}"
-            echo "LD_LIBRARY_PATH=${CU13_LIB}:${LD_LIBRARY_PATH:-}"
-            echo "LIBRARY_PATH=${CU13_LIB}:${LIBRARY_PATH:-}"
-            echo "CPATH=${CU13_INC}:${CPATH:-}"
+            echo "LD_LIBRARY_PATH=${NV_LIB_PATH}:${LD_LIBRARY_PATH:-}"
+            echo "LIBRARY_PATH=${NV_LIB_PATH}:${LIBRARY_PATH:-}"
+            echo "CPATH=${NV_INC_PATH}:${CPATH:-}"
           } >> "$GITHUB_ENV"
           # Apply to this step too (GITHUB_ENV only affects subsequent steps).
+          export NVTE_TORCH_COMPILE=1
           export CUDA_HOME="${CU13_ROOT}" CUDA_PATH="${CU13_ROOT}"
           export PATH="${CU13_ROOT}/bin:${PATH}"
-          export LD_LIBRARY_PATH="${CU13_LIB}:${LD_LIBRARY_PATH:-}"
-          export LIBRARY_PATH="${CU13_LIB}:${LIBRARY_PATH:-}"
-          export CPATH="${CU13_INC}:${CPATH:-}"
+          export LD_LIBRARY_PATH="${NV_LIB_PATH}:${LD_LIBRARY_PATH:-}"
+          export LIBRARY_PATH="${NV_LIB_PATH}:${LIBRARY_PATH:-}"
+          export CPATH="${NV_INC_PATH}:${CPATH:-}"
 
           # Prebuilt wheels: DeepSpeed kernels, CUTLASS ops, NVIDIA resiliency ext.
           # deepspeed-kernels has no plain 0.0.1 on PyPI (only 0.0.1.devNNNN
           # prereleases), so pin the latest dev build explicitly.
-          python3 -m pip install \
-            deepspeed-kernels==0.0.1.dev1698255861 \
-            nvidia-cutlass==3.8.0.0 \
-            nvidia-resiliency-ext==0.6.0 \
-            transformer-engine[pytorch]
-          # DeepSpeed from source (main).
-          if [ ! -d "${WORK}/DeepSpeed" ]; then
-            git clone --depth 1 https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
+          # Installed one at a time, each with its own log label: a single
+          # combined command makes it impossible to tell from the job log which
+          # package failed (the run that prompted this printed no package name
+          # with the failure). Transformer Engine follows separately below.
+          for req in \
+            "deepspeed-kernels==0.0.1.dev1698255861" \
+            "nvidia-cutlass==3.8.0.0" \
+            "nvidia-resiliency-ext==0.6.0"
+          do
+            echo "[Deps] pip install ${req}"
+            if ! python3 -m pip install "${req}"; then
+              echo "[Deps] ERROR: failed to install ${req}"
+              exit 1
+            fi
+          done
+
+          # Transformer Engine. Its torch extension (transformer_engine_torch)
+          # ships as an sdist: setup.py first tries a prebuilt wheel from the
+          # TransformerEngine GitHub release, keyed by the exact torch version
+          # in the build environment. v2.21.0 publishes only cu12torch2.8.0 and
+          # an NGC-tagged cu13torch26.08 wheel, so that lookup 404s for any
+          # pip-installed torch and the extension is always compiled locally.
+          # --no-build-isolation is therefore required: with isolation pip
+          # installs its own latest torch into the build overlay (the guessed
+          # URL in the failing run said torch2.15.0), and the extension would
+          # be compiled against an ABI this image's torch 2.11.0+cu130 does not
+          # have. Build requirements must then be in the active environment.
+          echo "[Deps] pip install Transformer Engine build requirements"
+          python3 -m pip install "setuptools<82" wheel packaging pybind11 ninja "cmake>=3.24"
+          # Extras and --no-build-isolation as prescribed by
+          # baseline/README.md; core_cu13 selects the CUDA 13 core wheel
+          # explicitly instead of letting resolution pick the cu12 one.
+          echo "[Deps] pip install transformer-engine[pytorch,core_cu13]==2.21.0"
+          if ! python3 -m pip install --no-build-isolation \
+            "transformer-engine[pytorch,core_cu13]==2.21.0"; then
+            echo "[Deps] ERROR: failed to install transformer-engine"
+            exit 1
           fi
+          # The three source dependencies below are cloned from GitHub, which
+          # fails often enough to matter: a dropped fetch ("RPC failed ...
+          # fetch-pack: unexpected disconnect") aborts the whole step and
+          # throws away the compiles that preceded it. Retry like the target
+          # checkout above does, and remove the partial tree first -- a failed
+          # clone leaves a directory behind, which the plain `[ ! -d ]` guard
+          # this replaces would then treat as a finished checkout and feed a
+          # broken tree to `pip install -e`.
+          clone_retry() {
+            url="$1"
+            dest="$2"
+            if [ -d "${dest}/.git" ]; then
+              echo "[Deps] reusing existing clone: ${dest}"
+              return 0
+            fi
+            for attempt in 1 2 3; do
+              rm -rf "${dest}"
+              echo "[Deps] git clone attempt ${attempt}/3: ${url}"
+              if git clone --depth 1 "${url}" "${dest}"; then
+                return 0
+              fi
+              if [ "${attempt}" != 3 ]; then
+                echo "[Deps] clone failed; retrying in 30s"
+                sleep 30
+              fi
+            done
+            echo "[Deps] ERROR: could not clone ${url} after 3 attempts"
+            return 1
+          }
+
+          # DeepSpeed from source (main).
+          clone_retry https://github.com/deepspeedai/DeepSpeed.git "${WORK}/DeepSpeed"
           python3 -m pip install -e "${WORK}/DeepSpeed"
           # Megatron-LM from source (main), provides megatron.core.
-          if [ ! -d "${WORK}/Megatron-LM" ]; then
-            git clone --depth 1 https://github.com/NVIDIA/Megatron-LM.git "${WORK}/Megatron-LM"
-          fi
+          clone_retry https://github.com/NVIDIA/Megatron-LM.git "${WORK}/Megatron-LM"
           python3 -m pip install -e "${WORK}/Megatron-LM"
           # NVIDIA Apex with CUDA extensions: Megatron's fused softmax baselines
           # (scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda)
           # are provided by Apex's compiled extensions, not Megatron itself. Build
           # from source with the C++/CUDA extensions enabled (slow). Relies on the
           # cu13 toolchain env + symlinks set above.
-          if [ ! -d "${WORK}/apex" ]; then
-            git clone --depth 1 https://github.com/NVIDIA/apex.git "${WORK}/apex"
-          fi
+          clone_retry https://github.com/NVIDIA/apex.git "${WORK}/apex"
           # Apex's setup.py calls check_cuda_torch_binary_vs_bare_metal(), which
           # raises when nvcc's version does not exactly match the CUDA torch was
           # built with. This image's nvcc is 13.2 but torch is +cu130 (13.0), a
@@ -415,6 +528,113 @@ jobs:
           # extensions can resolve it. Real collection always imports torch via
           # the baseline modules first, so this only affects this check.
           python3 -c "import torch; import scaled_masked_softmax_cuda, scaled_upper_triang_masked_softmax_cuda; print('apex softmax extensions OK')"
+          # Transformer Engine's prebuilt core library (wheel_lib/
+          # libtransformer_engine.so, from the transformer_engine_cu13 wheel)
+          # calls the cuBLASLt grouped-GEMM layout API. cuBLAS added that
+          # family in library version 13.2.0 (the same threshold PyTorch gates
+          # its nvmath grouped-GEMM path on), and this image ships
+          # nvidia-cublas 13.1.0.3, pinned by the cuda-toolkit 13.0.2 that
+          # torch pulls in, so loading TE dies with:
+          #   undefined symbol: cublasLtGroupedMatrixLayoutInit_internal,
+          #   version libcublasLt.so.13
+          # This must be the LAST install in the step. nvidia-cublas
+          # 13.2.0.9 does export the symbol (verified in the wheel), but the
+          # pin above is a hard requirement of an installed package, so every
+          # later `pip install` that re-resolves torch's dependency tree --
+          # nvidia-resiliency-ext, transformer-engine, Megatron-LM, apex --
+          # silently downgrades cuBLAS back to 13.1.0.3. Upgrading early
+          # therefore has no effect by the time TE is imported, which is what
+          # the first two attempts at this did.
+          # The check asks the dynamic loader rather than pip: several
+          # libcublasLt.so.13 copies exist in this image (the cu13 wheel tree,
+          # /usr/local/cuda, /usr/local/nvidia), and only the one the loader
+          # picks matters.
+          # cuBLAS keeps ABI compatibility across CUDA 13 minor versions, so
+          # the image's torch keeps working; pip warns that cuda-toolkit's pin
+          # is no longer satisfied, which is expected.
+          cublaslt_symbol_present() {
+            python3 - <<'SYM'
+          import ctypes
+          import sys
+
+          SYMBOL = "cublasLtGroupedMatrixLayoutInit_internal"
+          try:
+              lib = ctypes.CDLL("libcublasLt.so.13", mode=ctypes.RTLD_GLOBAL)
+          except OSError as exc:
+              print(f"[Deps] cannot load libcublasLt.so.13: {exc}")
+              sys.exit(2)
+          path = "<unknown>"
+          try:
+              with open("/proc/self/maps") as maps:
+                  for line in maps:
+                      if "libcublasLt.so.13" in line:
+                          path = line.split()[-1]
+                          break
+          except OSError:
+              pass
+          print(f"[Deps] loader picked {path}")
+          try:
+              getattr(lib, SYMBOL)
+          except AttributeError:
+              print(f"[Deps] {SYMBOL}: MISSING")
+              sys.exit(1)
+          print(f"[Deps] {SYMBOL}: present")
+          SYM
+          }
+          echo "[Deps] cuBLAS currently installed:"
+          python3 -m pip show nvidia-cublas 2>/dev/null | grep -i '^Version:' || echo "  (not installed as a wheel)"
+          if ! cublaslt_symbol_present; then
+            # 13.2.0.9 is the first 13.2 release on PyPI, i.e. the smallest
+            # bump that can export the symbol. Preferred over the newest
+            # release because a larger cuBLAS jump shifts GEMM kernel
+            # selection, and this run publishes performance numbers.
+            echo "[Deps] upgrading cuBLAS to 13.2.0.9"
+            python3 -m pip install 'nvidia-cublas==13.2.0.9'
+            python3 -m pip show nvidia-cublas | grep -i '^Version:'
+            if ! cublaslt_symbol_present; then
+              # Either 13.2.0.9 does not export it after all, or the loader is
+              # picking a copy the wheel did not replace. The newest CUDA 13
+              # release is the last thing worth trying automatically; the log
+              # above names the file that was loaded either way.
+              echo "[Deps] WARNING: still missing; upgrading to the newest CUDA 13 cuBLAS"
+              python3 -m pip install -U 'nvidia-cublas<14'
+              python3 -m pip show nvidia-cublas | grep -i '^Version:'
+              if ! cublaslt_symbol_present; then
+                echo "[Deps] ERROR: no CUDA 13 cuBLAS wheel provides"
+                echo "[Deps]   cublasLtGroupedMatrixLayoutInit_internal to the loader."
+                echo "[Deps]   See the loader path above: if it is outside the cu13 wheel"
+                echo "[Deps]   tree, that copy shadows the upgraded one; otherwise pin"
+                echo "[Deps]   transformer-engine to a release built against cuBLAS 13.1."
+                exit 1
+              fi
+            fi
+          fi
+
+          # baseline/README.md's post-install check, run once everything is in
+          # place: the Megatron Router GEMM entry point (
+          # megatron/router_gating_linear_function.py raises when
+          # moe_utils.te_general_gemm is None) and the two L2 helpers
+          # transformer_engine/l2_normalization_backward.py resolves. Importing
+          # transformer_engine is also what loads its prebuilt core library, so
+          # a remaining CUDA-stack mismatch fails here.
+          python3 - <<'CHECK'
+          import torch  # noqa: F401  (loads libc10 before TE's extensions)
+          import transformer_engine
+          from megatron.core.transformer.moe.moe_utils import te_general_gemm
+          from transformer_engine.pytorch.jit import (
+              l2normalization_backward_fused,
+              l2normalization_fwd_fused,
+          )
+
+          assert callable(te_general_gemm), (
+              "megatron.core resolved te_general_gemm to None; "
+              "router_gating_linear_function would fail at collection"
+          )
+          assert callable(l2normalization_fwd_fused)
+          assert callable(l2normalization_backward_fused)
+          print("[Deps] transformer_engine", transformer_engine.__version__)
+          print("[Deps] te_general_gemm and L2 fused helpers OK")
+          CHECK
 
       # FlagAttention only: install the target repository so its baseline modules
       # can import flag_attn. The image's vllm is KEPT: two baseline modules
@@ -569,6 +789,7 @@ jobs:
       # decides the final failed/warning/pass verdict. Only the pre-flight
       # checks here are hard failures.
       - name: Run NV baseline collection
+        id: collect
         shell: bash --login -o pipefail {0}
         run: |
           set -e
@@ -636,6 +857,10 @@ jobs:
         id: classify
         if: always()
         shell: python3 {0}
+        env:
+          # 'success' / 'failure' when the collection step ran, 'skipped' when an
+          # earlier step (dependency install, checkout, GPU check) failed first.
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
         run: |
           import json
           import os
@@ -653,6 +878,18 @@ jobs:
               print(f"[Classify] final result: {result} (committable={committable})")
 
           terminal = {"completed", "failed", "skipped", "profiling_incomplete"}
+          # The collection step is skipped when an earlier step in the job failed
+          # (dependency install, target checkout, GPU/profiler check). There is
+          # then no artifact to grade, and blaming the collector hides the real
+          # failure, so name the upstream step instead.
+          if os.environ.get("COLLECT_OUTCOME") == "skipped":
+              print(
+                  "::error::collection never ran: an earlier step in this job "
+                  "failed (check the preceding step's log, e.g. dependency "
+                  "install, target checkout, or the GPU/profiler check)"
+              )
+              emit("failed", False)
+              sys.exit(1)
           output = pathlib.Path(os.environ["OUTPUT"])
           status_path = pathlib.Path(f"{os.environ['OUTPUT']}.work") / "status.json"
           # Crash/interrupt cases below: the artifact is missing or untrustworthy,

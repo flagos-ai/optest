@@ -10,8 +10,9 @@
 # openai / datasets(+pyarrow) / ...) from the public fallback. The wheel keeps
 # torch>=2.6 as a Requires-Dist, satisfied by the runtime's vendor torch, so the
 # install (no --no-deps) does not touch the baked torch / triton / flag_gems
-# matrix. The one vendor-conditional dep is transformer_engine (build-infra
-# deps_app.megatron_rl for hygon), installed first from the vendor index.
+# matrix. transformer_engine is installed first as FlagOS TE-FL
+# (2.17.0+fl.0.3.0, pure-Python py3-none-any) rather than the vendor HIP wheel;
+# see the TE install block below for the rationale and its kernel caveat.
 # torch/triton/flash_attn/flagcx come from the dtk26.04 runtime base and are NOT
 # reinstalled. PYTHONPATH=/opt/triton keeps the side-dir vendor triton dist-info
 # visible so pip does not install a fresh generic triton.
@@ -75,23 +76,32 @@ ARG MEGATRON_VERSION=0.18.2+0.3.0
 ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
-# Vendor transformer_engine (build-infra deps_app.megatron_rl for hygon),
-# installed first from the vendor index.
+# transformer_engine: FlagOS TE-FL (pure-Python), same 0.3.0 release line as the
+# megatron-core wheel below. Installed first from the vendor index.
 #
-# KNOWN ISSUE (TE / megatron-core compat): build-infra's validated pin for
-# megatron_rl 0.18.2 is 2.14.1+dtk2604.torch2100.2610161042.g4b8b86
-# (configs.yaml, "re-verified for 0.18.2 ... MLF #189 caveat"). That wheel has
-# been PRUNED from flagos-pypi-hygon; the only cp310 2.14.1 build left is the
-# g5d6bbd daily below, which dropped transformer_engine.pytorch.distributed.
-# megatron-core 0.18.2 needs it, so `import megatron.core` raises
-# `AttributeError: module 'transformer_engine.pytorch' has no attribute
-# 'distributed'`. The build still succeeds; the import-only verify catches this
-# and the push gate holds. Re-pin to g4b8b86 (or a newer 2.14.1 that keeps
-# pytorch.distributed) once such a cp310 wheel is back on the index.
+# Why TE-FL and not the vendor HIP wheel: build-infra's validated hygon pin for
+# megatron_rl 0.18.2 is 2.14.1+dtk2604.torch2100.2610161042.g4b8b86 (configs.yaml,
+# "re-verified for 0.18.2 ... MLF #189 caveat"), but that wheel has been PRUNED
+# from flagos-pypi-hygon. The only cp310 2.14.1 build left (...g5d6bbd) dropped
+# transformer_engine.pytorch.distributed, which megatron-core 0.18.2 needs, so it
+# raised `AttributeError: module 'transformer_engine.pytorch' has no attribute
+# 'distributed'` at `import megatron.core`. TE-FL 2.17.0+fl.0.3.0 is FlagOS's
+# pure-Python TE (TE_FL_SKIP_CUDA -> ext_modules=[] -> py3-none-any, one wheel for
+# all backends); it carries the full TE 2.17.0 Python API including
+# pytorch.distributed, so `import megatron.core` succeeds and megatron's
+# transformer_engine.__version__ feature gates read 2.17.0.
+#
+# Caveat: being pure-Python, TE-FL ships NO hygon HIP-accelerated TE kernels -- it
+# is the optimization-layer API only, so megatron computes via
+# `--transformer-impl local` (TE is a lazy try/except import in MLF, not a hard
+# requirement). To restore vendor HIP kernels, re-pin to a compatible cp310
+# 2.14.1+dtk2604.torch2100...g4b8b86 (or newer) wheel once it is back on the
+# index. dtk26.10 is not an alternative: it is cp312, and the index has no cp312
+# megatron-core and no dtk2610 transformer_engine.
 RUN PYTHONPATH=/opt/triton \
     pip install --no-cache-dir \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
-        "transformer_engine==2.14.1+dtk2604.torch2100.2612011526.g5d6bbd"
+        "transformer_engine==2.17.0+fl.0.3.0"
 
 # megatron-core with the [rl] extra. No --no-deps: the extra must pull its public
 # deps, while the runtime vendor torch satisfies the wheel's torch>=2.6 so the

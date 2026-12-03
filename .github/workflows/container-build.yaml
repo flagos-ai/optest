@@ -191,10 +191,10 @@ jobs:
           # --pull refreshes the FROM base from the registry every build. The
           # flagos-runtime tags are mutable (e.g. hygon dtk26.04:2.3.0 was
           # re-pushed 2026-12-01), and a stale cached base silently pairs a new
-          # vendor wheel with an old runtime ABI (the hygon megatron
-          # transformer_engine C-ext mismatch). A published image must be built
-          # on the current runtime, and a changed base digest correctly busts
-          # the layer cache; an unchanged digest makes this a no-op.
+          # vendor wheel with an old runtime that no longer matches it. A
+          # published image must be built on the current runtime, and a changed
+          # base digest correctly busts the layer cache; an unchanged digest
+          # makes this a no-op.
           DOCKER_BUILDKIT=1 docker build \
             --pull \
             --file "${{ matrix.dockerfile }}" \
@@ -230,18 +230,17 @@ jobs:
             sglang/hygon)
               checks='import torch, sglang' ;;
             megatron/hygon)
-              # TEMP diagnostic probe v7 (revert to 'import megatron.core' once the
-              # pytest fix is confirmed). Root cause (probe v6): TE's top-level
-              # `from . import pytorch` fails with `ModuleNotFoundError: No module
-              # named 'pytest'` (hygon flash_attn's flash_attn_triton.py does a
-              # module-level `import pytest`) and TE swallows it via `except
-              # ImportError: pass`, leaving te.pytorch.distributed unbound so
-              # megatron-core dies. The Dockerfile now installs pytest. This probe
-              # keeps the swallow-patch (print_exc instead of pass, ephemeral --rm
-              # container) DEFENSIVELY so any REMAINING swallowed dep surfaces, then
-              # checks the clean path: te.pytorch + te.pytorch.distributed must bind
-              # and megatron.core must import. A green verify means pytest fixed it.
-              checks='import re, sys; p=lambda *a: print("[probe]", *a, file=sys.stderr, flush=True); f="/flagos/lib/python3.10/site-packages/transformer_engine/__init__.py"; src=open(f).read(); patched, n=re.subn(r"except ImportError:\n(\s+)pass", r"except ImportError:\n\1import traceback; traceback.print_exc()", src, count=1); p("swallow-patch substitutions:", n); open(f, "w").write(patched); p("=== importing transformer_engine; any REMAINING swallowed error prints below ==="); import transformer_engine as te; p("=== end ==="); p("te.pytorch bound:", hasattr(te, "pytorch")); p("te.pytorch.distributed bound:", hasattr(getattr(te, "pytorch", None), "distributed")); import megatron.core; p("megatron.core OK -> pytest fix COMPLETE")' ;;
+              # Hygon's bundled flash_attn (flash_attn/flash_attn_triton.py) does a
+              # module-level `import pytest`, reached through transformer_engine's
+              # eager pytorch -> attention -> flash_attn import chain. Without pytest
+              # that ImportError is swallowed by TE's `except ImportError: pass`,
+              # which discards the half-built transformer_engine.pytorch so
+              # te.pytorch.distributed never binds and megatron-core's
+              # CudaRNGStatesTracker subclass raises AttributeError. The Dockerfile
+              # installs pytest to close that gap; importing megatron.core exercises
+              # the full TE pytorch init and is the sufficient import-only check
+              # (CI run 47082388273 confirmed te.pytorch.distributed binds with it).
+              checks='import megatron.core' ;;
             *)
               echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;

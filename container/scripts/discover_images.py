@@ -101,6 +101,7 @@ def backend_output_base_dir(backend_name: str, backends_dir: Path) -> str:
     data = load_yaml(backend_file) or {}
     return data.get("output_base_dir", "/data/github-outputs")
 
+
 # Published image prefix: harbor.baai.ac.cn/flaggems/<image-tag>:<image-version>.
 REGISTRY_HOST = "harbor.baai.ac.cn"
 REGISTRY_PROJECT = "flaggems"
@@ -127,9 +128,9 @@ def _read_header(dockerfile: Path) -> dict:
             if line.startswith("FROM "):
                 break
             if line.startswith(IMAGE_TAG_KEY):
-                image_tag = line[len(IMAGE_TAG_KEY):].strip()
+                image_tag = line[len(IMAGE_TAG_KEY) :].strip()
             elif line.startswith(RUNNER_BACKEND_KEY):
-                runner_backend = line[len(RUNNER_BACKEND_KEY):].strip()
+                runner_backend = line[len(RUNNER_BACKEND_KEY) :].strip()
     if not image_tag or not runner_backend:
         missing = []
         if not image_tag:
@@ -308,9 +309,7 @@ def main() -> None:
     )
 
     if not matrix:
-        sys.exit(
-            "No standalone Dockerfiles matched the given --app/--target filters."
-        )
+        sys.exit("No standalone Dockerfiles matched the given --app/--target filters.")
 
     print(json.dumps({"include": matrix}, ensure_ascii=False))
 

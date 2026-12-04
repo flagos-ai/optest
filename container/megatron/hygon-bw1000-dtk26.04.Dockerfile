@@ -154,4 +154,20 @@ RUN uv pip install \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         pytest
 
+# flagos-optest test-harness deps (installed last): the optest operator tests
+# run under pytest (already installed above for the TE import; re-stated here so
+# every image ends with the same optest contract), and distro is an optest
+# runtime requirement. Both are pure-Python; --excludes keeps the base
+# numpy/torch and the /opt/triton FlagTree triton out of resolution. Generic
+# packages, so they resolve from the public China mirror rather than
+# flagos-pypi-hygon.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${EXTRA_PYPI}" \
+        "pytest>=7.1.0" \
+        "distro>=1.9.0"
+
 WORKDIR /workspace

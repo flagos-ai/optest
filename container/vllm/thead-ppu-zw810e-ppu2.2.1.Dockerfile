@@ -88,4 +88,17 @@ RUN uv pip install \
         "scikit-learn>=1.5,<2.0" \
         "xgboost==3.3.0"
 
+# flagos-optest test-harness deps (installed last): the optest operator tests
+# run under pytest, and distro is an optest runtime requirement. Both are
+# pure-Python; --excludes keeps the base numpy/torch and the /opt/triton
+# FlagTree triton out of resolution.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${INDEX_URL}" \
+        "pytest>=7.1.0" \
+        "distro>=1.9.0"
+
 WORKDIR /workspace

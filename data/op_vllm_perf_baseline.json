@@ -332154,4 +332154,2564 @@
       }
     }
   }
+,
+  "fused_q_cutedsl": {
+    "label": {
+      "vllm": "0.32.0",
+      "torch": "2.13.0"
+    },
+    "native_api": "ops.fused_q_cutedsl",
+    "shapes": {
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":16,\"num_q_heads\":16,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":1}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  1
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  1,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  1,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  1,
+                  16,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  1,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  1,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  1,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 1,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 86.68799698352814,
+          "latency_ms": 0.08668799698352814,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.1345600038766861,
+            0.10396800190210342,
+            0.0952640026807785,
+            0.08972799777984619,
+            0.08803199976682663,
+            0.09574399888515472,
+            0.08796799927949905,
+            0.08697599917650223,
+            0.08892799913883209,
+            0.09033600240945816,
+            0.08633600175380707,
+            0.08716800063848495,
+            0.08588799834251404,
+            0.08601599931716919,
+            0.08588799834251404,
+            0.0841279998421669,
+            0.08479999750852585,
+            0.0859839990735054,
+            0.08591999858617783,
+            0.08633600175380707,
+            0.09206400066614151,
+            0.08668799698352814,
+            0.08511999994516373,
+            0.08665599673986435,
+            0.08399999886751175
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  1
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  1,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  1,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  1,
+                  16,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  1,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  1,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  1,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 1,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 86.07999980449677,
+          "latency_ms": 0.08607999980449677,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.09881599992513657,
+            0.09174399822950363,
+            0.08966399729251862,
+            0.08857599645853043,
+            0.08691199868917465,
+            0.08566399663686752,
+            0.08668799698352814,
+            0.08607999980449677,
+            0.08607999980449677,
+            0.08636800199747086,
+            0.08595199882984161,
+            0.0838719978928566,
+            0.08486399799585342,
+            0.0851840004324913,
+            0.08694399893283844,
+            0.08441600203514099,
+            0.08675199747085571,
+            0.0854720026254654,
+            0.08515200018882751,
+            0.08393599838018417,
+            0.08579199761152267,
+            0.09558399766683578,
+            0.09062399715185165,
+            0.08700799942016602,
+            0.08575999736785889
+          ]
+        }
+      },
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":16,\"num_q_heads\":16,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":64}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  64
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  64,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  64,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  64,
+                  16,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  64,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  64,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  64,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 64,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 102.33599692583084,
+          "latency_ms": 0.10233599692583084,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.11135999858379364,
+            0.10633599758148193,
+            0.10521599650382996,
+            0.10300800204277039,
+            0.10419200360774994,
+            0.10246399790048599,
+            0.10233599692583084,
+            0.10147199779748917,
+            0.10220800340175629,
+            0.10127999633550644,
+            0.14761599898338318,
+            0.10435199737548828,
+            0.100832000374794,
+            0.10156799852848053,
+            0.10239999741315842,
+            0.10255999863147736,
+            0.10284800082445145,
+            0.10214400291442871,
+            0.10204800218343735,
+            0.10233599692583084,
+            0.10182400047779083,
+            0.10099200159311295,
+            0.09993600100278854,
+            0.1011200025677681,
+            0.0992640033364296
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  64
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  64,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  64,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  64,
+                  16,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  64,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  64,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  64,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 64,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 100.76799988746643,
+          "latency_ms": 0.10076799988746643,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.1133119985461235,
+            0.10499200224876404,
+            0.10339199751615524,
+            0.10185600072145462,
+            0.10051199793815613,
+            0.10035199671983719,
+            0.10076799988746643,
+            0.15299199521541595,
+            0.10230399668216705,
+            0.10038399696350098,
+            0.10124800354242325,
+            0.10073599964380264,
+            0.10076799988746643,
+            0.10169599950313568,
+            0.10230399668216705,
+            0.10063999891281128,
+            0.09923200309276581,
+            0.09984000027179718,
+            0.09907200187444687,
+            0.09923200309276581,
+            0.10012800246477127,
+            0.1005759984254837,
+            0.10220800340175629,
+            0.10022400319576263,
+            0.10976000130176544
+          ]
+        }
+      },
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":16,\"num_q_heads\":16,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":512}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  16,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 93.18400174379349,
+          "latency_ms": 0.09318400174379349,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.10291200131177902,
+            0.09993600100278854,
+            0.09545599669218063,
+            0.09401600062847137,
+            0.09244800359010696,
+            0.0942080020904541,
+            0.09548799693584442,
+            0.09324800223112106,
+            0.09312000125646591,
+            0.09385599941015244,
+            0.09334400296211243,
+            0.0923520028591156,
+            0.09308800101280212,
+            0.09318400174379349,
+            0.09251199662685394,
+            0.0926079973578453,
+            0.09164799749851227,
+            0.09401600062847137,
+            0.0923520028591156,
+            0.09180799871683121,
+            0.11270400136709213,
+            0.10096000134944916,
+            0.09308800101280212,
+            0.09238400310277939,
+            0.09251199662685394
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  16,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 101.75999999046326,
+          "latency_ms": 0.10175999999046326,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.11510399729013443,
+            0.10793600231409073,
+            0.10524799674749374,
+            0.10175999999046326,
+            0.10227199643850327,
+            0.10364799946546555,
+            0.10275200009346008,
+            0.10208000242710114,
+            0.10175999999046326,
+            0.10188800096511841,
+            0.10252799838781357,
+            0.10175999999046326,
+            0.1021760031580925,
+            0.11264000087976456,
+            0.0939520001411438,
+            0.0939520001411438,
+            0.09398400038480759,
+            0.09430400282144547,
+            0.0926079973578453,
+            0.09404800087213516,
+            0.09375999867916107,
+            0.09308800101280212,
+            0.0923520028591156,
+            0.09273599833250046,
+            0.09193599969148636
+          ]
+        }
+      },
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":16,\"num_q_heads\":16,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":1024}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  1024
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  1024,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  1024,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  1024,
+                  16,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  1024,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  1024,
+                  16,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  1024,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  1024,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  1024,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  1024,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  1024,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 1024,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 135.00800728797913,
+          "latency_ms": 0.13500800728797913,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.14655999839305878,
+            0.14076800644397736,
+            0.13766400516033173,
+            0.14214399456977844,
+            0.13603200018405914,
+            0.13475200533866882,
+            0.13571199774742126,
+            0.13446399569511414,
+            0.13433599472045898,
+            0.1345919966697693,
+            0.13628800213336945,
+            0.13523200154304504,
+            0.13497599959373474,
+            0.13497599959373474,
+            0.13417600095272064,
+            0.13391999900341034,
+            0.13308799266815186,
+            0.13395200669765472,
+            0.1361600011587143,
+            0.13571199774742126,
+            0.13583999872207642,
+            0.1350719928741455,
+            0.13500800728797913,
+            0.13337600231170654,
+            0.12652799487113953
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  1024
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  1024,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  1024,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  1024,
+                  16,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  1024,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  1024,
+                  16,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  1024,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  1024,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  1024,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  1024,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  1024,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 1024,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 136.1600011587143,
+          "latency_ms": 0.1361600011587143,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.14348800480365753,
+            0.13884800672531128,
+            0.13833600282669067,
+            0.1367039978504181,
+            0.13680000603199005,
+            0.13478399813175201,
+            0.13603200018405914,
+            0.13488000631332397,
+            0.13504000008106232,
+            0.1364479959011078,
+            0.13702400028705597,
+            0.13545599579811096,
+            0.13548800349235535,
+            0.13574400544166565,
+            0.1361600011587143,
+            0.13631999492645264,
+            0.1366720050573349,
+            0.15036800503730774,
+            0.13782399892807007,
+            0.13513599336147308,
+            0.1361600011587143,
+            0.13571199774742126,
+            0.13657599687576294,
+            0.13500800728797913,
+            0.12729600071907043
+          ]
+        }
+      },
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":false,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":32,\"num_q_heads\":32,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":512}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  32,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  32,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  32,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  32,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  32
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  32,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  32
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": false
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  32,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 32,
+              "num_idx_heads": 32,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": false,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 126.0479986667633,
+          "latency_ms": 0.1260479986667633,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.14742399752140045,
+            0.14956800639629364,
+            0.14220799505710602,
+            0.13654400408267975,
+            0.13545599579811096,
+            0.13574400544166565,
+            0.1276800036430359,
+            0.1258240044116974,
+            0.1252480000257492,
+            0.1260479986667633,
+            0.12777599692344666,
+            0.12796799838542938,
+            0.1260479986667633,
+            0.13078400492668152,
+            0.12671999633312225,
+            0.12537600100040436,
+            0.12479999661445618,
+            0.12508800625801086,
+            0.12537600100040436,
+            0.12479999661445618,
+            0.12464000284671783,
+            0.12441600114107132,
+            0.12476799637079239,
+            0.12371200323104858,
+            0.12460800260305405
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  32,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  32,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  32,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  32,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  32
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  32,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  32
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": false
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  32,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 32,
+              "num_idx_heads": 32,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": false,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 126.27199292182922,
+          "latency_ms": 0.12627199292182922,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.14319999516010284,
+            0.13471999764442444,
+            0.13087999820709229,
+            0.1260479986667633,
+            0.130048006772995,
+            0.1255040019750595,
+            0.1271360069513321,
+            0.12595200538635254,
+            0.12678399682044983,
+            0.1263040006160736,
+            0.1281599998474121,
+            0.1257600039243698,
+            0.1265600025653839,
+            0.12511999905109406,
+            0.12585599720478058,
+            0.1260800063610077,
+            0.12598399817943573,
+            0.127360001206398,
+            0.12627199292182922,
+            0.12563200294971466,
+            0.12515200674533844,
+            0.12566399574279785,
+            0.12627199292182922,
+            0.12479999661445618,
+            0.12636800110340118
+          ]
+        }
+      },
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":8,\"num_q_heads\":8,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":512}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  8,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  8,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  8,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  8,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  8
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  8,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  8
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  8,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 8,
+              "num_idx_heads": 8,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 86.56000345945358,
+          "latency_ms": 0.08656000345945358,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.11340799927711487,
+            0.10777600109577179,
+            0.10521599650382996,
+            0.10467199981212616,
+            0.1082879975438118,
+            0.10118400305509567,
+            0.10147199779748917,
+            0.10185600072145462,
+            0.11321599781513214,
+            0.10121600329875946,
+            0.1021760031580925,
+            0.08656000345945358,
+            0.08425600081682205,
+            0.0862400010228157,
+            0.08441600203514099,
+            0.0857279971241951,
+            0.08495999872684479,
+            0.08428800106048584,
+            0.08432000130414963,
+            0.08425600081682205,
+            0.08377599716186523,
+            0.08416000008583069,
+            0.08822400122880936,
+            0.08486399799585342,
+            0.08425600081682205
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  8,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  8,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  8,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  8,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  8
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  8,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  8
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  8,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 8,
+              "num_idx_heads": 8,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 86.56000345945358,
+          "latency_ms": 0.08656000345945358,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.11324799805879593,
+            0.10732799768447876,
+            0.10278400033712387,
+            0.10409600287675858,
+            0.10076799988746643,
+            0.10063999891281128,
+            0.1021760031580925,
+            0.10067199915647507,
+            0.11148799955844879,
+            0.10304000228643417,
+            0.1024319976568222,
+            0.10214400291442871,
+            0.0857279971241951,
+            0.08470399677753448,
+            0.08656000345945358,
+            0.08419200032949448,
+            0.08406399935483932,
+            0.08390399813652039,
+            0.08323200047016144,
+            0.08416000008583069,
+            0.08339200168848038,
+            0.08230400085449219,
+            0.08444800227880478,
+            0.08454400300979614,
+            0.08224000036716461
+          ]
+        }
+      },
+      "{\"has_indexer\":false,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"float8_e4m3fn\",\"nope_dim\":512,\"num_idx_heads\":16,\"num_q_heads\":16,\"quantize_mqa\":true,\"rope_dim\":64,\"tokens\":512}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  16,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "has_indexer": {
+                "scalar": false
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": false,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 77.34400033950806,
+          "latency_ms": 0.07734400033950806,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.10220800340175629,
+            0.09728000313043594,
+            0.091839998960495,
+            0.09132800251245499,
+            0.0912960022687912,
+            0.09033600240945816,
+            0.09139200299978256,
+            0.09100800007581711,
+            0.08908800035715103,
+            0.08857599645853043,
+            0.0838719978928566,
+            0.0769599974155426,
+            0.0769599974155426,
+            0.07680000364780426,
+            0.07599999755620956,
+            0.07609599828720093,
+            0.0759039968252182,
+            0.07420799881219864,
+            0.0751039981842041,
+            0.0764160007238388,
+            0.07577600330114365,
+            0.07811199873685837,
+            0.07734400033950806,
+            0.07558400183916092,
+            0.07532799988985062
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  16,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "has_indexer": {
+                "scalar": false
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  576
+                ],
+                "dtype": "float8_e4m3fn"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": false,
+              "quantize_mqa": true,
+              "index_rope_interleave": true,
+              "mqa_dtype": "float8_e4m3fn"
+            }
+          },
+          "T_us": 78.78399640321732,
+          "latency_ms": 0.07878399640321732,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.11798399686813354,
+            0.10175999999046326,
+            0.0936959981918335,
+            0.09257599711418152,
+            0.09084799885749817,
+            0.08959999680519104,
+            0.08975999802350998,
+            0.08895999938249588,
+            0.08870399743318558,
+            0.09596800059080124,
+            0.07878399640321732,
+            0.07603199779987335,
+            0.07692799717187881,
+            0.07772800326347351,
+            0.07772800326347351,
+            0.0822720006108284,
+            0.07718399912118912,
+            0.07638400048017502,
+            0.07692799717187881,
+            0.07526399940252304,
+            0.07676800340414047,
+            0.0764480009675026,
+            0.07711999863386154,
+            0.0896959975361824,
+            0.07878399640321732
+          ]
+        }
+      },
+      "{\"has_indexer\":true,\"idx_head_dim\":128,\"idx_rope_dim\":64,\"index_rope_interleave\":true,\"mqa_dtype\":\"bfloat16\",\"nope_dim\":512,\"num_idx_heads\":16,\"num_q_heads\":16,\"quantize_mqa\":false,\"rope_dim\":64,\"tokens\":512}": {
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  16,
+                  512
+                ],
+                "dtype": "bfloat16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "bfloat16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": false
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "bfloat16"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": false,
+              "index_rope_interleave": true,
+              "mqa_dtype": "bfloat16"
+            }
+          },
+          "T_us": 95.23200243711472,
+          "latency_ms": 0.09523200243711472,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.1149120032787323,
+            0.14054399728775024,
+            0.10707200318574905,
+            0.10416000336408615,
+            0.10092800110578537,
+            0.10134399682283401,
+            0.10156799852848053,
+            0.10051199793815613,
+            0.10051199793815613,
+            0.1000640019774437,
+            0.09990400075912476,
+            0.09628800302743912,
+            0.0923520028591156,
+            0.09020800143480301,
+            0.09065599739551544,
+            0.08979199826717377,
+            0.09484799951314926,
+            0.09523200243711472,
+            0.09071999788284302,
+            0.09014400094747543,
+            0.08963199704885483,
+            0.09071999788284302,
+            0.09008000046014786,
+            0.09008000046014786,
+            0.08940800279378891
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "positions": {
+                "shape": [
+                  512
+                ],
+                "dtype": "int64"
+              },
+              "q_pe": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "ql_nope": {
+                "shape": [
+                  512,
+                  16,
+                  512
+                ],
+                "dtype": "float16"
+              },
+              "q_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "float32"
+              },
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_q": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "float16"
+              },
+              "idx_rope_cache": {
+                "shape": [
+                  512,
+                  64
+                ],
+                "dtype": "float16"
+              },
+              "idx_weights": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "idx_q_fp8": {
+                "shape": [
+                  512,
+                  16,
+                  128
+                ],
+                "dtype": "float8_e4m3fn"
+              },
+              "idx_weights_out": {
+                "shape": [
+                  512,
+                  16
+                ],
+                "dtype": "float16"
+              },
+              "has_indexer": {
+                "scalar": true
+              },
+              "index_rope_interleave": {
+                "scalar": true
+              },
+              "quantize_mqa": {
+                "scalar": false
+              }
+            },
+            "outputs": {
+              "mqa_output": {
+                "shape": [
+                  512,
+                  16,
+                  64
+                ],
+                "dtype": "float16"
+              }
+            },
+            "compute_dtype": "float32",
+            "semantics": "DeepSeek-V3.2 fused query path: RoPE on the q_pe lanes and the indexer query, then pack [ql_nope:512 | q_pe:64] into the (optionally FP8) MQA query; indexer weights are re-scaled by the ue8m0 quantization factor",
+            "mutated_inputs": [
+              "mqa_output"
+            ],
+            "binding": {
+              "tokens": 512,
+              "num_q_heads": 16,
+              "num_idx_heads": 16,
+              "rope_dim": 64,
+              "nope_dim": 512,
+              "idx_head_dim": 128,
+              "idx_rope_dim": 64,
+              "has_indexer": true,
+              "quantize_mqa": false,
+              "index_rope_interleave": true,
+              "mqa_dtype": "bfloat16"
+            }
+          },
+          "T_us": 92.3520028591156,
+          "latency_ms": 0.0923520028591156,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
+          "samples_ms": [
+            0.11264000087976456,
+            0.10384000092744827,
+            0.10326399654150009,
+            0.10172799974679947,
+            0.10115200281143188,
+            0.1037760004401207,
+            0.10230399668216705,
+            0.10224000364542007,
+            0.10080000013113022,
+            0.1003199964761734,
+            0.10038399696350098,
+            0.0923520028591156,
+            0.0912960022687912,
+            0.09158399701118469,
+            0.09052799642086029,
+            0.09030400216579437,
+            0.09068799763917923,
+            0.08963199704885483,
+            0.08931200206279755,
+            0.08950400352478027,
+            0.08934400230646133,
+            0.08908800035715103,
+            0.08972799777984619,
+            0.08928000181913376,
+            0.10700800269842148
+          ]
+        }
+      }
+    }
+  }
 }

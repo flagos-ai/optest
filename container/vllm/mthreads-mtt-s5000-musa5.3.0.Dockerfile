@@ -36,17 +36,35 @@ ARG VLLM_MUSA_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/
 ARG MTHREADS_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-mthreads/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
+# Packages the runtime base / side-dir already provide and that must never be
+# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
+# the /opt/triton side-dir (not on the build-time sys.path). The list is written
+# to a file and passed to every `uv pip install --excludes` below, which drops
+# the named packages from resolution with no error even when a wheel requires
+# them, so the base versions stay. Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes (a cached no-op when the base image
+# already ships one) and write the exclude list, one bare name per line.
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
 # Vendor MUSA vLLM + the vllm_musa platform plugin, by direct wheel URL. Deps-on
 # so vLLM's pure-Python requirements resolve from the flagos-pypi-mthreads index
 # (extra China mirror for the rest); the base's MUSA torch already satisfies the
-# wheel's torch line, so pip keeps it. PYTHONPATH=/opt/triton keeps the side-dir
-# FlagTree triton dist-info visible so pip does not pull a fresh generic triton
-# over it. vllm_musa auto-registers the MUSA platform (VLLM_PLUGINS unset).
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+# wheel's torch line, so uv keeps it. --excludes drops numpy/torch/triton from
+# resolution so the /opt/triton FlagTree triton is kept instead of a fresh generic
+# triton (this replaces PYTHONPATH=/opt/triton). vllm_musa auto-registers the MUSA
+# platform (VLLM_PLUGINS unset).
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${MTHREADS_INDEX_URL}" \
         --extra-index-url "${EXTRA_PYPI}" \
-        --trusted-host resource.flagos.net \
+        --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}" \
         "${VLLM_MUSA_WHEEL}"
 

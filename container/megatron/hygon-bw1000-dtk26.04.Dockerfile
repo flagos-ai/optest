@@ -16,8 +16,9 @@
 # 2026-12-01); see the TE install block below for how it matches the runtime and
 # the earlier (pre-rebuild) index states.
 # torch/triton/flash_attn/flagcx come from the dtk26.04 runtime base and are NOT
-# reinstalled. PYTHONPATH=/opt/triton keeps the side-dir vendor triton dist-info
-# visible so pip does not install a fresh generic triton.
+# reinstalled. `uv pip install --excludes` drops numpy/torch/triton from
+# resolution, so the vendor triton in /opt/triton is kept instead of a fresh
+# generic triton (this replaces PYTHONPATH=/opt/triton).
 #
 # Runtime base: flagos-runtime-hygon-dtk26.04 (Python 3.10). megatron-core is
 # published cp310 only (megatron_core-0.18.2+0.3.0-cp310); the dtk26.10 runtime is
@@ -78,6 +79,20 @@ ARG MEGATRON_VERSION=0.18.2+0.3.0
 ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
+# Packages the runtime base / side-dir already provide and that must never be
+# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
+# the /opt/triton side-dir (not on the build-time sys.path). The list is written
+# to a file and passed to every `uv pip install --excludes` below, which drops
+# the named packages from resolution with no error even when a wheel requires
+# them, so the base versions stay. Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes (a cached no-op when the base image
+# already ships one) and write the exclude list, one bare name per line.
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
 # transformer_engine (build-infra deps_app.megatron_rl for hygon), installed
 # first from the vendor index. megatron-core 0.18.2+0.3.0 hard-imports the TE
 # extension (megatron.core.extensions.transformer_engine), which subclasses
@@ -105,16 +120,22 @@ ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 # so te.pytorch.distributed is never bound and megatron's subclass line raises
 # AttributeError. The pytest RUN below supplies that missing import so TE
 # initializes fully; see it for the fix rationale.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "transformer_engine==2.14.1+dtk2604.torch2100.2612011526.g5d6bbd"
 
 # megatron-core with the [rl] extra. No --no-deps: the extra must pull its public
 # deps, while the runtime vendor torch satisfies the wheel's torch>=2.6 so the
 # baked matrix is left intact.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "megatron-core[rl]==${MEGATRON_VERSION}"
 
@@ -125,8 +146,11 @@ RUN PYTHONPATH=/opt/triton \
 # swallowed by TE and leaves te.pytorch.distributed unbound, so `import
 # megatron.core` fails. pytest is pure-Python and test-only, so it does not touch
 # the baked torch / triton / flagcx matrix.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         pytest
 

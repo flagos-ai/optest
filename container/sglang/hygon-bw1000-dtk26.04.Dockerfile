@@ -16,10 +16,12 @@
 #
 # The `+flagos` pin is mandatory: a bare `sglang==0.5.18` would fall through to
 # the official wheel on the public fallback and pull a generic torch over the
-# vendor torch. `scipy<1.18` rides the sglang install because the wheel's
-# unconstrained scipy dep otherwise resolves 1.18+ and drags numpy>=2 over the
-# runtime's numpy==1.26.4. PYTHONPATH=/opt/triton keeps the side-dir vendor
-# triton dist-info visible so pip does not install a fresh generic triton.
+# vendor torch. `scipy<1.18` rides the sglang install so scipy stays on the
+# numpy-1.26 ABI the runtime ships: scipy 1.18+ needs the NumPy 2 ABI, and numpy
+# is excluded from resolution (kept at the base 1.26.4), so an unpinned scipy
+# would install a build that cannot load against it. `uv pip install --excludes`
+# drops numpy/torch/triton from resolution, so the vendor triton in /opt/triton
+# is kept instead of a fresh generic triton (this replaces PYTHONPATH=/opt/triton).
 #
 # Runtime base: flagos-runtime-hygon-dtk26.04 (Python 3.10) — the sglang wheel is
 # published cp310, the shim and compressed-tensors are py3-none-any, and
@@ -79,10 +81,27 @@ ARG SGLANG_VERSION=0.5.18
 ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
+# Packages the runtime base / side-dir already provide and that must never be
+# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
+# the /opt/triton side-dir (not on the build-time sys.path). The list is written
+# to a file and passed to every `uv pip install --excludes` below, which drops
+# the named packages from resolution with no error even when a wheel requires
+# them, so the base versions stay. Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes (a cached no-op when the base image
+# already ships one) and write the exclude list, one bare name per line.
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
 # SGLang: the FlagOS repacked srt_empty wheel (+flagos), with scipy pinned below
 # the numpy-2 boundary.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "sglang==${SGLANG_VERSION}+flagos" \
         "scipy<1.18"
@@ -90,13 +109,20 @@ RUN PYTHONPATH=/opt/triton \
 # sgl_kernel import-face shim (distribution sgl-kernel-shim, module sgl_kernel).
 # Its version matches sglang 0.5.18, so no SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK
 # is required. Zero deps.
-RUN pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "sgl-kernel-shim==${SGLANG_VERSION}"
 
 # Vendor-conditional app dep (build-infra deps_app.sglang0.5.18 for hygon).
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "compressed-tensors==0.17.0+flagos"
 

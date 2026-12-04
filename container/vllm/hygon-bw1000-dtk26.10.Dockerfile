@@ -49,22 +49,42 @@ ARG AITER_VERSION=0.1.9+dtk2610.torch2130.2612041227.g4c011b
 ARG DTK_INDEX_URL=https://pypi.sourcefind.cn/nightly/dtk/
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
+# Packages the runtime base / side-dir already provide and that must never be
+# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
+# the /opt/triton side-dir (not on the build-time sys.path). The list is written
+# to a file and passed to every `uv pip install --excludes` below, which drops
+# the named packages from resolution with no error even when a wheel requires
+# them, so the base versions stay. Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes (a cached no-op when the base image
+# already ships one) and write the exclude list, one bare name per line.
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
 # Vendor DAS vLLM (ROCm/HIP build). Deps-on so vLLM's pure-Python requirements
 # resolve from the extra mirror; the base's vendor torch 2.13.0 already satisfies
-# the wheel's torch line, so pip keeps it and the baked matrix stands.
-# PYTHONPATH=/opt/triton keeps the side-dir FlagTree triton dist-info visible so
-# pip treats triton as satisfied and does not pull a fresh generic triton over it.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
-        --index-url "${DTK_INDEX_URL}" --trusted-host pypi.sourcefind.cn \
+# the wheel's torch line, so uv keeps it and the baked matrix stands. --excludes
+# drops numpy/torch/triton from resolution, so the FlagTree triton in /opt/triton
+# is kept instead of a fresh generic triton (this replaces PYTHONPATH=/opt/triton).
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
         "vllm==${VLLM_VERSION}"
 
 # aiter kernel library for the ROCm vLLM backend, pinned to the matching
 # dtk2610/torch2130 build from the same nightly index.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
-        --index-url "${DTK_INDEX_URL}" --trusted-host pypi.sourcefind.cn \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
         "aiter==${AITER_VERSION}"
 

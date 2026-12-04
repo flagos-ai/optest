@@ -83,6 +83,12 @@ backend's self-hosted runner (`runner_labels`). The one mandatory step is
 **Build image** (`docker build`); proxy is relayed via `--build-arg` without
 echoing values. **Push stays off unless `push=true` is set explicitly.**
 
+The build step auto-detects `docker buildx` (`docker buildx version`) and
+selects `DOCKER_BUILDKIT=1`, falling back to the legacy `DOCKER_BUILDKIT=0`
+builder when buildx is absent. To upgrade a runner that lacks it to the BuildKit
+path, see [`buildx-install.md`](buildx-install.md) for the per-vendor install
+commands and download sources.
+
 ## Import-only verify (opt-in)
 
 With `verify=true`, a single `docker run` imports what each family provides — no
@@ -107,33 +113,62 @@ even though the image itself is correct.
 - **FlagOS plugin-FL** — upstream vLLM + `flaggems-vllm` (the FL plugin path),
   used for nvidia, iluvatar, thead.
 
-## Installing vendor wheels without re-pulling triton (`PYTHONPATH=/opt/triton`)
+## Keeping base torch/numpy/triton with `uv pip install --excludes`
 
-The `flagos-runtime` bases ship FlagTree's `triton` in a **side directory**,
-`/opt/triton`, which is **not** on the default `sys.path` during `docker build`.
-A dependency-resolving (`deps-on`) `pip install` therefore cannot see triton as
-already installed and pulls a generic `triton` from the index — the wrong build,
-layered on top of (and shadowing) the vendor FlagTree triton. The symptom is a
-vendor image build that downloads `triton-*.whl` it should never need.
+The `flagos-runtime` bases ship vendor `torch` and `numpy` in the environment and
+FlagTree's `triton` in a **side directory**, `/opt/triton`, which is **not** on
+the default `sys.path` during `docker build`. A dependency-resolving (`deps-on`)
+install must leave all three alone and add only the pure-Python packages a vendor
+wheel needs (`regex`, `transformers`, `fastapi`, ...). Two failure modes appear
+otherwise: the installer pulls a generic `triton` over the vendor FlagTree build
+(it cannot see the `/opt/triton` side-dir), and a transitive dep swaps the base
+numpy — for example `opencv-python-headless` requires `numpy>=2`, which breaks
+the base torch's NumPy-1.26 ABI.
 
-**Convention — prefix every deps-on install with `PYTHONPATH=/opt/triton`:**
+**Convention — every install is `uv pip install` carrying `--excludes`.** The
+packages to protect are a build-arg list, written to a file once and passed to
+every install. uv drops them from resolution with no error even when a wheel
+requires them, so the base / side-dir versions always stay:
 
 ```dockerfile
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir --index-url "${INDEX_URL}" "${VENDOR_WHEEL}"
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes and materialize the exclude list.
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt
+
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${INDEX_URL}" --extra-index-url "${EXTRA_PYPI}" \
+        "${VENDOR_WHEEL}"
 ```
 
-This makes the FlagTree triton `*.dist-info` visible, so pip treats triton as
-satisfied and skips it while still resolving the pure-Python requirements the
-vendor wheel needs (`regex`, `transformers`, `fastapi`, ...). It is the same
-reason the base torch is kept: the vendor wheel's `torch` pin is satisfied by the
-image's torch, so only the missing pure-Python packages are added.
+This **replaces** the earlier `PYTHONPATH=/opt/triton` workaround on every
+vendor's deps-on install (vllm, sglang, megatron alike): excluding `triton` keeps
+the FlagTree build, excluding `torch`/`numpy` keeps the base ABI, and nothing is
+re-downloaded or clobbered. A pure `--no-deps` install still carries `--excludes`
+for uniformity; it simply has nothing to drop. Because numpy can no longer be
+pulled, an earlier explicit `numpy<2` pin is unnecessary — but a `scipy<1.18`-type
+pin stays where a newer build of *another* package would itself need the NumPy-2
+ABI against the retained numpy 1.26.
 
-Applies to **every vendor's** deps-on install (vllm, sglang, megatron alike). A
-pure `--no-deps` install does not resolve dependencies and does not need it. Do
-not use a `pip freeze` constraints file as a substitute: `pip freeze` cannot see
-the `/opt/triton` side-dir either, so it would not pin triton — `PYTHONPATH` is
-the correct mechanism.
+`pip` → `uv` flag mapping used here:
+
+| pip | uv | note |
+|---|---|---|
+| `--no-cache-dir` | `--no-cache` (`-n`) | uv has no `--no-cache-dir` spelling |
+| `--trusted-host H` | `--allow-insecure-host H` | same effect |
+| (implicit all-index match) | `--index-strategy unsafe-best-match` | reproduce pip's cross-index resolution so a dep served only by the extra mirror still resolves |
+| (installs into active env) | `--python "$(command -v python3 \|\| command -v python)"` | bind to the image's interpreter; `--break-system-packages` is harmless insurance if that env is PEP-668 marked |
+
+Bootstrap `uv` from an index the file already uses (the China `EXTRA_PYPI`
+mirror, or `INDEX_URL` where that is public PyPI) so reachability and proxy
+behavior match the vendor installs. `UV_EXCLUDE_PKGS` is overridable per build
+(`--build-arg UV_EXCLUDE_PKGS="numpy torch triton flashinfer"`) and the one
+exclude file is reused by every `uv pip install` in the Dockerfile.
 
 ## Published image location
 

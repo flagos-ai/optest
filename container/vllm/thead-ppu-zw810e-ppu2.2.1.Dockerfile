@@ -11,10 +11,13 @@
 # wheel built against torch 2.13.0, used directly (the flytiger pypi index only
 # serves these as source shims that rebuild against torch). vllm_sail / deep_gemm
 # install --no-deps to leave the base PPU torch stack untouched; vLLM installs
-# deps-on under PYTHONPATH=/opt/triton so its pure-Python requirements (regex,
-# transformers, ...) resolve while the base torch and FlagTree triton are kept.
-# scikit-learn / xgboost (numpy<2) are the pure-Python extras vllm_sail needs.
-# vllm_sail auto-registers as the platform plugin, so VLLM_PLUGINS is left unset.
+# deps-on so its pure-Python requirements (regex, transformers, ...) resolve.
+# Every install uses `uv pip install --excludes` to drop numpy/torch/triton from
+# resolution, so the base PPU torch/numpy and the FlagTree triton in the
+# /opt/triton side-dir are kept rather than pulled or clobbered -- this replaces
+# the old PYTHONPATH=/opt/triton workaround. scikit-learn / xgboost are the
+# pure-Python extras vllm_sail needs. vllm_sail auto-registers as the platform
+# plugin, so VLLM_PLUGINS is left unset.
 #
 # Verify goal: `import torch`, `import vllm` and `import vllm_sail` with no error.
 #
@@ -36,31 +39,53 @@ ARG VLLM_SAIL_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/vllm_s
 ARG DEEP_GEMM_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/deep_gemm/1.1.0+v1.0.1.ppu2.2.1/deep_gemm-1.1.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl
 ARG INDEX_URL=https://pypi.org/simple
 
+# Packages the runtime base / side-dir already provide and that must never be
+# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
+# the /opt/triton side-dir (not on the build-time sys.path). The list is written
+# to a file and passed to every `uv pip install --excludes` below, which drops
+# the named packages from resolution with no error even when a wheel requires
+# them, so the base versions stay. Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes (a cached no-op when the base image
+# already ships one) and write the exclude list, one bare name per line.
+RUN pip install --no-cache-dir -U --index-url "${INDEX_URL}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
 # vllm_sail / deep_gemm are thin PPU plugins: install --no-deps so their torch
 # pins never swap the base PPU torch/torchvision/torchaudio the runtime ships.
-RUN pip install --no-cache-dir --no-deps \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --excludes /etc/flagos-uv-excludes.txt \
         "${VLLM_SAIL_WHEEL}" \
         "${DEEP_GEMM_WHEEL}"
 
 # vLLM with its dependencies, so the pure-Python requirements `import vllm` pulls
 # in (regex, transformers, fastapi, ...) are present -- installing it --no-deps
-# made the verify fail on `No module named 'regex'`. PYTHONPATH=/opt/triton keeps
-# the side-dir FlagTree triton dist-info visible, and the base PPU torch already
-# satisfies the wheel's torch line, so this resolve keeps the vendor torch/triton
-# the runtime ships and only adds pure-Python packages from the index.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+# made the verify fail on `No module named 'regex'`. --excludes keeps the base
+# PPU torch, base numpy and the /opt/triton FlagTree triton out of resolution, so
+# this resolve only adds the missing pure-Python packages from the index.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${INDEX_URL}" \
         "${VLLM_WHEEL}"
 
-# scikit-learn / xgboost that vllm_sail needs at run time. Pin numpy<2 so neither
-# pulls the NumPy 2 ABI that the base ppu2.2 torch (numpy 1.26) cannot load.
-# xgboost 3.3.0 is the python>=3.12 pin.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+# scikit-learn / xgboost that vllm_sail needs at run time. numpy is in the
+# exclude list, so neither can pull the NumPy 2 ABI over the base ppu2.2 torch's
+# numpy 1.26 -- the earlier explicit `numpy<2` install target is no longer
+# needed. xgboost 3.3.0 is the python>=3.12 pin.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${INDEX_URL}" \
         "scikit-learn>=1.5,<2.0" \
-        "xgboost==3.3.0" \
-        "numpy<2"
+        "xgboost==3.3.0"
 
 WORKDIR /workspace

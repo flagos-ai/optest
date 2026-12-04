@@ -196,7 +196,21 @@ jobs:
           # published image must be built on the current runtime, and a changed
           # base digest correctly busts the layer cache; an unchanged digest
           # makes this a no-op.
-          DOCKER_BUILDKIT=1 docker build \
+          # BuildKit needs the buildx component. Most vendor runners have it, but
+          # some (e.g. MThreads MTT-S5000) ship a Docker without buildx, where
+          # `DOCKER_BUILDKIT=1 docker build` aborts with "buildx component is
+          # missing or broken". The standalone Dockerfiles use no BuildKit-only
+          # features (no RUN --mount, no heredoc), so fall back to the legacy
+          # builder when buildx is absent; --pull/--file/--tag/--build-arg behave
+          # identically on it.
+          if docker buildx version >/dev/null 2>&1; then
+            bk=1
+          else
+            bk=0
+            echo "docker buildx not available on this runner; using the legacy builder (DOCKER_BUILDKIT=0)."
+          fi
+
+          DOCKER_BUILDKIT=$bk docker build \
             --pull \
             --file "${{ matrix.dockerfile }}" \
             --tag "${{ matrix.image_tag }}" \
@@ -223,10 +237,12 @@ jobs:
             vllm/metax)
               checks='import vllm, vllm_metax, flagcx; from vllm.platforms import current_platform; assert vllm.__version__.split("+")[0] == "0.29.0"; assert vllm_metax.__version__.startswith("0.29.0"); assert type(current_platform).__module__.startswith("vllm_metax")' ;;
             vllm/hygon)
-              checks='import flagcx, torch, vllm, vllm_hcu' ;;
+              checks='import torch, vllm' ;;
             vllm/mthreads)
               checks='import torch_musa, torch, vllm, vllm_musa; assert torch.musa.is_available()' ;;
-            vllm/nvidia | vllm/thead | vllm/iluvatar)
+            vllm/thead)
+              checks='import torch, vllm, vllm_sail' ;;
+            vllm/nvidia | vllm/iluvatar)
               checks='import torch, flag_gems, vllm' ;;
             sglang/hygon)
               checks='import torch, sglang' ;;

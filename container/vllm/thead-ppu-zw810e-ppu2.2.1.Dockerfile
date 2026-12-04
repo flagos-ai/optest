@@ -35,18 +35,30 @@ ARG VLLM_SAIL_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/vllm_s
 ARG DEEP_GEMM_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/deep_gemm/1.1.0+v1.0.1.ppu2.2.1/deep_gemm-1.1.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl
 ARG INDEX_URL=https://pypi.org/simple
 
-# Prebuilt PPU wheels, --no-deps so the base image's PPU
-# torch/torchvision/torchaudio are left as the runtime ships them. Direct wheel
-# URLs are index-independent.
+# vllm_sail / deep_gemm are thin PPU plugins: install --no-deps so their torch
+# pins never swap the base PPU torch/torchvision/torchaudio the runtime ships.
 RUN pip install --no-cache-dir --no-deps \
-        "${VLLM_WHEEL}" \
         "${VLLM_SAIL_WHEEL}" \
         "${DEEP_GEMM_WHEEL}"
 
-# scikit-learn / xgboost that vllm_sail needs. Pin numpy<2 so neither pulls the
-# NumPy 2 ABI that the base ppu2.2 torch (numpy 1.26) cannot load. xgboost 3.3.0
-# is the python>=3.12 pin.
-RUN pip install --no-cache-dir \
+# vLLM with its dependencies, so the pure-Python requirements `import vllm` pulls
+# in (regex, transformers, fastapi, ...) are present -- installing it --no-deps
+# earlier made the verify fail on `No module named 'regex'`. A constraints file
+# pins the base's compiled stack (torch/torchvision/torchaudio/triton) and the
+# two plugins just installed, so this resolve keeps every vendor wheel the
+# runtime ships and only adds pure-Python packages from the index.
+RUN { pip freeze 2>/dev/null \
+        | grep -iE '^(torch|torchvision|torchaudio|triton|pytorch-triton|vllm[-_]sail|deep[-_]gemm)==' \
+        || true; } > /tmp/vendor-pins.txt \
+    && echo "[vendor-pins]" && cat /tmp/vendor-pins.txt \
+    && pip install --no-cache-dir -c /tmp/vendor-pins.txt \
+        --index-url "${INDEX_URL}" \
+        "${VLLM_WHEEL}"
+
+# scikit-learn / xgboost that vllm_sail needs at run time. Pin numpy<2 so neither
+# pulls the NumPy 2 ABI that the base ppu2.2 torch (numpy 1.26) cannot load.
+# xgboost 3.3.0 is the python>=3.12 pin.
+RUN pip install --no-cache-dir -c /tmp/vendor-pins.txt \
         --index-url "${INDEX_URL}" \
         "scikit-learn>=1.5,<2.0" \
         "xgboost==3.3.0" \

@@ -606,8 +606,11 @@ jobs:
             exit 1
           fi
           # Per-operator subprocess timeout in seconds (guards against CUDA
-          # hangs); 3600 = 1h. Overrides the collector's 1800s default.
-          OP_TIMEOUT=3600
+          # hangs); 7200 = 2h. Overrides the collector's 1800s default.
+          # 3600 was not enough for cumprod_backward, whose largest shape
+          # ([1024, 65536]) takes 42-55s per call and then spends 600s per
+          # NCU attempt; the job itself has 12h, so the extra hour is free.
+          OP_TIMEOUT=7200
           echo "[Collect] Per-op timeout: ${OP_TIMEOUT}s"
           # Optional batch size. Only incremental mode can advance across runs
           # (an operator already in the baseline counts as done), so a limit in

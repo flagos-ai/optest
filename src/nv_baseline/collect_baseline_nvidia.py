@@ -102,6 +102,22 @@ def _empty_result():
     }
 
 
+def _ncu_diagnosis(cp):
+    """The ==WARNING==/==ERROR== lines ncu prints, not its banner.
+
+    A successful-but-empty run says why ("No kernels were profiled.") several
+    hundred characters past "==PROF== Connected to process ...", so taking the
+    head of the output reports only which process ncu attached to.
+    """
+    lines = [
+        line.strip()
+        for stream in (cp.stdout, cp.stderr)
+        for line in (stream or "").splitlines()
+        if line.lstrip().startswith(("==WARNING==", "==ERROR=="))
+    ]
+    return " ".join(dict.fromkeys(lines))[:300]
+
+
 def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup):
     """Build a self-contained temp script run by the NCU subprocess.
 
@@ -352,11 +368,12 @@ torch.cuda.nvtx.range_pop()"""
         )
         if not candidates:
             # ncu exits 0 and writes nothing when no profiling range matched,
-            # and says why on stdout ("No kernels were profiled."). Discarding
-            # that left 12 operators in the 2026-12-04 FlagGems run reporting
-            # zero kernels for records whose latency scales with input size,
-            # i.e. kernels that certainly ran, with no evidence of the cause.
-            said = _err_msg(proc)
+            # and says why on stdout ("No kernels were profiled.", plus a note
+            # that an --nvtx-include expression matches only push/pop ranges).
+            # Discarding that left 12 operators in the 2026-12-04 FlagGems run
+            # reporting zero kernels for records whose latency scales with
+            # input size, with no evidence of why.
+            said = _ncu_diagnosis(proc) or _err_msg(proc)
             print(
                 f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]"
                 + (f": {said}" if said else "")

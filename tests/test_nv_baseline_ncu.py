@@ -77,6 +77,37 @@ class TestNonFiniteBinding:
         compile(script, "<profile script>", "exec")
 
 
+class TestNcuDiagnosis:
+    """Why ncu wrote no report has to survive the 300-character budget."""
+
+    def test_the_warning_is_reported_not_the_connection_banner(self, collector):
+        # Measured shape of a real empty run: the banner comes first and the
+        # explanation several hundred characters later, so the head of the
+        # output says only which process ncu attached to.
+        out = (
+            "==PROF== Connected to process 68273 "
+            + "(/root/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu"
+            "/bin/python3.12)\n" * 4 + "==PROF== Disconnected from process 68273\n"
+            "==WARNING== No kernels were profiled.\n"
+        )
+        said = collector._ncu_diagnosis(types.SimpleNamespace(stdout=out, stderr=""))
+        assert said == "==WARNING== No kernels were profiled."
+
+    def test_repeated_lines_are_reported_once(self, collector):
+        said = collector._ncu_diagnosis(
+            types.SimpleNamespace(
+                stdout="==WARNING== a\n==WARNING== a\n", stderr="==ERROR== b\n"
+            )
+        )
+        assert said == "==WARNING== a ==ERROR== b"
+
+    def test_output_without_a_diagnosis_reports_nothing(self, collector):
+        # The caller then falls back to the head of the output.
+        assert not collector._ncu_diagnosis(
+            types.SimpleNamespace(stdout="==PROF== Connected\n", stderr="")
+        )
+
+
 class TestReportTag:
     """key_shape() returns either a dimension sequence or an opaque string."""
 

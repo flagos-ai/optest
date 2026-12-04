@@ -174,27 +174,36 @@ exclude file is reused by every `uv pip install` in the Dockerfile.
 
 FlagOS publishes each vendor's wheels in a Nexus PyPI repo on
 `resource.flagos.net` — a `.net` host, reached **directly** and never through an
-overseas proxy. A Dockerfile reaches those wheels two ways, and may use both at
-once:
+overseas proxy. Name its PEP 503 `/simple` URL with a `FLAGOS_<VENDOR>_INDEX_URL`
+ARG, for example:
 
-- **`/simple` index** — reference the repo's PEP 503 index with a
-  `FLAGOS_<VENDOR>_INDEX_URL` ARG, for example:
+```dockerfile
+ARG FLAGOS_THEAD_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-thead/simple
+```
 
-  ```dockerfile
-  ARG FLAGOS_THEAD_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-thead/simple
-  ```
+Always carry `--allow-insecure-host resource.flagos.net` on any step that reaches
+that host. How you wire the index depends on **what the repo returns for a
+package it does not host**, which differs per repo:
 
-  Pass it as `--index-url`, add a China public mirror as `--extra-index-url` for
-  the pure-Python dependencies, and carry
-  `--allow-insecure-host resource.flagos.net`. The whole resolve then stays on
-  China-reachable hosts (no `pypi.org`, no proxy). The hygon sglang / megatron
-  images use the same flagos.net `/simple` index under the name `FLAGOS_PYPI`
-  (`flagos-pypi-hygon`), and mthreads under its `flagos-pypi-mthreads` index.
-- **Direct wheel URL** — pin one exact artifact as a `*_WHEEL` ARG
+- **Proxying repo** (serves its own wheels and falls through to public PyPI) —
+  `flagos-pypi-hygon`. Use it as `--index-url`, add a China public mirror as
+  `--extra-index-url`, and `--index-strategy unsafe-best-match`, so a `+flagos`
+  wheel resolves from the vendor repo by name while generic deps resolve from
+  either index. The hygon sglang / megatron images do this under the name
+  `FLAGOS_PYPI`.
+- **Hosted-only repo** (serves its own wheels, HTTP 500 for anything else) —
+  `flagos-pypi-thead`. A resolve that queries it for a generic transitive dep
+  (`packaging`) gets a 500 and aborts, so do **not** make it an `--index-url`.
+  Instead pin each vendor wheel as an exact **direct wheel URL** `*_WHEEL` ARG
   (`.../packages/<pkg>/<ver>/<pkg>-<ver>-…whl`; `%2B` is the URL-encoded `+` in a
-  local version). thead and mthreads pin their vendor vllm / plugin wheels this
-  way and still set the `/simple` index so the wheels' own pure-Python deps
-  resolve by name.
+  local version) and resolve their generic pure-Python deps from a China public
+  mirror as the single `--index-url`. The `FLAGOS_<VENDOR>_INDEX_URL` ARG stays
+  defined as the documented name-based index for overrides. thead and mthreads
+  install their vendor vllm / plugin wheels this way.
+
+  (uv searches `--extra-index-url` entries *before* the `--index-url` default and
+  stops at the first index that has a package, so a hosted-only repo cannot be
+  demoted to a safe "fallback-only" extra index — keep it out of the resolve.)
 
 A vendor index that is not on `resource.flagos.net` keeps its own host and ARG —
 for example hygon vLLM's DTK nightly `DTK_INDEX_URL` on `pypi.sourcefind.cn`

@@ -38,6 +38,14 @@ SHELL ["/bin/bash", "-c"]
 ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm/0.33.0%2Bv0.1.0.ppu2.2.1/vllm-0.33.0%2Bv0.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG VLLM_SAIL_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm-sail/0.33.0%2Bppu2.2.1/vllm_sail-0.33.0%2Bppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG DEEP_GEMM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/deep-gemm/1.1.0%2Bv1.1.0.ppu2.2.1/deep_gemm-1.1.0%2Bv1.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
+# The flagos-pypi-thead PEP 503 index (the FLAGOS_<VENDOR>_INDEX_URL convention;
+# see container/README.md "Vendor package indexes"). It is a hosted-only Nexus
+# repo: it serves T-Head's own wheels but answers HTTP 500 (not 404) for any
+# package it does not host, so it CANNOT be a resolving --index-url -- a generic
+# transitive dep like `packaging` would abort the resolve. This image therefore
+# pins the three T-Head wheels by exact direct URL above and resolves their
+# generic pure-Python deps from the China mirror (EXTRA_PYPI). The ARG is kept as
+# the documented name-based index for overrides / future use.
 ARG FLAGOS_THEAD_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-thead/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
@@ -69,15 +77,18 @@ RUN uv pip install \
 # in (regex, transformers, fastapi, ...) are present -- installing it --no-deps
 # made the verify fail on `No module named 'regex'`. --excludes keeps the base
 # PPU torch, base numpy and the /opt/triton FlagTree triton out of resolution, so
-# this resolve only adds the missing pure-Python packages -- from the
-# flagos-pypi-thead index, with the China public mirror as the extra index.
+# this resolve only adds the missing pure-Python packages. The vLLM wheel itself
+# is the pinned direct URL (fetched from resource.flagos.net, hence
+# --allow-insecure-host); its generic deps resolve from the China mirror as the
+# single index. The flagos-pypi-thead /simple index is deliberately NOT used as a
+# resolving index here: it is hosted-only and returns HTTP 500 for packages it
+# does not host, so querying it for a generic dep (`packaging`) aborts the build.
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${FLAGOS_THEAD_INDEX_URL}" \
-        --extra-index-url "${EXTRA_PYPI}" \
+        --index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}"
 

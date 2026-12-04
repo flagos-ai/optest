@@ -154,7 +154,13 @@ jobs:
     name: nv-baseline (H800)
     needs: prepare
     runs-on: h800-flaggems-weekly
-    timeout-minutes: 720
+    # 24h. This is a hard wall: GitHub kills the job and neither status.json
+    # nor the refreshed baseline is uploaded, so the whole batch is lost -- it
+    # does not degrade gracefully the way the per-operator timeout does. Raised
+    # from 720 because --op-timeout is now 7200s, so a handful of operators as
+    # slow as cumprod_backward could fill 12h on their own. The runner is
+    # self-hosted, which has no GitHub-imposed job limit.
+    timeout-minutes: 1440
     # Only the collect job needs write access, to commit the generated baseline
     # back into data/ when auto_update is on; the top-level stays read-only.
     permissions:

@@ -1,4 +1,4 @@
-# image-tag: vllm0.31.0-thead-ppu-zw810e-ppu2.2.1
+# image-tag: vllm0.33.0-thead-ppu-zw810e-ppu2.2.1
 # runner-backend: PPU-ZW810E
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -6,12 +6,13 @@
 #
 # Built FROM the FlagOS T-Head ppu2.2.1 runtime (Python 3.12, torch 2.13.0),
 # which already provides the PPU torch stack, triton and flag_gems. T-Head ships
-# vLLM as prebuilt PPU wheels from the flytiger-eco generic repo -- real-device
-# vllm, the vllm_sail platform plugin, and the deep_gemm kernels -- each a cp312
-# wheel built against torch 2.13.0, used directly (the flytiger pypi index only
-# serves these as source shims that rebuild against torch). vllm_sail / deep_gemm
-# install --no-deps to leave the base PPU torch stack untouched; vLLM installs
-# deps-on so its pure-Python requirements (regex, transformers, ...) resolve.
+# vLLM as prebuilt PPU wheels on the FlagOS flagos-pypi-thead repo
+# (resource.flagos.net) -- real-device vllm 0.33.0+v0.1.0.ppu2.2.1, the vllm_sail
+# 0.33.0+ppu2.2.1 platform plugin, and the deep_gemm 1.1.0+v1.1.0.ppu2.2.1 kernels
+# -- each a cp312 wheel built against torch 2.13.0 for ppu2.2.1, installed by
+# direct URL. vllm_sail / deep_gemm install --no-deps to leave the base PPU torch
+# stack untouched; vLLM installs deps-on so its pure-Python requirements (regex,
+# transformers, ...) resolve.
 # Every install uses `uv pip install --excludes` to drop numpy/torch/triton from
 # resolution, so the base PPU torch/numpy and the FlagTree triton in the
 # /opt/triton side-dir are kept rather than pulled or clobbered -- this replaces
@@ -34,9 +35,9 @@ ARG no_proxy=
 ENV DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 
-ARG VLLM_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/vllm/0.31.0+v0.1.0.ppu2.2.0/vllm-0.31.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl
-ARG VLLM_SAIL_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/vllm_sail/0.31.0+v0.1.0.ppu2.2.0/vllm_sail-0.31.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl
-ARG DEEP_GEMM_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/deep_gemm/1.1.0+v1.0.1.ppu2.2.1/deep_gemm-1.1.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl
+ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm/0.33.0%2Bv0.1.0.ppu2.2.1/vllm-0.33.0%2Bv0.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
+ARG VLLM_SAIL_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm-sail/0.33.0%2Bppu2.2.1/vllm_sail-0.33.0%2Bppu2.2.1-cp312-cp312-linux_x86_64.whl
+ARG DEEP_GEMM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/deep-gemm/1.1.0%2Bv1.1.0.ppu2.2.1/deep_gemm-1.1.0%2Bv1.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG INDEX_URL=https://pypi.org/simple
 
 # Packages the runtime base / side-dir already provide and that must never be
@@ -59,6 +60,7 @@ RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages --no-deps \
         --excludes /etc/flagos-uv-excludes.txt \
+        --allow-insecure-host resource.flagos.net \
         "${VLLM_SAIL_WHEEL}" \
         "${DEEP_GEMM_WHEEL}"
 
@@ -73,6 +75,7 @@ RUN uv pip install \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}"
 
 # scikit-learn / xgboost that vllm_sail needs at run time. numpy is in the

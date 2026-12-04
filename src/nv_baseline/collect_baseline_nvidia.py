@@ -113,6 +113,7 @@ def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup)
     warmup accumulation.
     """
     return f"""import sys
+from math import inf, nan  # repr() of a non-finite float needs these names
 import torch
 
 sys.path.insert(0, {str(module_dir)!r})
@@ -350,7 +351,16 @@ torch.cuda.nvtx.range_pop()"""
             reverse=True,
         )
         if not candidates:
-            print(f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]")
+            # ncu exits 0 and writes nothing when no profiling range matched,
+            # and says why on stdout ("No kernels were profiled."). Discarding
+            # that left 12 operators in the 2026-12-04 FlagGems run reporting
+            # zero kernels for records whose latency scales with input size,
+            # i.e. kernels that certainly ran, with no evidence of the cause.
+            said = _err_msg(proc)
+            print(
+                f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]"
+                + (f": {said}" if said else "")
+            )
             # If this was the first attempt, retry with increased repetitions
             if ncu_repeats == 1:
                 print("  → NCU produced no report, retrying with 100 repetitions")

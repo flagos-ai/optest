@@ -61,6 +61,22 @@ class TestProfilerEnableState:
         assert "torch.cuda.nvtx.range_pop()" in script
 
 
+class TestNonFiniteBinding:
+    """repr(float("inf")) is "inf", which is not a name any script defines."""
+
+    @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+    def test_a_non_finite_binding_value_compiles(self, collector, value):
+        # dist's grid binds p to +-inf. Without the math import the child
+        # script raised NameError: name 'inf' is not defined before it ever
+        # launched a kernel, so 54 of its 162 records lost every NCU metric
+        # while keeping their latency -- the operator graded
+        # profiling_incomplete, a warning on a green job.
+        script = collector._build_profile_script_ops(
+            "/ops", "dist", [[[16], [16]], {"p": value}], "torch.float16", warmup=3
+        )
+        compile(script, "<profile script>", "exec")
+
+
 class TestReportTag:
     """key_shape() returns either a dimension sequence or an opaque string."""
 

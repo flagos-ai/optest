@@ -52,14 +52,18 @@ ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 # Vendor DAS vLLM (ROCm/HIP build). Deps-on so vLLM's pure-Python requirements
 # resolve from the extra mirror; the base's vendor torch 2.13.0 already satisfies
 # the wheel's torch line, so pip keeps it and the baked matrix stands.
-RUN pip install --no-cache-dir \
+# PYTHONPATH=/opt/triton keeps the side-dir FlagTree triton dist-info visible so
+# pip treats triton as satisfied and does not pull a fresh generic triton over it.
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
         --index-url "${DTK_INDEX_URL}" --trusted-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
         "vllm==${VLLM_VERSION}"
 
 # aiter kernel library for the ROCm vLLM backend, pinned to the matching
 # dtk2610/torch2130 build from the same nightly index.
-RUN pip install --no-cache-dir \
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
         --index-url "${DTK_INDEX_URL}" --trusted-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
         "aiter==${AITER_VERSION}"

@@ -8,12 +8,13 @@
 # which already provides the PPU torch stack, triton and flag_gems. T-Head ships
 # vLLM as prebuilt PPU wheels from the flytiger-eco generic repo -- real-device
 # vllm, the vllm_sail platform plugin, and the deep_gemm kernels -- each a cp312
-# wheel built against torch 2.13.0. They install --no-deps so the base image's
-# PPU torch/torchvision/torchaudio are kept exactly as the runtime ships them
-# (the flytiger pypi index only serves these as source shims that rebuild against
-# torch, so the generic-repo wheels are used directly). scikit-learn / xgboost
-# (numpy<2) are the pure-Python extras vllm_sail needs. vllm_sail auto-registers
-# as the platform plugin, so VLLM_PLUGINS is left unset.
+# wheel built against torch 2.13.0, used directly (the flytiger pypi index only
+# serves these as source shims that rebuild against torch). vllm_sail / deep_gemm
+# install --no-deps to leave the base PPU torch stack untouched; vLLM installs
+# deps-on under PYTHONPATH=/opt/triton so its pure-Python requirements (regex,
+# transformers, ...) resolve while the base torch and FlagTree triton are kept.
+# scikit-learn / xgboost (numpy<2) are the pure-Python extras vllm_sail needs.
+# vllm_sail auto-registers as the platform plugin, so VLLM_PLUGINS is left unset.
 #
 # Verify goal: `import torch`, `import vllm` and `import vllm_sail` with no error.
 #
@@ -43,22 +44,20 @@ RUN pip install --no-cache-dir --no-deps \
 
 # vLLM with its dependencies, so the pure-Python requirements `import vllm` pulls
 # in (regex, transformers, fastapi, ...) are present -- installing it --no-deps
-# earlier made the verify fail on `No module named 'regex'`. A constraints file
-# pins the base's compiled stack (torch/torchvision/torchaudio/triton) and the
-# two plugins just installed, so this resolve keeps every vendor wheel the
-# runtime ships and only adds pure-Python packages from the index.
-RUN { pip freeze 2>/dev/null \
-        | grep -iE '^(torch|torchvision|torchaudio|triton|pytorch-triton|vllm[-_]sail|deep[-_]gemm)==' \
-        || true; } > /tmp/vendor-pins.txt \
-    && echo "[vendor-pins]" && cat /tmp/vendor-pins.txt \
-    && pip install --no-cache-dir -c /tmp/vendor-pins.txt \
+# made the verify fail on `No module named 'regex'`. PYTHONPATH=/opt/triton keeps
+# the side-dir FlagTree triton dist-info visible, and the base PPU torch already
+# satisfies the wheel's torch line, so this resolve keeps the vendor torch/triton
+# the runtime ships and only adds pure-Python packages from the index.
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
         --index-url "${INDEX_URL}" \
         "${VLLM_WHEEL}"
 
 # scikit-learn / xgboost that vllm_sail needs at run time. Pin numpy<2 so neither
 # pulls the NumPy 2 ABI that the base ppu2.2 torch (numpy 1.26) cannot load.
 # xgboost 3.3.0 is the python>=3.12 pin.
-RUN pip install --no-cache-dir -c /tmp/vendor-pins.txt \
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
         --index-url "${INDEX_URL}" \
         "scikit-learn>=1.5,<2.0" \
         "xgboost==3.3.0" \

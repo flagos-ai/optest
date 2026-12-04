@@ -39,9 +39,11 @@ ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 # Vendor MUSA vLLM + the vllm_musa platform plugin, by direct wheel URL. Deps-on
 # so vLLM's pure-Python requirements resolve from the flagos-pypi-mthreads index
 # (extra China mirror for the rest); the base's MUSA torch already satisfies the
-# wheel's torch line, so pip keeps it. vllm_musa auto-registers the MUSA platform
-# (VLLM_PLUGINS unset).
-RUN pip install --no-cache-dir \
+# wheel's torch line, so pip keeps it. PYTHONPATH=/opt/triton keeps the side-dir
+# FlagTree triton dist-info visible so pip does not pull a fresh generic triton
+# over it. vllm_musa auto-registers the MUSA platform (VLLM_PLUGINS unset).
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir \
         --index-url "${MTHREADS_INDEX_URL}" \
         --extra-index-url "${EXTRA_PYPI}" \
         --trusted-host resource.flagos.net \

@@ -107,6 +107,34 @@ even though the image itself is correct.
 - **FlagOS plugin-FL** — upstream vLLM + `flaggems-vllm` (the FL plugin path),
   used for nvidia, iluvatar, thead.
 
+## Installing vendor wheels without re-pulling triton (`PYTHONPATH=/opt/triton`)
+
+The `flagos-runtime` bases ship FlagTree's `triton` in a **side directory**,
+`/opt/triton`, which is **not** on the default `sys.path` during `docker build`.
+A dependency-resolving (`deps-on`) `pip install` therefore cannot see triton as
+already installed and pulls a generic `triton` from the index — the wrong build,
+layered on top of (and shadowing) the vendor FlagTree triton. The symptom is a
+vendor image build that downloads `triton-*.whl` it should never need.
+
+**Convention — prefix every deps-on install with `PYTHONPATH=/opt/triton`:**
+
+```dockerfile
+RUN PYTHONPATH=/opt/triton \
+    pip install --no-cache-dir --index-url "${INDEX_URL}" "${VENDOR_WHEEL}"
+```
+
+This makes the FlagTree triton `*.dist-info` visible, so pip treats triton as
+satisfied and skips it while still resolving the pure-Python requirements the
+vendor wheel needs (`regex`, `transformers`, `fastapi`, ...). It is the same
+reason the base torch is kept: the vendor wheel's `torch` pin is satisfied by the
+image's torch, so only the missing pure-Python packages are added.
+
+Applies to **every vendor's** deps-on install (vllm, sglang, megatron alike). A
+pure `--no-deps` install does not resolve dependencies and does not need it. Do
+not use a `pip freeze` constraints file as a substitute: `pip freeze` cannot see
+the `/opt/triton` side-dir either, so it would not pin triton — `PYTHONPATH` is
+the correct mechanism.
+
 ## Published image location
 
 `harbor.baai.ac.cn/flaggems/<image-tag>:<YYYYMMDD>-<sha8>`

@@ -38,7 +38,8 @@ SHELL ["/bin/bash", "-c"]
 ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm/0.33.0%2Bv0.1.0.ppu2.2.1/vllm-0.33.0%2Bv0.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG VLLM_SAIL_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm-sail/0.33.0%2Bppu2.2.1/vllm_sail-0.33.0%2Bppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG DEEP_GEMM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/deep-gemm/1.1.0%2Bv1.1.0.ppu2.2.1/deep_gemm-1.1.0%2Bv1.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
-ARG INDEX_URL=https://pypi.org/simple
+ARG FLAGOS_THEAD_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-thead/simple
+ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
 # Packages the runtime base / side-dir already provide and that must never be
 # reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
@@ -50,7 +51,7 @@ ARG UV_EXCLUDE_PKGS="numpy torch triton"
 
 # Bootstrap a uv new enough for --excludes (a cached no-op when the base image
 # already ships one) and write the exclude list, one bare name per line.
-RUN pip install --no-cache-dir -U --index-url "${INDEX_URL}" uv \
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
     && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
     && cat /etc/flagos-uv-excludes.txt
 
@@ -68,13 +69,15 @@ RUN uv pip install \
 # in (regex, transformers, fastapi, ...) are present -- installing it --no-deps
 # made the verify fail on `No module named 'regex'`. --excludes keeps the base
 # PPU torch, base numpy and the /opt/triton FlagTree triton out of resolution, so
-# this resolve only adds the missing pure-Python packages from the index.
+# this resolve only adds the missing pure-Python packages -- from the
+# flagos-pypi-thead index, with the China public mirror as the extra index.
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${INDEX_URL}" \
+        --index-url "${FLAGOS_THEAD_INDEX_URL}" \
+        --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}"
 
@@ -87,7 +90,7 @@ RUN uv pip install \
         --no-cache --break-system-packages \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${INDEX_URL}" \
+        --index-url "${EXTRA_PYPI}" \
         "scikit-learn>=1.5,<2.0" \
         "xgboost==3.3.0"
 
@@ -100,7 +103,7 @@ RUN uv pip install \
         --no-cache --break-system-packages \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${INDEX_URL}" \
+        --index-url "${EXTRA_PYPI}" \
         "pytest>=7.1.0" \
         "distro>=1.9.0"
 

@@ -170,6 +170,36 @@ behavior match the vendor installs. `UV_EXCLUDE_PKGS` is overridable per build
 (`--build-arg UV_EXCLUDE_PKGS="numpy torch triton flashinfer"`) and the one
 exclude file is reused by every `uv pip install` in the Dockerfile.
 
+## Vendor package indexes
+
+FlagOS publishes each vendor's wheels in a Nexus PyPI repo on
+`resource.flagos.net` — a `.net` host, reached **directly** and never through an
+overseas proxy. A Dockerfile reaches those wheels two ways, and may use both at
+once:
+
+- **`/simple` index** — reference the repo's PEP 503 index with a
+  `FLAGOS_<VENDOR>_INDEX_URL` ARG, for example:
+
+  ```dockerfile
+  ARG FLAGOS_THEAD_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-thead/simple
+  ```
+
+  Pass it as `--index-url`, add a China public mirror as `--extra-index-url` for
+  the pure-Python dependencies, and carry
+  `--allow-insecure-host resource.flagos.net`. The whole resolve then stays on
+  China-reachable hosts (no `pypi.org`, no proxy). The hygon sglang / megatron
+  images use the same flagos.net `/simple` index under the name `FLAGOS_PYPI`
+  (`flagos-pypi-hygon`), and mthreads under its `flagos-pypi-mthreads` index.
+- **Direct wheel URL** — pin one exact artifact as a `*_WHEEL` ARG
+  (`.../packages/<pkg>/<ver>/<pkg>-<ver>-…whl`; `%2B` is the URL-encoded `+` in a
+  local version). thead and mthreads pin their vendor vllm / plugin wheels this
+  way and still set the `/simple` index so the wheels' own pure-Python deps
+  resolve by name.
+
+A vendor index that is not on `resource.flagos.net` keeps its own host and ARG —
+for example hygon vLLM's DTK nightly `DTK_INDEX_URL` on `pypi.sourcefind.cn`
+(also `.cn`, direct).
+
 ## Published image location
 
 `harbor.baai.ac.cn/flaggems/<image-tag>:<YYYYMMDD>-<sha8>`

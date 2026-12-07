@@ -108,6 +108,46 @@ class TestNcuDiagnosis:
         )
 
 
+class TestJsonDefault:
+    """An operator's config() may hold torch objects json.dumps refuses."""
+
+    def test_a_layout_is_recorded_like_a_dtype(self, collector):
+        # sparse_coo_tensor_with_dims binds layout=torch.sparse_csr. The
+        # TypeError aborted the operator after its shapes were measured, so
+        # three sparse constructors and nested_select_backward produced nothing
+        # in the 2026-12-07 run.
+        class Layout:
+            def __str__(self):
+                return "torch.sparse_csr"
+
+        with mock.patch.object(collector.torch, "layout", Layout, create=True):
+            assert collector._json_default(Layout()) == "torch.sparse_csr"
+
+    def test_a_symint_becomes_an_int(self, collector):
+        class SymInt:
+            def __int__(self):
+                return 4096
+
+        with mock.patch.object(collector.torch, "SymInt", SymInt, create=True):
+            assert collector._json_default(SymInt()) == 4096
+
+    def test_an_unknown_object_still_raises(self, collector):
+        # Writing repr() into a baseline would publish a value that can never
+        # match; a TypeError is the signal that config() needs fixing.
+        with pytest.raises(TypeError, match="not JSON serializable"):
+            collector._json_default(object())
+
+    def test_dumps_renders_a_nested_layout(self, collector):
+        class Layout:
+            def __str__(self):
+                return "torch.sparse_csr"
+
+        with mock.patch.object(collector.torch, "layout", Layout, create=True):
+            out = collector._dumps({"config": {"kwargs": {"layout": Layout()}}})
+        assert '"layout": "torch.sparse_csr"' in out
+        assert json.loads(out) == {"config": {"kwargs": {"layout": "torch.sparse_csr"}}}
+
+
 class TestReportTag:
     """key_shape() returns either a dimension sequence or an opaque string."""
 

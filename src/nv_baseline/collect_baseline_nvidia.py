@@ -552,6 +552,38 @@ def build_scaling_factors(
     }
 
 
+def _json_default(value):
+    """Render the torch objects an operator's config() may contain.
+
+    A sparse constructor binds layout=torch.sparse_csr and a nested operator
+    produces SymInt sizes; json.dumps raises TypeError on both, which aborted
+    the whole operator after its shapes had already been measured (4 operators
+    in the 2026-12-07 FlagGems run: sparse_coo_tensor_with_dims,
+    sparse_coo_tensor_with_dims_and_tensors, sparse_compressed_tensor,
+    nested_select_backward). These are the same conversions FlagGems'
+    benchmark describe_call already applies, so a layout is recorded as
+    "torch.sparse_csr", exactly as a dtype is recorded as "torch.float16".
+    Anything else still raises: an unknown object in a baseline is a bug to
+    see, not to stringify.
+    """
+    sym = getattr(torch, "SymInt", ())
+    if sym and isinstance(value, sym):
+        return int(value)
+    named = tuple(
+        kind
+        for kind in (
+            getattr(torch, "dtype", None),
+            getattr(torch, "device", None),
+            getattr(torch, "layout", None),
+            getattr(torch, "memory_format", None),
+        )
+        if isinstance(kind, type)
+    )
+    if named and isinstance(value, named):
+        return str(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def _dumps(obj, indent=2, level=0):
     """indent=2 JSON, but render all-scalar lists (shapes, values, ...) inline.
 
@@ -571,10 +603,10 @@ def _dumps(obj, indent=2, level=0):
         if not obj:
             return "[]"
         if all(x is None or isinstance(x, (int, float, str, bool)) for x in obj):
-            return json.dumps(obj, ensure_ascii=False)
+            return json.dumps(obj, ensure_ascii=False, default=_json_default)
         items = [f"{pad2}{_dumps(x, indent, level + 1)}" for x in obj]
         return "[\n" + ",\n".join(items) + "\n" + pad + "]"
-    return json.dumps(obj, ensure_ascii=False)
+    return json.dumps(obj, ensure_ascii=False, default=_json_default)
 
 
 def _flush_results(results, output_path):

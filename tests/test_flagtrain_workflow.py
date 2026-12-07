@@ -230,6 +230,19 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flaggems_vllm_by_name["BW1000"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261204-ecb65b78",
         )
+        for backend_name in ("PPU-ZW810E", "BW1000"):
+            with self.subTest(backend=backend_name):
+                self.assertNotIn(
+                    {"PPU-ZW810E": "flagtree-ppu", "BW1000": "flagtree-hcu"}[
+                        backend_name
+                    ],
+                    {
+                        dependency["package_name"]
+                        for dependency in self.upgrade_deps(
+                            flaggems_vllm_by_name[backend_name]
+                        )
+                    },
+                )
         self.assertEqual(
             flaggems_vllm_by_name["BI-V150"]["container_image"],
             "harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856",

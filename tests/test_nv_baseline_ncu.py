@@ -118,6 +118,20 @@ class TestJsonDefault:
         with mock.patch.object(collector.torch, "SymInt", SymInt, create=True):
             assert collector._json_default(SymInt()) == 4096
 
+    @pytest.mark.parametrize(
+        "raised", [AttributeError, RuntimeError, ValueError, TypeError]
+    )
+    def test_a_symint_with_no_width_records_its_symbol(self, collector, raised):
+        class SymInt:
+            def __int__(self):
+                raise raised("NestedIntNode has no int_()")
+
+            def __str__(self):
+                return "j1"
+
+        with mock.patch.object(collector.torch, "SymInt", SymInt, create=True):
+            assert collector._json_default(SymInt()) == "j1"
+
     def test_an_unknown_object_still_raises(self, collector):
         with pytest.raises(TypeError, match="not JSON serializable"):
             collector._json_default(object())

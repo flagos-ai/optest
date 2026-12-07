@@ -559,10 +559,20 @@ def _json_default(value):
     "torch.sparse_csr", exactly as a dtype is recorded as "torch.float16".
     Anything else still raises: an unknown object in a baseline is a bug to
     see, not to stringify.
+
+    Not every SymInt has an integer value. A nested tensor's ragged dimension
+    is backed by a NestedIntNode, which implements no int_(), so int() raises
+    AttributeError rather than TypeError -- past json.dumps' own handler and
+    out through the operator, which is how nested_select_backward still failed
+    in run 47743726637 after the three sparse constructors were fixed. Such a
+    dimension has no width to record, so its symbol is recorded instead.
     """
     sym = getattr(torch, "SymInt", ())
     if sym and isinstance(value, sym):
-        return int(value)
+        try:
+            return int(value)
+        except (AttributeError, RuntimeError, ValueError, TypeError):
+            return str(value)
     named = tuple(
         kind
         for kind in (

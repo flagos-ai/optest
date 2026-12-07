@@ -960,6 +960,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             with self.subTest(script=script.name):
                 self.assertNotIn("${{", text)
                 self.assertEqual(script.suffix, ".sh")
+                if script.name == "mthreads.sh":
+                    self.assertNotIn("apache-tvm-ffi", text)
                 self.assertEqual(
                     subprocess.run(
                         ["bash", "-n", str(script)],

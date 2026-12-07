@@ -20,6 +20,12 @@
 # pure-Python extras vllm_sail needs. vllm_sail auto-registers as the platform
 # plugin, so VLLM_PLUGINS is left unset.
 #
+# FlagTree (the triton fork) is updated on top of the base: the pinned PPU build
+# flagtree-ppu==0.7.1.dev20261206 is installed --no-deps from the FlagOS daily
+# index (resource.flagos.net, a proxying Nexus repo, hence --allow-insecure-host).
+# `triton` stays in the exclude list so no later resolve pulls a generic triton
+# over the pinned FlagTree.
+#
 # Verify goal: `import torch`, `import vllm` and `import vllm_sail` with no error.
 #
 # See container/README.md "Standalone per-vendor Dockerfiles".
@@ -49,6 +55,12 @@ ARG DEEP_GEMM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/pac
 ARG FLAGOS_THEAD_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-thead/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
+# FlagTree (triton fork) for this runtime, pinned to the latest FlagOS daily
+# build. The daily repo is a proxying Nexus index on resource.flagos.net (a .net
+# host, reached directly). Bump FLAGTREE_VERSION to move to a newer daily wheel.
+ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
+ARG FLAGTREE_VERSION=0.7.1.dev20261206
+
 # Packages the runtime base / side-dir already provide and that must never be
 # reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
 # the /opt/triton side-dir (not on the build-time sys.path). The list is written
@@ -62,6 +74,20 @@ ARG UV_EXCLUDE_PKGS="numpy torch triton"
 RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
     && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
     && cat /etc/flagos-uv-excludes.txt
+
+# FlagTree (triton) for ppu2.2.1, pinned to the latest daily wheel and installed
+# on top of the base's /opt/triton FlagTree. --no-deps keeps the base PPU
+# torch/numpy untouched -- FlagTree is a self-contained triton fork whose runtime
+# deps are already in the base. The pinned flagtree-ppu distribution name is not
+# `triton`, so the shared --excludes list does not block it; the daily index is a
+# proxying Nexus repo on resource.flagos.net, reached directly.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        "flagtree-ppu==${FLAGTREE_VERSION}"
 
 # vllm_sail / deep_gemm are thin PPU plugins: install --no-deps so their torch
 # pins never swap the base PPU torch/torchvision/torchaudio the runtime ships.

@@ -15,6 +15,12 @@
 # against the base's MUSA torch, which already satisfies its torch pin, so a
 # deps-on install keeps the base torch / torch_musa stack intact.
 #
+# FlagTree (the triton fork) is updated on top of the base: the pinned MUSA
+# 5.3.0 build flagtree-mthreads-musa5-3-0==0.7.1.dev20261206 is installed
+# --no-deps from the FlagOS daily index (resource.flagos.net, a proxying Nexus
+# repo, hence --allow-insecure-host). `triton` stays in the exclude list so no
+# later resolve pulls a generic triton over the pinned FlagTree.
+#
 # Verify goal: `import torch_musa, torch, vllm, vllm_musa` and
 # `torch.musa.is_available()` with no error.
 #
@@ -36,6 +42,12 @@ ARG VLLM_MUSA_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/
 ARG MTHREADS_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-mthreads/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
+# FlagTree (triton fork) for this runtime, pinned to the latest FlagOS daily
+# build. The daily repo is a proxying Nexus index on resource.flagos.net (a .net
+# host, reached directly). Bump FLAGTREE_VERSION to move to a newer daily wheel.
+ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
+ARG FLAGTREE_VERSION=0.7.1.dev20261206
+
 # Packages the runtime base / side-dir already provide and that must never be
 # reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
 # the /opt/triton side-dir (not on the build-time sys.path). The list is written
@@ -49,6 +61,21 @@ ARG UV_EXCLUDE_PKGS="numpy torch triton"
 RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
     && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
     && cat /etc/flagos-uv-excludes.txt
+
+# FlagTree (triton) for musa5.3.0, pinned to the latest daily wheel and installed
+# on top of the base's /opt/triton FlagTree. --no-deps keeps the base MUSA
+# torch/torch_musa/numpy untouched -- FlagTree is a self-contained triton fork
+# whose runtime deps are already in the base. The pinned flagtree-mthreads-musa5-3-0
+# distribution name is not `triton`, so the shared --excludes list does not block
+# it; the daily index is a proxying Nexus repo on resource.flagos.net, reached
+# directly.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        "flagtree-mthreads-musa5-3-0==${FLAGTREE_VERSION}"
 
 # Vendor MUSA vLLM + the vllm_musa platform plugin, by direct wheel URL. Deps-on
 # so vLLM's pure-Python requirements resolve from the flagos-pypi-mthreads index

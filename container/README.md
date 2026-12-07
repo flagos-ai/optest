@@ -18,7 +18,7 @@ container/
   vllm/
     metax-c550-maca3.10.1.11.Dockerfile       # vendor adapter: vllm_metax
     hygon-bw1000-dtk26.10.Dockerfile          # vendor adapter: vllm-hcu (DAS)
-    mthreads-mtt-s5000-musa5.2.0.Dockerfile   # vendor adapter: vllm_musa
+    mthreads-mtt-s5000-musa5.3.0.Dockerfile   # vendor adapter: vllm_musa
     nvidia-h800-cuda13.0.3.Dockerfile         # FlagOS plugin-FL (real CUDA vllm)
     iluvatar-bi-v150-corex5.0.1.Dockerfile    # FlagOS plugin-FL
     thead-ppu-zw810e-ppu2.2.1.Dockerfile      # FlagOS plugin-FL
@@ -208,6 +208,19 @@ package it does not host**, which differs per repo:
 A vendor index that is not on `resource.flagos.net` keeps its own host and ARG —
 for example hygon vLLM's DTK nightly `DTK_INDEX_URL` on `pypi.sourcefind.cn`
 (also `.cn`, direct).
+
+### Pinned FlagTree overlay (`flagos-pypi-daily`)
+
+A vLLM image can pin FlagTree (the triton fork the base ships in `/opt/triton`)
+to a specific daily build rather than whatever the runtime base carries.
+`flagos-pypi-daily` is a **proxying** Nexus repo on `resource.flagos.net` named
+with `FLAGOS_DAILY_INDEX_URL`; install the backend-specific distribution
+`--no-deps` pinned by `FLAGTREE_VERSION` — `flagtree-hcu-dtk2610` (hygon dtk2610),
+`flagtree-ppu` (thead), `flagtree-mthreads-musa5-3-0` (mthreads). FlagTree is a
+self-contained triton fork whose runtime deps the base already provides, and its
+distribution name is not `triton`, so the shared `--excludes` list leaves the
+install alone while still keeping any other resolve from pulling a generic triton
+over it.
 
 ## Published image location
 

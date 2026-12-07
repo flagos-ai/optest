@@ -28,6 +28,12 @@
 # /opt/flagtree is prepended to PYTHONPATH so the pin wins over any base tree; a
 # direct site-packages install would be shadowed by /opt/flagtree and never apply.
 #
+# Two image-prep steps mirror .github/scripts/install/hygon.sh: apt-install
+# libgflags-dev / libgoogle-glog-dev (the Hygon torch wheel forces
+# C10_USE_GFLAGS / C10_USE_GLOG, so anything including torch/extension.h needs
+# them), and a persistent ENV AITER_CODE_OBJECT_VERSION=5 (the DTK runtime
+# rejects aicc's default v4 code objects).
+#
 # Verify goal: `import torch` and `import vllm` with no error.
 #
 # See container/README.md "Standalone per-vendor Dockerfiles".
@@ -52,6 +58,17 @@ ENV ROCM_PATH=/opt/dtk \
     HYHAL_PATH=/opt/hyhal
 ENV PATH=/opt/dtk/bin:/opt/dtk/hip/bin:/opt/dtk/llvm/bin:/opt/hyhal/bin:${PATH}
 ENV LD_LIBRARY_PATH=/opt/dtk/lib:/opt/dtk/lib64:/opt/dtk/hip/lib:/opt/dtk/llvm/lib:/opt/hyhal/lib:/opt/hyhal/lib64:${LD_LIBRARY_PATH}
+
+# System libraries the base image lacks. The Hygon torch wheel forces
+# C10_USE_GFLAGS / C10_USE_GLOG in its CMake macros, so anything that includes
+# torch/extension.h needs the gflags/glog headers; neither ships in the image
+# nor exists on PyPI. Mirrors .github/scripts/install/hygon.sh. DEBIAN_FRONTEND
+# is scoped to this RUN so it does not leak into the final image environment.
+RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends libgflags-dev libgoogle-glog-dev; \
+    rm -rf /var/lib/apt/lists/*
 
 ARG VLLM_VERSION=0.33.0+dtk2610.torch2130.2612041232.g6d95a5
 ARG AITER_VERSION=0.1.9+dtk2610.torch2130.2612041227.g4c011b
@@ -137,6 +154,13 @@ RUN uv pip install \
         --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
         "aiter==${AITER_VERSION}"
+
+# aiter code-object version. Per .github/scripts/install/hygon.sh: the DTK
+# runtime only executes code objects older than v4, while aicc emits v4 by
+# default, which fails silently as a kernel that writes nothing. ops-test
+# persists this through GITHUB_ENV; the standalone image carries it as a
+# persistent ENV so the setting survives into any `docker run`.
+ENV AITER_CODE_OBJECT_VERSION=5
 
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are

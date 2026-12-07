@@ -210,7 +210,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         flaggems_vllm = self.build_matrix(
             "FlagGems-vllm",
-            vendors="Ascend,THead,Iluvatar",
+            vendors="Ascend,THead,Iluvatar,Hygon",
         )
         flaggems_vllm_by_name = {
             backend["name"]: backend for backend in flaggems_vllm["include"]
@@ -224,7 +224,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
-            "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261204-ce31178c",
+        )
+        self.assertEqual(
+            flaggems_vllm_by_name["BW1000"]["container_image"],
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261204-ecb65b78",
         )
         self.assertEqual(
             flaggems_vllm_by_name["BI-V150"]["container_image"],

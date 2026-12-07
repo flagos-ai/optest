@@ -133,7 +133,8 @@ repos:
     op_cmd_timeout: 1200
     # Override repository-specific vllm test images for selected backends.
     container_images:
-      PPU-ZW810E: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0
+      PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261204-ce31178c
+      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261204-ecb65b78
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
     backends:
       H800: {enabled: true}

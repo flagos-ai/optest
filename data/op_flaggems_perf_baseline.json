@@ -1853556,5 +1853556,4084 @@
     "native_api": "ops.sparse_coo_tensor_with_dims_and_tensors",
     "skip_reason": "no CUDA kernel is launched, so NCU has nothing to profile",
     "shapes": {}
+  },
+  "expand_copy": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.expand_copy",
+    "shapes": {
+      "[1073741824]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1073741824],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [1073741824],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [1073741824]
+            }
+          },
+          "T_us": 1412.9760265350342,
+          "latency_ms": 1.4129760265350342,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1073741824],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [1073741824],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [1073741824]
+            }
+          },
+          "T_us": 2821.984052658081,
+          "latency_ms": 2.821984052658081,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1073741824],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [1073741824],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [1073741824]
+            }
+          },
+          "T_us": 1413.2159948349,
+          "latency_ms": 1.4132159948349,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[64, 64]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [64, 64],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 5.183999892324209,
+          "latency_ms": 0.005183999892324209,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [64, 64],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 5.08800009265542,
+          "latency_ms": 0.00508800009265542,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [64, 64],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 5.0559998489916325,
+          "latency_ms": 0.0050559998489916325,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[4096, 4096]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 28.48000079393387,
+          "latency_ms": 0.02848000079393387,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 50.303999334573746,
+          "latency_ms": 0.050303999334573746,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 4096],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 28.271999210119247,
+          "latency_ms": 0.028271999210119247,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[64, 512, 512]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 28.255999088287354,
+          "latency_ms": 0.028255999088287354,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 50.04800111055374,
+          "latency_ms": 0.05004800111055374,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 28.48000079393387,
+          "latency_ms": 0.02848000079393387,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[1024, 1024, 1024]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1024, 1024, 1024],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [1024, 1024, 1024],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [1024, 1024, 1024]
+            }
+          },
+          "T_us": 1412.992000579834,
+          "latency_ms": 1.412992000579834,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1024, 1024, 1024],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [1024, 1024, 1024],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [1024, 1024, 1024]
+            }
+          },
+          "T_us": 2822.144031524658,
+          "latency_ms": 2.822144031524658,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1024, 1024, 1024],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [1024, 1024, 1024],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [1024, 1024, 1024]
+            }
+          },
+          "T_us": 1413.2159948349,
+          "latency_ms": 1.4132159948349,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
+  },
+  "flatten_dense_tensors": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.flatten_dense_tensors",
+    "shapes": {
+      "4096x4096_4096x4096": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [4096, 4096],
+                    "dtype": "torch.float16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [33554432],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [4096, 4096],
+                [4096, 4096]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 51.16799846291542,
+          "latency_ms": 0.05116799846291542,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 114585856.0,
+          "U_cuda": 1.453456,
+          "U_tensor": 0.0,
+          "U_mem": 78.758622,
+          "U_bottle_neck": 78.758622,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 114585856.0,
+              "U_cuda": 1.453456,
+              "U_tensor": 0.0,
+              "U_mem": 78.758622,
+              "T_us": 51.16799846291542
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [4096, 4096],
+                    "dtype": "torch.float32"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [33554432],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [4096, 4096],
+                [4096, 4096]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 96.44799679517746,
+          "latency_ms": 0.09644799679517746,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 249018624.0,
+          "U_cuda": 1.297907,
+          "U_tensor": 0.0,
+          "U_mem": 85.04779,
+          "U_bottle_neck": 85.04779,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<4>, unsigned int, 1, 128, 1, 16, 4>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 249018624.0,
+              "U_cuda": 1.297907,
+              "U_tensor": 0.0,
+              "U_mem": 85.04779,
+              "T_us": 96.44799679517746
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [4096, 4096],
+                    "dtype": "torch.bfloat16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [33554432],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [4096, 4096],
+                [4096, 4096]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 51.263999193906784,
+          "latency_ms": 0.051263999193906784,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 114582528.0,
+          "U_cuda": 1.469844,
+          "U_tensor": 0.0,
+          "U_mem": 79.653331,
+          "U_bottle_neck": 79.653331,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 114582528.0,
+              "U_cuda": 1.469844,
+              "U_tensor": 0.0,
+              "U_mem": 79.653331,
+              "T_us": 51.263999193906784
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "1024x1024_1024x1024_1024x1024": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 3,
+                  "value": {
+                    "shape": [1024, 1024],
+                    "dtype": "torch.float16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [3145728],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [1024, 1024],
+                [1024, 1024],
+                [1024, 1024]
+              ],
+              "tensor_count": 3
+            }
+          },
+          "T_us": 10.17600018531084,
+          "latency_ms": 0.01017600018531084,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 6295296.0,
+          "U_cuda": 1.600857,
+          "U_tensor": 0.0,
+          "U_mem": 32.006195,
+          "U_bottle_neck": 32.006195,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 6295296.0,
+              "U_cuda": 1.600857,
+              "U_tensor": 0.0,
+              "U_mem": 32.006195,
+              "T_us": 10.17600018531084
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 3,
+                  "value": {
+                    "shape": [1024, 1024],
+                    "dtype": "torch.float32"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [3145728],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [1024, 1024],
+                [1024, 1024],
+                [1024, 1024]
+              ],
+              "tensor_count": 3
+            }
+          },
+          "T_us": 15.48799965530634,
+          "latency_ms": 0.01548799965530634,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 12673536.0,
+          "U_cuda": 2.063687,
+          "U_tensor": 0.0,
+          "U_mem": 41.520733,
+          "U_bottle_neck": 41.520733,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<4>, unsigned int, 1, 128, 1, 16, 4>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 12673536.0,
+              "U_cuda": 2.063687,
+              "U_tensor": 0.0,
+              "U_mem": 41.520733,
+              "T_us": 15.48799965530634
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 3,
+                  "value": {
+                    "shape": [1024, 1024],
+                    "dtype": "torch.bfloat16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [3145728],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [1024, 1024],
+                [1024, 1024],
+                [1024, 1024]
+              ],
+              "tensor_count": 3
+            }
+          },
+          "T_us": 10.048000141978264,
+          "latency_ms": 0.010048000141978264,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 6294272.0,
+          "U_cuda": 1.6096239999999997,
+          "U_tensor": 0.0,
+          "U_mem": 32.067769,
+          "U_bottle_neck": 32.067769,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 6294272.0,
+              "U_cuda": 1.609624,
+              "U_tensor": 0.0,
+              "U_mem": 32.067769,
+              "T_us": 10.048000141978264
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "4x1024x1024_4x1024x1024": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [4, 1024, 1024],
+                    "dtype": "torch.float16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [8388608],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [4, 1024, 1024],
+                [4, 1024, 1024]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 17.343999817967415,
+          "latency_ms": 0.017343999817967415,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 17860352.0,
+          "U_cuda": 2.306201,
+          "U_tensor": 0.0,
+          "U_mem": 49.032244,
+          "U_bottle_neck": 49.032244,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 17860352.0,
+              "U_cuda": 2.306201,
+              "U_tensor": 0.0,
+              "U_mem": 49.032244,
+              "T_us": 17.343999817967415
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [4, 1024, 1024],
+                    "dtype": "torch.float32"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [8388608],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [4, 1024, 1024],
+                [4, 1024, 1024]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 28.79999950528145,
+          "latency_ms": 0.02879999950528145,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 47480320.0,
+          "U_cuda": 1.8891560000000003,
+          "U_tensor": 0.0,
+          "U_mem": 70.450194,
+          "U_bottle_neck": 70.450194,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<4>, unsigned int, 1, 128, 1, 16, 4>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 47480320.0,
+              "U_cuda": 1.889156,
+              "U_tensor": 0.0,
+              "U_mem": 70.450194,
+              "T_us": 28.79999950528145
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [4, 1024, 1024],
+                    "dtype": "torch.bfloat16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [8388608],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [4, 1024, 1024],
+                [4, 1024, 1024]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 17.472000792622566,
+          "latency_ms": 0.017472000792622566,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 17833984.0,
+          "U_cuda": 2.323309,
+          "U_tensor": 0.0,
+          "U_mem": 49.30359,
+          "U_bottle_neck": 49.30359,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 17833984.0,
+              "U_cuda": 2.323309,
+              "U_tensor": 0.0,
+              "U_mem": 49.30359,
+              "T_us": 17.472000792622566
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "65536_65536_65536_65536_65536_65536_65536": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 7,
+                  "value": {
+                    "shape": [65536],
+                    "dtype": "torch.float16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [458752],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536]
+              ],
+              "tensor_count": 7
+            }
+          },
+          "T_us": 6.240000016987324,
+          "latency_ms": 0.006240000016987324,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 920320.0,
+          "U_cuda": 0.42136500000000005,
+          "U_tensor": 0.0,
+          "U_mem": 8.396394,
+          "U_bottle_neck": 8.396394,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 920320.0,
+              "U_cuda": 0.421365,
+              "U_tensor": 0.0,
+              "U_mem": 8.396394,
+              "T_us": 6.240000016987324
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 7,
+                  "value": {
+                    "shape": [65536],
+                    "dtype": "torch.float32"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [458752],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536]
+              ],
+              "tensor_count": 7
+            }
+          },
+          "T_us": 6.84799998998642,
+          "latency_ms": 0.00684799998998642,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 1837824.0,
+          "U_cuda": 0.729802,
+          "U_tensor": 0.0,
+          "U_mem": 14.605713000000002,
+          "U_bottle_neck": 14.605713000000002,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<4>, unsigned int, 1, 128, 1, 16, 4>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 1837824.0,
+              "U_cuda": 0.729802,
+              "U_tensor": 0.0,
+              "U_mem": 14.605713,
+              "T_us": 6.84799998998642
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 7,
+                  "value": {
+                    "shape": [65536],
+                    "dtype": "torch.bfloat16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [458752],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536],
+                [65536]
+              ],
+              "tensor_count": 7
+            }
+          },
+          "T_us": 6.207999773323536,
+          "latency_ms": 0.006207999773323536,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 920320.0,
+          "U_cuda": 0.42354,
+          "U_tensor": 0.0,
+          "U_mem": 8.498014,
+          "U_bottle_neck": 8.498014,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 920320.0,
+              "U_cuda": 0.42354,
+              "U_tensor": 0.0,
+              "U_mem": 8.498014,
+              "T_us": 6.207999773323536
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "2048x32_2048x32": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [2048, 32],
+                    "dtype": "torch.float16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [131072],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [2048, 32],
+                [2048, 32]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 5.727999843657017,
+          "latency_ms": 0.005727999843657017,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 265216.0,
+          "U_cuda": 0.12858,
+          "U_tensor": 0.0,
+          "U_mem": 2.585863,
+          "U_bottle_neck": 2.585863,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 265216.0,
+              "U_cuda": 0.12858,
+              "U_tensor": 0.0,
+              "U_mem": 2.585863,
+              "T_us": 5.727999843657017
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [2048, 32],
+                    "dtype": "torch.float32"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [131072],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [2048, 32],
+                [2048, 32]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 5.95200015231967,
+          "latency_ms": 0.00595200015231967,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 527104.0,
+          "U_cuda": 0.254382,
+          "U_tensor": 0.0,
+          "U_mem": 5.106647,
+          "U_bottle_neck": 5.106647,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<4>, unsigned int, 1, 128, 1, 16, 4>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 527104.0,
+              "U_cuda": 0.254382,
+              "U_tensor": 0.0,
+              "U_mem": 5.106647,
+              "T_us": 5.95200015231967
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "repeat": 2,
+                  "value": {
+                    "shape": [2048, 32],
+                    "dtype": "torch.bfloat16"
+                  }
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [131072],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shapes": [
+                [2048, 32],
+                [2048, 32]
+              ],
+              "tensor_count": 2
+            }
+          },
+          "T_us": 5.8559998869895935,
+          "latency_ms": 0.0058559998869895935,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 265216.0,
+          "U_cuda": 0.135647,
+          "U_tensor": 0.0,
+          "U_mem": 2.734375,
+          "U_bottle_neck": 2.734375,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void unnamed>::CatArrayBatchedCopy_vectorized<unnamed>::OpaqueType<2>, unsigned int, 1, 128, 1, 16, 8>(char *, unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, unnamed>::TensorSizeStride<T2, 4>, int, T2)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 265216.0,
+              "U_cuda": 0.135647,
+              "U_tensor": 0.0,
+              "U_mem": 2.734375,
+              "T_us": 5.8559998869895935
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
+  },
+  "log10_backward": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.log10_backward",
+    "shapes": {
+      "[64, 64]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 7.679999805986881,
+          "latency_ms": 0.007679999805986881,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 7.679999805986881,
+          "latency_ms": 0.007679999805986881,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 7.712000049650669,
+          "latency_ms": 0.007712000049650669,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[4096, 4096]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 65.11999666690826,
+          "latency_ms": 0.06511999666690826,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 119.39200013875961,
+          "latency_ms": 0.11939200013875961,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 65.15199691057205,
+          "latency_ms": 0.06515199691057205,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[64, 512, 512]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 65.0240033864975,
+          "latency_ms": 0.0650240033864975,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 119.4240003824234,
+          "latency_ms": 0.1194240003824234,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 65.08799642324448,
+          "latency_ms": 0.06508799642324448,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
+  },
+  "log1p_backward": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.log1p_backward",
+    "shapes": {
+      "[64, 64]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 8.320000022649765,
+          "latency_ms": 0.008320000022649765,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 8.383999578654766,
+          "latency_ms": 0.008383999578654766,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64]
+            }
+          },
+          "T_us": 8.48000030964613,
+          "latency_ms": 0.00848000030964613,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[4096, 4096]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 65.50399959087372,
+          "latency_ms": 0.06550399959087372,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 119.99999731779099,
+          "latency_ms": 0.11999999731779099,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096]
+            }
+          },
+          "T_us": 65.60000032186508,
+          "latency_ms": 0.06560000032186508,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[64, 512, 512]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 65.40799885988235,
+          "latency_ms": 0.06540799885988235,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 120.03199756145477,
+          "latency_ms": 0.12003199756145477,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512]
+            }
+          },
+          "T_us": 65.5680000782013,
+          "latency_ms": 0.0655680000782013,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
+  },
+  "nested_select_backward": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.nested_select_backward",
+    "shapes": {
+      "{\"case\":0,\"shape\":[[5,7,4],3],\"variant\":0}": {
+        "torch.float16": {
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 0,
+            "inputs": {
+              "args": [
+                {
+                  "shape": [7, 3],
+                  "dtype": "torch.float16"
+                },
+                {
+                  "shape": [3, "j1", 3],
+                  "dtype": "torch.float16"
+                },
+                0,
+                1
+              ],
+              "kwargs": {}
+            }
+          },
+          "T_us": 255.264014005661,
+          "latency_ms": 0.255264014005661,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0032659999999999994,
+          "U_tensor": 0.0,
+          "U_mem": 0.048375,
+          "U_bottle_neck": 0.048375,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::Half>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.000631,
+              "U_tensor": 0.0,
+              "U_mem": 0.050454,
+              "T_us": 122.08278930705525
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.005901,
+              "U_tensor": 0.0,
+              "U_mem": 0.046296,
+              "T_us": 133.18122469860575
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 0
+          }
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 0
+          }
+        }
+      },
+      "{\"case\":1,\"shape\":[[16,8,12,20],8],\"variant\":0}": {
+        "torch.float16": {
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 1
+          },
+          "T_us": 254.7839879989624,
+          "latency_ms": 0.2547839879989624,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0040495,
+          "U_tensor": 0.0,
+          "U_mem": 0.04983450000000001,
+          "U_bottle_neck": 0.04983450000000001,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::Half>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 3840.0,
+              "U_cuda": 0.002121,
+              "U_tensor": 0.0,
+              "U_mem": 0.049551,
+              "T_us": 120.85907123027704
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4352.0,
+              "U_cuda": 0.005978,
+              "U_tensor": 0.0,
+              "U_mem": 0.050118,
+              "T_us": 133.92491676868536
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 1
+          }
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 1
+          }
+        }
+      },
+      "{\"case\":2,\"shape\":[[64,128,256],16],\"variant\":0}": {
+        "torch.float16": {
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 2
+          },
+          "T_us": 319.6000009775162,
+          "latency_ms": 0.3196000009775162,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 7936.0,
+          "U_cuda": 0.0073775,
+          "U_tensor": 0.0,
+          "U_mem": 0.0470545,
+          "U_bottle_neck": 0.0470545,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::Half>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.008776,
+              "U_tensor": 0.0,
+              "U_mem": 0.050403,
+              "T_us": 154.77484324068394
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 3840.0,
+              "U_cuda": 0.005979,
+              "U_tensor": 0.0,
+              "U_mem": 0.043706,
+              "T_us": 164.82515773683224
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 2
+          }
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 2
+          }
+        }
+      },
+      "{\"case\":3,\"shape\":[[128,64,192,256],32],\"variant\":0}": {
+        "torch.float16": {
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 3
+          },
+          "T_us": 318.63999366760254,
+          "latency_ms": 0.31863999366760254,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0159235,
+          "U_tensor": 0.0,
+          "U_mem": 0.0486795,
+          "U_bottle_neck": 0.0486795,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::Half>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.026102,
+              "U_tensor": 0.0,
+              "U_mem": 0.052192,
+              "T_us": 147.37099707126617
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.005745,
+              "U_tensor": 0.0,
+              "U_mem": 0.045167,
+              "T_us": 171.2689965963364
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 3
+          }
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 0,
+            "benchmark_case": 3
+          }
+        }
+      },
+      "{\"case\":0,\"shape\":[[5,7,4],3],\"variant\":1}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 0
+          }
+        },
+        "torch.float32": {
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 0
+          },
+          "T_us": 315.5840039253235,
+          "latency_ms": 0.3155840039253235,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0031574999999999997,
+          "U_tensor": 0.0,
+          "U_mem": 0.0488045,
+          "U_bottle_neck": 0.0488045,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.000658,
+              "U_tensor": 0.0,
+              "U_mem": 0.052966,
+              "T_us": 143.0908837673827
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.005657,
+              "U_tensor": 0.0,
+              "U_mem": 0.044643,
+              "T_us": 172.4931201579408
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 0
+          }
+        }
+      },
+      "{\"case\":1,\"shape\":[[16,8,12,20],8],\"variant\":1}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 1
+          }
+        },
+        "torch.float32": {
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 1
+          },
+          "T_us": 314.89600241184235,
+          "latency_ms": 0.31489600241184235,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0038965,
+          "U_tensor": 0.0,
+          "U_mem": 0.048343,
+          "U_bottle_neck": 0.048343,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.002109,
+              "U_tensor": 0.0,
+              "U_mem": 0.052083,
+              "T_us": 145.63940111547709
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.005684,
+              "U_tensor": 0.0,
+              "U_mem": 0.044603,
+              "T_us": 169.2566012963653
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 1
+          }
+        }
+      },
+      "{\"case\":2,\"shape\":[[64,128,256],16],\"variant\":1}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 2
+          }
+        },
+        "torch.float32": {
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 2
+          },
+          "T_us": 250.16000866889954,
+          "latency_ms": 0.25016000866889954,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8448.0,
+          "U_cuda": 0.007906,
+          "U_tensor": 0.0,
+          "U_mem": 0.049098,
+          "U_bottle_neck": 0.049098,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.0104,
+              "U_tensor": 0.0,
+              "U_mem": 0.053022,
+              "T_us": 111.35171117579065
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4352.0,
+              "U_cuda": 0.005412,
+              "U_tensor": 0.0,
+              "U_mem": 0.045174,
+              "T_us": 138.8082974931089
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 2
+          }
+        }
+      },
+      "{\"case\":3,\"shape\":[[128,64,192,256],32],\"variant\":1}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 3
+          }
+        },
+        "torch.float32": {
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 3
+          },
+          "T_us": 313.56799602508545,
+          "latency_ms": 0.31356799602508545,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8448.0,
+          "U_cuda": 0.016944,
+          "U_tensor": 0.0,
+          "U_mem": 0.0488885,
+          "U_bottle_neck": 0.0488885,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.028195,
+              "U_tensor": 0.0,
+              "U_mem": 0.050302,
+              "T_us": 147.22399813372914
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4352.0,
+              "U_cuda": 0.005693,
+              "U_tensor": 0.0,
+              "U_mem": 0.047475,
+              "T_us": 166.3439978913563
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 1,
+            "benchmark_case": 3
+          }
+        }
+      },
+      "{\"case\":0,\"shape\":[[5,7,4],3],\"variant\":2}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 0
+          }
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 0
+          }
+        },
+        "torch.bfloat16": {
+          "config": {
+            "dims": [
+              [5, 7, 4],
+              3
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 0
+          },
+          "T_us": 312.9279911518097,
+          "latency_ms": 0.3129279911518097,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0032969999999999996,
+          "U_tensor": 0.0,
+          "U_mem": 0.0500145,
+          "U_bottle_neck": 0.0500145,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::BFloat16>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.00066,
+              "U_tensor": 0.0,
+              "U_mem": 0.053191,
+              "T_us": 145.50155002600067
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.005934,
+              "U_tensor": 0.0,
+              "U_mem": 0.046838,
+              "T_us": 167.426441125809
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "{\"case\":1,\"shape\":[[16,8,12,20],8],\"variant\":2}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 1
+          }
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 1
+          }
+        },
+        "torch.bfloat16": {
+          "config": {
+            "dims": [
+              [16, 8, 12, 20],
+              8
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 1
+          },
+          "T_us": 319.42400336265564,
+          "latency_ms": 0.31942400336265564,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.003995,
+          "U_tensor": 0.0,
+          "U_mem": 0.0484495,
+          "U_bottle_neck": 0.0484495,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::BFloat16>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 3840.0,
+              "U_cuda": 0.002028,
+              "U_tensor": 0.0,
+              "U_mem": 0.046969,
+              "T_us": 154.68961169134897
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4352.0,
+              "U_cuda": 0.005962,
+              "U_tensor": 0.0,
+              "U_mem": 0.04993,
+              "T_us": 164.73439167130667
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "{\"case\":2,\"shape\":[[64,128,256],16],\"variant\":2}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 2
+          }
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 2
+          }
+        },
+        "torch.bfloat16": {
+          "config": {
+            "dims": [
+              [64, 128, 256],
+              16
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 2
+          },
+          "T_us": 318.33600997924805,
+          "latency_ms": 0.31833600997924805,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.0073045,
+          "U_tensor": 0.0,
+          "U_mem": 0.048234,
+          "U_bottle_neck": 0.048234,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::BFloat16>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.008696,
+              "U_tensor": 0.0,
+              "U_mem": 0.05,
+              "T_us": 152.2476569465969
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.005913,
+              "U_tensor": 0.0,
+              "U_mem": 0.046468,
+              "T_us": 166.08835303265116
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "{\"case\":3,\"shape\":[[128,64,192,256],32],\"variant\":2}": {
+        "torch.float16": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 3
+          }
+        },
+        "torch.float32": {
+          "status": "unsupported",
+          "reason": "Binding belongs to another benchmark dtype",
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 3
+          }
+        },
+        "torch.bfloat16": {
+          "config": {
+            "dims": [
+              [128, 64, 192, 256],
+              32
+            ],
+            "benchmark_variant": 2,
+            "benchmark_case": 3
+          },
+          "T_us": 316.6719973087311,
+          "latency_ms": 0.3166719973087311,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 8192.0,
+          "U_cuda": 0.016131,
+          "U_tensor": 0.0,
+          "U_mem": 0.049037,
+          "U_bottle_neck": 0.049037,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 2,
+          "per_kernel": [
+            {
+              "name": "void vectorized_elementwise_kernel<8, FillFunctor<c10::BFloat16>, array<char *, 1>>(int, T2, T3)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.026512,
+              "U_tensor": 0.0,
+              "U_mem": 0.053191,
+              "T_us": 144.30622662170026
+            },
+            {
+              "name": "void unrolled_elementwise_kernel<CUDAFunctor_add<long>, array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "F_cuda": 0.0,
+              "F_tensor": 0.0,
+              "B_mem": 4096.0,
+              "U_cuda": 0.00575,
+              "U_tensor": 0.0,
+              "U_mem": 0.044883,
+              "T_us": 172.36577068703085
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
+  },
+  "softmax_backward": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.softmax_backward",
+    "shapes": {
+      "[1048576]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1048576],
+                  "dtype": "torch.float16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [1048576],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [1048576],
+              "dim": null
+            }
+          },
+          "T_us": 133.59999656677246,
+          "latency_ms": 0.13359999656677246,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1048576],
+                  "dtype": "torch.float32"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [1048576],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [1048576],
+              "dim": null
+            }
+          },
+          "T_us": 236.32000386714935,
+          "latency_ms": 0.23632000386714935,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [1048576],
+                  "dtype": "torch.bfloat16"
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [1048576],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [1048576],
+              "dim": null
+            }
+          },
+          "T_us": 138.65600526332855,
+          "latency_ms": 0.13865600526332855,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[64, 64]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float16"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64],
+              "dim": 1
+            }
+          },
+          "T_us": 7.552000228315592,
+          "latency_ms": 0.007552000228315592,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.float32"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 64],
+              "dim": 1
+            }
+          },
+          "T_us": 7.584000006318092,
+          "latency_ms": 0.007584000006318092,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 64],
+                  "dtype": "torch.bfloat16"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 64],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 64],
+              "dim": 1
+            }
+          },
+          "T_us": 7.584000006318092,
+          "latency_ms": 0.007584000006318092,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[4096, 4096]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float16"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096],
+              "dim": 1
+            }
+          },
+          "T_us": 76.38400048017502,
+          "latency_ms": 0.07638400048017502,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.float32"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096],
+              "dim": 1
+            }
+          },
+          "T_us": 140.9599930047989,
+          "latency_ms": 0.1409599930047989,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096],
+                  "dtype": "torch.bfloat16"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [4096, 4096],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096],
+              "dim": 1
+            }
+          },
+          "T_us": 76.38400048017502,
+          "latency_ms": 0.07638400048017502,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "[64, 512, 512]": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float16"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512],
+              "dim": 1
+            }
+          },
+          "T_us": 342.52798557281494,
+          "latency_ms": 0.34252798557281494,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.float32"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.float32"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512],
+              "dim": 1
+            }
+          },
+          "T_us": 395.6480026245117,
+          "latency_ms": 0.3956480026245117,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.bfloat16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [64, 512, 512],
+                  "dtype": "torch.bfloat16"
+                },
+                1
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "grad_input": {
+                "shape": [64, 512, 512],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "dims": {
+              "shape": [64, 512, 512],
+              "dim": 1
+            }
+          },
+          "T_us": 342.3359990119934,
+          "latency_ms": 0.3423359990119934,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
+  },
+  "transpose_": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.transpose_",
+    "skip_reason": "no CUDA kernel is launched, so NCU has nothing to profile",
+    "shapes": {}
+  },
+  "view_as_complex_copy": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.view_as_complex_copy",
+    "shapes": {
+      "2048x1024x2": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [2048, 1024, 2],
+                  "dtype": "torch.float16",
+                  "stride": [2048, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [2048, 1024],
+                "dtype": "torch.complex32"
+              }
+            },
+            "dims": {
+              "shape": [2048, 1024, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 11.392000131309032,
+          "latency_ms": 0.011392000131309032,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [2048, 1024, 2],
+                  "dtype": "torch.float32",
+                  "stride": [2048, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [2048, 1024],
+                "dtype": "torch.complex64"
+              }
+            },
+            "dims": {
+              "shape": [2048, 1024, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 17.216000705957413,
+          "latency_ms": 0.017216000705957413,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float64": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [2048, 1024, 2],
+                  "dtype": "torch.float64",
+                  "stride": [2048, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [2048, 1024],
+                "dtype": "torch.complex128"
+              }
+            },
+            "dims": {
+              "shape": [2048, 1024, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 28.255999088287354,
+          "latency_ms": 0.028255999088287354,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "4096x4096x2": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096, 2],
+                  "dtype": "torch.float16",
+                  "stride": [8192, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 4096],
+                "dtype": "torch.complex32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 50.175998359918594,
+          "latency_ms": 0.050175998359918594,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096, 2],
+                  "dtype": "torch.float32",
+                  "stride": [8192, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 4096],
+                "dtype": "torch.complex64"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 94.62399780750275,
+          "latency_ms": 0.09462399780750275,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float64": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 4096, 2],
+                  "dtype": "torch.float64",
+                  "stride": [8192, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 4096],
+                "dtype": "torch.complex128"
+              }
+            },
+            "dims": {
+              "shape": [4096, 4096, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 182.68799781799316,
+          "latency_ms": 0.18268799781799316,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "8x4096x4096x2": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [8, 4096, 4096, 2],
+                  "dtype": "torch.float16",
+                  "stride": [33554432, 8192, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [8, 4096, 4096],
+                "dtype": "torch.complex32"
+              }
+            },
+            "dims": {
+              "shape": [8, 4096, 4096, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 360.0960075855255,
+          "latency_ms": 0.3600960075855255,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [8, 4096, 4096, 2],
+                  "dtype": "torch.float32",
+                  "stride": [33554432, 8192, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [8, 4096, 4096],
+                "dtype": "torch.complex64"
+              }
+            },
+            "dims": {
+              "shape": [8, 4096, 4096, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 710.5759978294373,
+          "latency_ms": 0.7105759978294373,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float64": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [8, 4096, 4096, 2],
+                  "dtype": "torch.float64",
+                  "stride": [33554432, 8192, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [8, 4096, 4096],
+                "dtype": "torch.complex128"
+              }
+            },
+            "dims": {
+              "shape": [8, 4096, 4096, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 1413.5680198669434,
+          "latency_ms": 1.4135680198669434,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "4096x8192x2": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 8192, 2],
+                  "dtype": "torch.float16",
+                  "stride": [16384, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 8192],
+                "dtype": "torch.complex32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 8192, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 94.65599805116653,
+          "latency_ms": 0.09465599805116653,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 8192, 2],
+                  "dtype": "torch.float32",
+                  "stride": [16384, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 8192],
+                "dtype": "torch.complex64"
+              }
+            },
+            "dims": {
+              "shape": [4096, 8192, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 182.559996843338,
+          "latency_ms": 0.182559996843338,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float64": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 8192, 2],
+                  "dtype": "torch.float64",
+                  "stride": [16384, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 8192],
+                "dtype": "torch.complex128"
+              }
+            },
+            "dims": {
+              "shape": [4096, 8192, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 360.0960075855255,
+          "latency_ms": 0.3600960075855255,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "16x4096x2048x2": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [16, 4096, 2048, 2],
+                  "dtype": "torch.float16",
+                  "stride": [16777216, 4096, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [16, 4096, 2048],
+                "dtype": "torch.complex32"
+              }
+            },
+            "dims": {
+              "shape": [16, 4096, 2048, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 360.03199219703674,
+          "latency_ms": 0.36003199219703674,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [16, 4096, 2048, 2],
+                  "dtype": "torch.float32",
+                  "stride": [16777216, 4096, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [16, 4096, 2048],
+                "dtype": "torch.complex64"
+              }
+            },
+            "dims": {
+              "shape": [16, 4096, 2048, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 710.5440199375153,
+          "latency_ms": 0.7105440199375153,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float64": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [16, 4096, 2048, 2],
+                  "dtype": "torch.float64",
+                  "stride": [16777216, 4096, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [16, 4096, 2048],
+                "dtype": "torch.complex128"
+              }
+            },
+            "dims": {
+              "shape": [16, 4096, 2048, 2],
+              "row_strided": false
+            }
+          },
+          "T_us": 1413.8879776000977,
+          "latency_ms": 1.4138879776000977,
+          "F_cuda": 0.0,
+          "F_tensor": 0.0,
+          "B_mem": 0.0,
+          "U_cuda": 0.0,
+          "U_tensor": 0.0,
+          "U_mem": 0.0,
+          "U_bottle_neck": 0.0,
+          "bottle_neck_unit": null,
+          "num_kernels": 0,
+          "per_kernel": [],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      },
+      "4096x8192x2_strided": {
+        "torch.float16": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 8192, 2],
+                  "dtype": "torch.float16",
+                  "stride": [32768, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 8192],
+                "dtype": "torch.complex32"
+              }
+            },
+            "dims": {
+              "shape": [4096, 8192, 2],
+              "row_strided": true
+            }
+          },
+          "T_us": 112.5119999051094,
+          "latency_ms": 0.1125119999051094,
+          "F_cuda": 67108864.0,
+          "F_tensor": 0.0,
+          "B_mem": 252170496.0,
+          "U_cuda": 9.98427,
+          "U_tensor": 1.9017660000000003,
+          "U_mem": 70.868706,
+          "U_bottle_neck": 70.868706,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() lambda() (instance 13)]::operator ()() lambda(complex<Half>) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+              "F_cuda": 67108864.0,
+              "F_tensor": 0.0,
+              "B_mem": 252170496.0,
+              "U_cuda": 9.98427,
+              "U_tensor": 1.901766,
+              "U_mem": 70.868706,
+              "T_us": 112.5119999051094
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float32": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 8192, 2],
+                  "dtype": "torch.float32",
+                  "stride": [32768, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 8192],
+                "dtype": "torch.complex64"
+              }
+            },
+            "dims": {
+              "shape": [4096, 8192, 2],
+              "row_strided": true
+            }
+          },
+          "T_us": 183.67999792099,
+          "latency_ms": 0.18367999792099,
+          "F_cuda": 67108864.0,
+          "F_tensor": 0.0,
+          "B_mem": 517844736.0,
+          "U_cuda": 6.046054,
+          "U_tensor": 1.151629,
+          "U_mem": 88.307934,
+          "U_bottle_neck": 88.307934,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() lambda() (instance 9)]::operator ()() lambda(complex<float>) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+              "F_cuda": 67108864.0,
+              "F_tensor": 0.0,
+              "B_mem": 517844736.0,
+              "U_cuda": 6.046054,
+              "U_tensor": 1.151629,
+              "U_mem": 88.307934,
+              "T_us": 183.67999792099
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        },
+        "torch.float64": {
+          "config": {
+            "inputs": {
+              "args": [
+                {
+                  "shape": [4096, 8192, 2],
+                  "dtype": "torch.float64",
+                  "stride": [32768, 2, 1]
+                }
+              ],
+              "kwargs": {}
+            },
+            "outputs": {
+              "out": {
+                "shape": [4096, 8192],
+                "dtype": "torch.complex128"
+              }
+            },
+            "dims": {
+              "shape": [4096, 8192, 2],
+              "row_strided": true
+            }
+          },
+          "T_us": 361.60001158714294,
+          "latency_ms": 0.36160001158714294,
+          "F_cuda": 67108864.0,
+          "F_tensor": 0.0,
+          "B_mem": 1054461000.0000001,
+          "U_cuda": 2.995748,
+          "U_tensor": 0.570619,
+          "U_mem": 89.375369,
+          "U_bottle_neck": 89.375369,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() lambda() (instance 8)]::operator ()() lambda(complex<double>) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+              "F_cuda": 67108864.0,
+              "F_tensor": 0.0,
+              "B_mem": 1054461000.0000001,
+              "U_cuda": 2.995748,
+              "U_tensor": 0.570619,
+              "U_mem": 89.375369,
+              "T_us": 361.60001158714294
+            }
+          ],
+          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        }
+      }
+    }
   }
 }

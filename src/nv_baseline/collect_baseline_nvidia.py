@@ -102,6 +102,22 @@ def _empty_result():
     }
 
 
+def _ncu_diagnosis(cp):
+    """The ==WARNING==/==ERROR== lines ncu prints, not its banner.
+
+    A successful-but-empty run says why ("No kernels were profiled.") several
+    hundred characters past "==PROF== Connected to process ...", so taking the
+    head of the output reports only which process ncu attached to.
+    """
+    lines = [
+        line.strip()
+        for stream in (cp.stdout, cp.stderr)
+        for line in (stream or "").splitlines()
+        if line.lstrip().startswith(("==WARNING==", "==ERROR=="))
+    ]
+    return " ".join(dict.fromkeys(lines))[:300]
+
+
 def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup):
     """Build a self-contained temp script run by the NCU subprocess.
 
@@ -113,6 +129,7 @@ def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup)
     warmup accumulation.
     """
     return f"""import sys
+from math import inf, nan
 import torch
 
 sys.path.insert(0, {str(module_dir)!r})
@@ -350,7 +367,11 @@ torch.cuda.nvtx.range_pop()"""
             reverse=True,
         )
         if not candidates:
-            print(f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]")
+            said = _ncu_diagnosis(proc) or _err_msg(proc)
+            print(
+                f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]"
+                + (f": {said}" if said else "")
+            )
             # If this was the first attempt, retry with increased repetitions
             if ncu_repeats == 1:
                 print("  → NCU produced no report, retrying with 100 repetitions")
@@ -525,6 +546,38 @@ def build_scaling_factors(
     }
 
 
+def _json_default(value):
+    """Render the torch objects an operator's config() may contain.
+
+    A sparse constructor binds layout=torch.sparse_csr and a nested operator
+    produces SymInt sizes; json.dumps raises TypeError on both, which aborted
+    the whole operator after its shapes had already been measured (4 operators
+    in the 2026-12-07 FlagGems run: sparse_coo_tensor_with_dims,
+    sparse_coo_tensor_with_dims_and_tensors, sparse_compressed_tensor,
+    nested_select_backward). These are the same conversions FlagGems'
+    benchmark describe_call already applies, so a layout is recorded as
+    "torch.sparse_csr", exactly as a dtype is recorded as "torch.float16".
+    Anything else still raises: an unknown object in a baseline is a bug to
+    see, not to stringify.
+    """
+    sym = getattr(torch, "SymInt", ())
+    if sym and isinstance(value, sym):
+        return int(value)
+    named = tuple(
+        kind
+        for kind in (
+            getattr(torch, "dtype", None),
+            getattr(torch, "device", None),
+            getattr(torch, "layout", None),
+            getattr(torch, "memory_format", None),
+        )
+        if isinstance(kind, type)
+    )
+    if named and isinstance(value, named):
+        return str(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def _dumps(obj, indent=2, level=0):
     """indent=2 JSON, but render all-scalar lists (shapes, values, ...) inline.
 
@@ -544,10 +597,10 @@ def _dumps(obj, indent=2, level=0):
         if not obj:
             return "[]"
         if all(x is None or isinstance(x, (int, float, str, bool)) for x in obj):
-            return json.dumps(obj, ensure_ascii=False)
+            return json.dumps(obj, ensure_ascii=False, default=_json_default)
         items = [f"{pad2}{_dumps(x, indent, level + 1)}" for x in obj]
         return "[\n" + ",\n".join(items) + "\n" + pad + "]"
-    return json.dumps(obj, ensure_ascii=False)
+    return json.dumps(obj, ensure_ascii=False, default=_json_default)
 
 
 def _flush_results(results, output_path):

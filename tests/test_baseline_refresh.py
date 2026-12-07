@@ -490,6 +490,67 @@ class TestSchedulerIntegration:
 
         return execute
 
+    def _executor_with_records(self, records):
+        """Collector stub whose one operator carries the given records."""
+
+        def execute(command, environment, log_path, timeout, stop):
+            name = command[command.index("--ops") + 1]
+            output = Path(command[command.index("--output") + 1])
+            log_path.write_text("stub\n")
+            output.write_text(
+                json.dumps(
+                    {
+                        name: {
+                            "label": VLLM_32,
+                            "native_api": f"ops.{name}",
+                            "shapes": {"[8]": dict(records)},
+                        },
+                        "_environment": {"reference_chip": "H800"},
+                        "_scaling_factors": {"chips": {}},
+                    }
+                )
+            )
+            return 0
+
+        return execute
+
+    def _status_of(self, tmp_path, records):
+        scheduler = self._scheduler()
+        ops_dir = self._ops_dir(tmp_path, ["op"])
+        args = self._args(tmp_path, ops_dir)
+        scheduler.collect(args, execute=self._executor_with_records(records))
+        return self._status(args)["tasks"]["op"]["status"]
+
+    def test_a_measured_record_without_kernels_is_profiling_incomplete(self, tmp_path):
+        assert (
+            self._status_of(
+                tmp_path, {"torch.float32": {"T_us": 1.0, "num_kernels": 0}}
+            )
+            == "profiling_incomplete"
+        )
+
+    def test_an_unsupported_record_does_not_make_the_operator_incomplete(
+        self, tmp_path
+    ):
+        assert (
+            self._status_of(
+                tmp_path,
+                {
+                    "torch.float32": {"T_us": 1.0, "num_kernels": 2},
+                    "torch.float16": {"status": "unsupported", "reason": "no dtype"},
+                },
+            )
+            == "completed"
+        )
+
+    def test_an_operator_with_nothing_measurable_is_complete(self, tmp_path):
+        assert (
+            self._status_of(
+                tmp_path, {"torch.float16": {"status": "unsupported", "reason": "x"}}
+            )
+            == "completed"
+        )
+
     def test_incremental_run_collects_only_absent_operators(self, tmp_path):
         scheduler = self._scheduler()
         ops_dir = self._ops_dir(tmp_path, ["fresh", "already_present", "unchanged"])

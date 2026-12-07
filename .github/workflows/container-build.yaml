@@ -78,7 +78,7 @@ jobs:
       matrix: ${{ steps.discover.outputs.matrix }}
     steps:
       - name: Checkout optest
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Discover standalone Dockerfiles
         id: discover
@@ -128,7 +128,7 @@ jobs:
           fi
 
       - name: Checkout optest
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       # -- Harbor login (3 attempts) -------------------------------------------
       # Required so `docker build` can pull the flagos-runtime base image, and so

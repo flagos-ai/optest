@@ -1853532,5 +1853532,29 @@
         }
       }
     }
+  },
+  "sparse_compressed_tensor": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.sparse_compressed_tensor",
+    "skip_reason": "no CUDA kernel is launched, so NCU has nothing to profile",
+    "shapes": {}
+  },
+  "sparse_coo_tensor_with_dims": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.sparse_coo_tensor_with_dims",
+    "skip_reason": "no CUDA kernel is launched, so NCU has nothing to profile",
+    "shapes": {}
+  },
+  "sparse_coo_tensor_with_dims_and_tensors": {
+    "label": {
+      "torch": "2.11.0+cu130"
+    },
+    "native_api": "ops.sparse_coo_tensor_with_dims_and_tensors",
+    "skip_reason": "no CUDA kernel is launched, so NCU has nothing to profile",
+    "shapes": {}
   }
 }

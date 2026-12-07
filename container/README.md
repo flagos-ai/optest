@@ -215,12 +215,24 @@ A vLLM image can pin FlagTree (the triton fork the base ships in `/opt/triton`)
 to a specific daily build rather than whatever the runtime base carries.
 `flagos-pypi-daily` is a **proxying** Nexus repo on `resource.flagos.net` named
 with `FLAGOS_DAILY_INDEX_URL`; install the backend-specific distribution
-`--no-deps` pinned by `FLAGTREE_VERSION` — `flagtree-hcu-dtk2610` (hygon dtk2610),
+`--no-deps` pinned by `FLAGTREE_PIN` — `flagtree-hcu-dtk2610` (hygon dtk2610),
 `flagtree-ppu` (thead), `flagtree-mthreads-musa5-3-0` (mthreads). FlagTree is a
 self-contained triton fork whose runtime deps the base already provides, and its
 distribution name is not `triton`, so the shared `--excludes` list leaves the
 install alone while still keeping any other resolve from pulling a generic triton
 over it.
+
+**Why the pin ARG is not named `FLAGTREE_VERSION`.** The `flagos-runtime` bases
+ship a pip hook that honors a `FLAGTREE_VERSION` env var: when it is set, the hook
+tries to install bare `flagtree==<ver>` from the base's `flagos-pypi-<vendor>` /
+`flagos-pypi-hosted` indexes and aborts the build (`cannot install the requested
+version — stopping`) when that version is absent there. Docker exposes every
+`ARG` to later `RUN` steps as an environment variable, so an ARG literally named
+`FLAGTREE_VERSION` triggers that hook on the first `pip install` (the uv
+bootstrap) — and it fails, because the daily wheels are published under the
+backend-specific names above, never as bare `flagtree`. The pin ARG is therefore
+named `FLAGTREE_PIN`, which leaves the base hook dormant (so the base keeps its
+baked-in FlagTree) and makes the explicit `--no-deps` install the only override.
 
 ## Published image location
 

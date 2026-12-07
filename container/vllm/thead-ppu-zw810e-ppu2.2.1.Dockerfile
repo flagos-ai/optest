@@ -57,9 +57,18 @@ ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
 # FlagTree (triton fork) for this runtime, pinned to the latest FlagOS daily
 # build. The daily repo is a proxying Nexus index on resource.flagos.net (a .net
-# host, reached directly). Bump FLAGTREE_VERSION to move to a newer daily wheel.
+# host, reached directly). Bump FLAGTREE_PIN to move to a newer daily wheel.
+#
+# The pin ARG is deliberately NOT named FLAGTREE_VERSION. The runtime base ships
+# a pip hook that, when a FLAGTREE_VERSION env var is set, tries to install bare
+# `flagtree==<ver>` from flagos-pypi-thead/hosted and aborts the build when that
+# version is absent there. ARG values leak into every later RUN as env vars, so
+# an ARG named FLAGTREE_VERSION fires that hook on the first `pip install` (the uv
+# bootstrap below) and fails -- the daily wheel is published as `flagtree-ppu` on
+# flagos-pypi-daily, never as bare `flagtree`. A distinct name keeps the base hook
+# dormant so the explicit install below is the only FlagTree override.
 ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
-ARG FLAGTREE_VERSION=0.7.1.dev20261206
+ARG FLAGTREE_PIN=0.7.1.dev20261206
 
 # Packages the runtime base / side-dir already provide and that must never be
 # reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
@@ -87,7 +96,7 @@ RUN uv pip install \
         --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_DAILY_INDEX_URL}" \
         --allow-insecure-host resource.flagos.net \
-        "flagtree-ppu==${FLAGTREE_VERSION}"
+        "flagtree-ppu==${FLAGTREE_PIN}"
 
 # vllm_sail / deep_gemm are thin PPU plugins: install --no-deps so their torch
 # pins never swap the base PPU torch/torchvision/torchaudio the runtime ships.

@@ -144,6 +144,9 @@ repos:
       BW1000:
         flagtree-hcu:
           enabled: false
+      MTT-S5000:
+        flagtree-mthreads:
+          enabled: false
     backends:
       H800: {enabled: true}
       910B: {enabled: true}

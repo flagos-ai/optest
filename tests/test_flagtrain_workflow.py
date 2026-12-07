@@ -234,12 +234,14 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flaggems_vllm_by_name["MTT-S5000"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261207-0aaff339",
         )
-        for backend_name in ("PPU-ZW810E", "BW1000"):
+        for backend_name in ("PPU-ZW810E", "BW1000", "MTT-S5000"):
             with self.subTest(backend=backend_name):
                 self.assertNotIn(
-                    {"PPU-ZW810E": "flagtree-ppu", "BW1000": "flagtree-hcu"}[
-                        backend_name
-                    ],
+                    {
+                        "PPU-ZW810E": "flagtree-ppu",
+                        "BW1000": "flagtree-hcu",
+                        "MTT-S5000": "flagtree-mthreads",
+                    }[backend_name],
                     {
                         dependency["package_name"]
                         for dependency in self.upgrade_deps(

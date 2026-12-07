@@ -154,12 +154,6 @@ jobs:
     name: nv-baseline (H800)
     needs: prepare
     runs-on: h800-flaggems-weekly
-    # 24h. This is a hard wall: GitHub kills the job and neither status.json
-    # nor the refreshed baseline is uploaded, so the whole batch is lost -- it
-    # does not degrade gracefully the way the per-operator timeout does. Raised
-    # from 720 because --op-timeout is now 7200s, so a handful of operators as
-    # slow as cumprod_backward could fill 12h on their own. The runner is
-    # self-hosted, which has no GitHub-imposed job limit.
     timeout-minutes: 1440
     # Only the collect job needs write access, to commit the generated baseline
     # back into data/ when auto_update is on; the top-level stays read-only.
@@ -613,9 +607,6 @@ jobs:
           fi
           # Per-operator subprocess timeout in seconds (guards against CUDA
           # hangs); 7200 = 2h. Overrides the collector's 1800s default.
-          # 3600 was not enough for cumprod_backward, whose largest shape
-          # ([1024, 65536]) takes 42-55s per call and then spends 600s per
-          # NCU attempt; the job itself has 12h, so the extra hour is free.
           OP_TIMEOUT=7200
           echo "[Collect] Per-op timeout: ${OP_TIMEOUT}s"
           # Optional batch size. Only incremental mode can advance across runs

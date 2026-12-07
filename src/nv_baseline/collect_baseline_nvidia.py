@@ -129,7 +129,7 @@ def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup)
     warmup accumulation.
     """
     return f"""import sys
-from math import inf, nan  # repr() of a non-finite float needs these names
+from math import inf, nan
 import torch
 
 sys.path.insert(0, {str(module_dir)!r})
@@ -367,12 +367,6 @@ torch.cuda.nvtx.range_pop()"""
             reverse=True,
         )
         if not candidates:
-            # ncu exits 0 and writes nothing when no profiling range matched,
-            # and says why on stdout ("No kernels were profiled.", plus a note
-            # that an --nvtx-include expression matches only push/pop ranges).
-            # Discarding that left 12 operators in the 2026-12-04 FlagGems run
-            # reporting zero kernels for records whose latency scales with
-            # input size, with no evidence of why.
             said = _ncu_diagnosis(proc) or _err_msg(proc)
             print(
                 f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]"

@@ -532,10 +532,6 @@ class TestSchedulerIntegration:
     def test_an_unsupported_record_does_not_make_the_operator_incomplete(
         self, tmp_path
     ):
-        # A record the operator declared unsupported carries a reason and no
-        # measurement, so it has no "num_kernels" to judge. Counting it graded
-        # 58 of the 74 profiling_incomplete operators in the 2026-12-03
-        # FlagGems batch, every one of which had measured all it could.
         assert (
             self._status_of(
                 tmp_path,

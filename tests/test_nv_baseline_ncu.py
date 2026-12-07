@@ -66,11 +66,6 @@ class TestNonFiniteBinding:
 
     @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
     def test_a_non_finite_binding_value_compiles(self, collector, value):
-        # dist's grid binds p to +-inf. Without the math import the child
-        # script raised NameError: name 'inf' is not defined before it ever
-        # launched a kernel, so 54 of its 162 records lost every NCU metric
-        # while keeping their latency -- the operator graded
-        # profiling_incomplete, a warning on a green job.
         script = collector._build_profile_script_ops(
             "/ops", "dist", [[[16], [16]], {"p": value}], "torch.float16", warmup=3
         )
@@ -81,9 +76,6 @@ class TestNcuDiagnosis:
     """Why ncu wrote no report has to survive the 300-character budget."""
 
     def test_the_warning_is_reported_not_the_connection_banner(self, collector):
-        # Measured shape of a real empty run: the banner comes first and the
-        # explanation several hundred characters later, so the head of the
-        # output says only which process ncu attached to.
         out = (
             "==PROF== Connected to process 68273 "
             + "(/root/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu"
@@ -102,7 +94,6 @@ class TestNcuDiagnosis:
         assert said == "==WARNING== a ==ERROR== b"
 
     def test_output_without_a_diagnosis_reports_nothing(self, collector):
-        # The caller then falls back to the head of the output.
         assert not collector._ncu_diagnosis(
             types.SimpleNamespace(stdout="==PROF== Connected\n", stderr="")
         )
@@ -112,10 +103,6 @@ class TestJsonDefault:
     """An operator's config() may hold torch objects json.dumps refuses."""
 
     def test_a_layout_is_recorded_like_a_dtype(self, collector):
-        # sparse_coo_tensor_with_dims binds layout=torch.sparse_csr. The
-        # TypeError aborted the operator after its shapes were measured, so
-        # three sparse constructors and nested_select_backward produced nothing
-        # in the 2026-12-07 run.
         class Layout:
             def __str__(self):
                 return "torch.sparse_csr"
@@ -132,8 +119,6 @@ class TestJsonDefault:
             assert collector._json_default(SymInt()) == 4096
 
     def test_an_unknown_object_still_raises(self, collector):
-        # Writing repr() into a baseline would publish a value that can never
-        # match; a TypeError is the signal that config() needs fixing.
         with pytest.raises(TypeError, match="not JSON serializable"):
             collector._json_default(object())
 

@@ -1040,9 +1040,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             step["run"] for step in prepare_steps if step.get("id") == "build-matrix"
         )
 
-        # FlagGems-vllm enables backends across every vendor, including THead
-        # (PPU-ZW810E), which has no /data mount and therefore bases its durable
-        # output (and cache) under /home instead.
+        # FlagGems-vllm enables backends across every vendor, including THead.
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "github-output"
             environment = {
@@ -1073,11 +1071,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             matrix = json.loads(matrix_line.removeprefix("matrix_container="))
 
         self.assertTrue(matrix["include"])
-        saw_data_backend = False
-        saw_home_backend = False
+        saw_ppu_backend = False
         for backend in matrix["include"]:
             vendor_key = backend["vendor"].lower()
             cache_base = backend["output_base_dir"].rstrip("/")
+            self.assertEqual(cache_base, "/data/github-outputs")
             # test_env is serialized to a JSON string in the matrix payload.
             test_env = json.loads(backend["test_env"])
             self.assertEqual(
@@ -1090,14 +1088,9 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             )
             self.assertEqual(test_env["UV_LINK_MODE"], "copy")
             if backend["name"] == "PPU-ZW810E":
-                saw_home_backend = True
-                self.assertTrue(test_env["UV_CACHE_DIR"].startswith("/home/"))
-            if cache_base.startswith("/data/"):
-                saw_data_backend = True
+                saw_ppu_backend = True
 
-        # Cover both the common /data path and the THead /home fallback.
-        self.assertTrue(saw_data_backend)
-        self.assertTrue(saw_home_backend)
+        self.assertTrue(saw_ppu_backend)
 
     def test_matrix_cache_env_preserves_existing_vendor_variables(self):
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]

@@ -73,4 +73,4 @@ deps:
     target: /opt/flagtree
 
 # Output base directory; ops-test appends the GitHub repository name
-output_base_dir: /home/github-outputs
+output_base_dir: /data/github-outputs

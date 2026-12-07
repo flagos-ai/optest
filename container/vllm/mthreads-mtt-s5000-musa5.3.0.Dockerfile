@@ -15,11 +15,14 @@
 # against the base's MUSA torch, which already satisfies its torch pin, so a
 # deps-on install keeps the base torch / torch_musa stack intact.
 #
-# FlagTree (the triton fork) is updated on top of the base: the pinned MUSA
-# 5.3.0 build flagtree-mthreads-musa5-3-0==0.7.1.dev20261206 is installed
-# --no-deps from the FlagOS daily index (resource.flagos.net, a proxying Nexus
-# repo, hence --allow-insecure-host). `triton` stays in the exclude list so no
-# later resolve pulls a generic triton over the pinned FlagTree.
+# FlagTree (the triton fork) is pinned on top of the base: the MUSA 5.3.0 daily
+# build flagtree-mthreads-musa5-3-0==0.7.1.dev20261206 REPLACES the base's
+# /opt/flagtree tree via the repo-wide staging-and-swap convention (see AGENTS.md
+# "FlagTree Install Convention"): install --no-deps into /opt/flagtree.new from
+# the FlagOS daily index (resource.flagos.net, a proxying Nexus repo, hence
+# --allow-insecure-host), then swap it over the old /opt/flagtree only on success.
+# /opt/flagtree is prepended to PYTHONPATH so the pin wins over any base tree; a
+# direct site-packages install would be shadowed by /opt/flagtree and never apply.
 #
 # Verify goal: `import torch_musa, torch, vllm, vllm_musa` and
 # `torch.musa.is_available()` with no error.
@@ -60,10 +63,11 @@ ARG FLAGTREE_PIN=0.7.1.dev20261206
 
 # Packages the runtime base / side-dir already provide and that must never be
 # reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
-# the /opt/triton side-dir (not on the build-time sys.path). The list is written
-# to a file and passed to every `uv pip install --excludes` below, which drops
-# the named packages from resolution with no error even when a wheel requires
-# them, so the base versions stay. Override the build-arg to tune the set.
+# the /opt/flagtree tree (activated via PYTHONPATH, not on the build-time
+# sys.path). The list is written to a file and passed to every
+# `uv pip install --excludes` below, which drops the named packages from
+# resolution with no error even when a wheel requires them, so the base versions
+# stay. Override the build-arg to tune the set.
 ARG UV_EXCLUDE_PKGS="numpy torch triton"
 
 # Bootstrap a uv new enough for --excludes (a cached no-op when the base image
@@ -72,27 +76,36 @@ RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
     && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
     && cat /etc/flagos-uv-excludes.txt
 
-# FlagTree (triton) for musa5.3.0, pinned to the latest daily wheel and installed
-# on top of the base's /opt/triton FlagTree. --no-deps keeps the base MUSA
-# torch/torch_musa/numpy untouched -- FlagTree is a self-contained triton fork
-# whose runtime deps are already in the base. The pinned flagtree-mthreads-musa5-3-0
-# distribution name is not `triton`, so the shared --excludes list does not block
-# it; the daily index is a proxying Nexus repo on resource.flagos.net, reached
-# directly.
-RUN uv pip install \
+# FlagTree (triton) for musa5.3.0: REPLACE the base's /opt/flagtree tree with the
+# pinned daily wheel, via the repo-wide staging-and-swap convention (AGENTS.md
+# "FlagTree Install Convention", the same mechanism as the ops-test "Upgrade
+# configured packages" step). Install --no-deps into /opt/flagtree.new -- FlagTree
+# is a self-contained triton fork whose runtime deps the base already provides --
+# then swap it over /opt/flagtree only after the install succeeds, so a failure
+# leaves the old tree intact. --no-deps resolves nothing, so no --excludes /
+# --index-strategy is needed here.
+RUN set -eux; \
+    rm -fr /opt/flagtree.new; \
+    uv pip install \
         --python "$(command -v python3 || command -v python)" \
-        --no-cache --break-system-packages --no-deps \
-        --excludes /etc/flagos-uv-excludes.txt \
+        --no-cache --no-deps \
         --index-url "${FLAGOS_DAILY_INDEX_URL}" \
         --allow-insecure-host resource.flagos.net \
-        "flagtree-mthreads-musa5-3-0==${FLAGTREE_PIN}"
+        --target /opt/flagtree.new \
+        "flagtree-mthreads-musa5-3-0==${FLAGTREE_PIN}"; \
+    rm -fr /opt/flagtree; \
+    mv /opt/flagtree.new /opt/flagtree
+
+# Activate the pinned FlagTree: prepend /opt/flagtree to PYTHONPATH so the staged
+# tree wins over any base-image FlagTree, matching the ops-test upgrade step.
+ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
 
 # Vendor MUSA vLLM + the vllm_musa platform plugin, by direct wheel URL. Deps-on
 # so vLLM's pure-Python requirements resolve from the flagos-pypi-mthreads index
 # (extra China mirror for the rest); the base's MUSA torch already satisfies the
 # wheel's torch line, so uv keeps it. --excludes drops numpy/torch/triton from
-# resolution so the /opt/triton FlagTree triton is kept instead of a fresh generic
-# triton (this replaces PYTHONPATH=/opt/triton). vllm_musa auto-registers the MUSA
+# resolution so the pinned FlagTree triton in /opt/flagtree is kept instead of a
+# fresh generic triton in site-packages. vllm_musa auto-registers the MUSA
 # platform (VLLM_PLUGINS unset).
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
@@ -107,7 +120,7 @@ RUN uv pip install \
 
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are
-# pure-Python; --excludes keeps the base numpy/torch and the /opt/triton
+# pure-Python; --excludes keeps the base numpy/torch and the /opt/flagtree
 # FlagTree triton out of resolution. Generic packages, so they resolve from the
 # public China mirror rather than the MUSA index.
 RUN uv pip install \

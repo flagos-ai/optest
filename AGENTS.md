@@ -125,6 +125,66 @@ lists are desired, and that its backend `output_base_dir` is durable. Run the
 full test suite after onboarding; this repository requires 100% statement and
 branch coverage.
 
+## FlagTree Install Convention (`/opt/flagtree`)
+
+FlagTree is the Triton fork the FlagOS runtime base images ship and activate from
+`/opt/flagtree` on `PYTHONPATH`. **Every** install of a FlagTree distribution
+(`flagtree` or any `flagtree-*` backend wheel), in a Dockerfile or a workflow,
+MUST replace that `/opt/flagtree` tree through the staging-and-swap pattern below
+— never a plain `pip`/`uv pip install` into the active site-packages. A
+site-packages install is silently shadowed by the base tree already first on
+`PYTHONPATH`, so the pin never takes effect. This rule applies to every image
+built `FROM` a FlagOS base, unless that image explicitly documents that it does
+not use `/opt/flagtree`. It is the same mechanism the ops-test
+`Upgrade configured packages (FlagTree, FlagGems)` step uses from the backend
+YAML's `target: /opt/flagtree`; see `## Configured Package Upgrades`.
+
+Stage into `/opt/flagtree.new` and replace the live tree only after every install
+succeeds, so a failed install leaves the old `/opt/flagtree` intact. Stack
+multiple vendors by installing each into the **same** `.new` directory before the
+single swap:
+
+```bash
+# Portable (pip) form — the reusable recipe. Two different-vendor FlagTree wheels
+# staged into one tree, then swapped in atomically.
+rm -fr /opt/flagtree.new
+pip install --no-deps --no-cache-dir --index-url=https://resource.flagos.net/repository/flagos-pypi-hosted/simple --target /opt/flagtree.new flagtree==0.7.1a1+xpu3.6
+pip install --no-deps --no-cache-dir --index-url=https://resource.flagos.net/repository/flagos-pypi-hosted/simple --target /opt/flagtree.new flagtree==0.7.1a1+iluvatar3.6
+rm -fr /opt/flagtree && mv /opt/flagtree.new /opt/flagtree
+```
+
+The in-CI / Dockerfile equivalent uses `uv` with the same flags (ops-test.yaml
+and the standalone container Dockerfiles do this):
+
+```bash
+rm -fr /opt/flagtree.new
+uv pip install --python "$(command -v python3 || command -v python)" \
+    --no-cache --no-deps \
+    --index-url "<INDEX_URL>" --allow-insecure-host resource.flagos.net \
+    --target /opt/flagtree.new "<flagtree-dist>==<version>"
+rm -fr /opt/flagtree && mv /opt/flagtree.new /opt/flagtree
+```
+
+Then make `/opt/flagtree` win over any base tree by putting it first on
+`PYTHONPATH`: a Dockerfile adds `ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}`; a
+workflow prepends it and writes the result to `GITHUB_ENV`.
+
+Notes:
+
+- `resource.flagos.net` is a `.net` host reached directly (no overseas proxy).
+  Carry `--trusted-host resource.flagos.net` (pip) or
+  `--allow-insecure-host resource.flagos.net` (uv) on any step that reaches it.
+- The distribution name is backend-specific — `flagtree-hcu-dtk2610` (Hygon
+  dtk2610), `flagtree-ppu` (T-Head), `flagtree-mthreads-musa5-3-0` (MThreads),
+  other `flagtree-<vendor>` daily wheels, or a bare `flagtree` hosted release —
+  but all provide the same `flagtree`/`triton` import. Always install `--no-deps`:
+  the base already supplies FlagTree's runtime requirements.
+- In a Dockerfile, do NOT name the pin ARG `FLAGTREE_VERSION`. The FlagOS bases
+  ship a pip hook that, when a `FLAGTREE_VERSION` env var is set, tries to install
+  bare `flagtree==<ver>` from the base's vendor/hosted index and aborts the build
+  when it is absent there. Docker leaks every ARG into later `RUN` steps as an env
+  var, so that name fires the hook on the first `pip install`. Use `FLAGTREE_PIN`.
+
 ## Configured Package Upgrades
 
 The `Upgrade configured packages (FlagTree, FlagGems)` step runs after optest

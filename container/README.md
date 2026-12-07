@@ -116,12 +116,12 @@ even though the image itself is correct.
 ## Keeping base torch/numpy/triton with `uv pip install --excludes`
 
 The `flagos-runtime` bases ship vendor `torch` and `numpy` in the environment and
-FlagTree's `triton` in a **side directory**, `/opt/triton`, which is **not** on
-the default `sys.path` during `docker build`. A dependency-resolving (`deps-on`)
-install must leave all three alone and add only the pure-Python packages a vendor
-wheel needs (`regex`, `transformers`, `fastapi`, ...). Two failure modes appear
-otherwise: the installer pulls a generic `triton` over the vendor FlagTree build
-(it cannot see the `/opt/triton` side-dir), and a transitive dep swaps the base
+FlagTree's `triton` in a **separate tree**, `/opt/flagtree`, activated through
+`PYTHONPATH` (see "Pinned FlagTree overlay" below). A dependency-resolving
+(`deps-on`) install must leave all three alone and add only the pure-Python
+packages a vendor wheel needs (`regex`, `transformers`, `fastapi`, ...). Two
+failure modes appear otherwise: the installer pulls a generic `triton` into
+site-packages alongside the FlagTree build, and a transitive dep swaps the base
 numpy — for example `opencv-python-headless` requires `numpy>=2`, which breaks
 the base torch's NumPy-1.26 ABI.
 
@@ -146,7 +146,7 @@ RUN uv pip install \
         "${VENDOR_WHEEL}"
 ```
 
-This **replaces** the earlier `PYTHONPATH=/opt/triton` workaround on every
+This **replaces** the earlier per-install `PYTHONPATH` triton workaround on every
 vendor's deps-on install (vllm, sglang, megatron alike): excluding `triton` keeps
 the FlagTree build, excluding `torch`/`numpy` keeps the base ABI, and nothing is
 re-downloaded or clobbered. A pure `--no-deps` install still carries `--excludes`
@@ -211,16 +211,43 @@ for example hygon vLLM's DTK nightly `DTK_INDEX_URL` on `pypi.sourcefind.cn`
 
 ### Pinned FlagTree overlay (`flagos-pypi-daily`)
 
-A vLLM image can pin FlagTree (the triton fork the base ships in `/opt/triton`)
-to a specific daily build rather than whatever the runtime base carries.
+A vLLM image can pin FlagTree (the triton fork the base ships and activates from
+`/opt/flagtree`) to a specific daily build rather than whatever the runtime base
+carries. The repo-wide rule is to **replace the `/opt/flagtree` tree** through the
+staging-and-swap convention documented in `AGENTS.md` ("FlagTree Install
+Convention") — the same mechanism as the ops-test `Upgrade configured packages`
+step — never a plain install into site-packages, which the base tree already on
+`PYTHONPATH` silently shadows (that shadowing is exactly why an earlier
+site-packages pin did not take effect).
+
 `flagos-pypi-daily` is a **proxying** Nexus repo on `resource.flagos.net` named
-with `FLAGOS_DAILY_INDEX_URL`; install the backend-specific distribution
+with `FLAGOS_DAILY_INDEX_URL`. Install the backend-specific distribution
 `--no-deps` pinned by `FLAGTREE_PIN` — `flagtree-hcu-dtk2610` (hygon dtk2610),
-`flagtree-ppu` (thead), `flagtree-mthreads-musa5-3-0` (mthreads). FlagTree is a
-self-contained triton fork whose runtime deps the base already provides, and its
-distribution name is not `triton`, so the shared `--excludes` list leaves the
-install alone while still keeping any other resolve from pulling a generic triton
-over it.
+`flagtree-ppu` (thead), `flagtree-mthreads-musa5-3-0` (mthreads) — into
+`/opt/flagtree.new`, then swap it over `/opt/flagtree` only after the install
+succeeds, so a failed install leaves the old tree intact:
+
+```dockerfile
+RUN set -eux; \
+    rm -fr /opt/flagtree.new; \
+    uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        --target /opt/flagtree.new \
+        "flagtree-hcu-dtk2610==${FLAGTREE_PIN}"; \
+    rm -fr /opt/flagtree; \
+    mv /opt/flagtree.new /opt/flagtree
+
+# Prepend /opt/flagtree so the pinned tree wins over any base FlagTree.
+ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
+```
+
+FlagTree is a self-contained triton fork whose runtime deps the base already
+provides, so `--no-deps` resolves nothing and no `--excludes` is needed on this
+step. Its distribution name is not `triton`, and because `/opt/flagtree` is first
+on `PYTHONPATH` it wins over any generic triton in site-packages.
 
 **Why the pin ARG is not named `FLAGTREE_VERSION`.** The `flagos-runtime` bases
 ship a pip hook that honors a `FLAGTREE_VERSION` env var: when it is set, the hook

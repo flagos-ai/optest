@@ -224,11 +224,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261207-65262c08",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261207-200e6df3",
         )
         self.assertEqual(
             flaggems_vllm_by_name["BW1000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261207-65262c08",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261207-200e6df3",
         )
         for backend_name in ("PPU-ZW810E", "BW1000"):
             with self.subTest(backend=backend_name):

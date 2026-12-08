@@ -141,7 +141,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             {
                 "display_name": "FlagGems",
                 "priority": 200,
-                "version": "5.5.0.dev20261123",
+                "version": "5.5.0.dev20261206",
                 "index_url": (
                     "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
                 ),

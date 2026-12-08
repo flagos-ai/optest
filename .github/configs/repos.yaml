@@ -117,7 +117,7 @@ repos:
       MLU590-M9DE: {enabled: true}
       P800: {enabled: true}
       W7900D: {enabled: true}
-      TX8110: {enabled: false}
+      TX8110: {enabled: true}
       S60: {enabled: true}   # Enflame op-list path lives on this runner only.
 
   # =========================================================================

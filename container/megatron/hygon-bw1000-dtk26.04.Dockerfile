@@ -15,10 +15,15 @@
 # pinned to the rebuilt torch2100 cp310 TE wheel (flagos-pypi-hygon, built
 # 2026-12-01); see the TE install block below for how it matches the runtime and
 # the earlier (pre-rebuild) index states.
-# torch/triton/flash_attn/flagcx come from the dtk26.04 runtime base and are NOT
-# reinstalled. `uv pip install --excludes` drops numpy/torch/triton from
-# resolution, so the vendor triton in /opt/triton is kept instead of a fresh
-# generic triton (this replaces PYTHONPATH=/opt/triton).
+# torch / flash_attn / flagcx come from the dtk26.04 runtime base and are NOT
+# reinstalled, and FlagGems is left at the base version (only the vLLM images re-pin
+# flag_gems). FlagTree (the triton fork) IS re-pinned: the HYGON dtk2604 daily build
+# flagtree-hcu==0.7.1.dev20261207 is staged into /opt/flagtree and prepended to
+# PYTHONPATH so it wins over the base FlagTree tree, via the repo-wide
+# staging-and-swap convention (see AGENTS.md "FlagTree Install Convention").
+# `uv pip install --excludes` drops numpy/torch/triton from resolution, so the
+# pinned FlagTree triton in /opt/flagtree is kept instead of a fresh generic triton
+# (this replaces the earlier per-install PYTHONPATH=/opt/triton workaround).
 #
 # Runtime base: flagos-runtime-hygon-dtk26.04 (Python 3.10). megatron-core is
 # published cp310 only (megatron_core-0.18.2+0.3.0-cp310); the dtk26.10 runtime is
@@ -79,9 +84,25 @@ ARG MEGATRON_VERSION=0.18.2+0.3.0
 ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
+# FlagTree (triton fork) for this runtime, pinned to the latest FlagOS daily build.
+# The daily repo is a proxying Nexus index on resource.flagos.net (a .net host,
+# reached directly). Bump FLAGTREE_PIN to move to a newer daily wheel.
+#
+# The pin ARG is deliberately NOT named FLAGTREE_VERSION. The runtime base ships a
+# pip hook that, when a FLAGTREE_VERSION env var is set, tries to install bare
+# `flagtree==<ver>` from flagos-pypi-hygon/hosted and aborts the build when that
+# version is absent there. ARG values leak into every later RUN as env vars, so an
+# ARG named FLAGTREE_VERSION fires that hook on the first `pip install` (the uv
+# bootstrap below) and fails -- the daily wheel is published as `flagtree-hcu` on
+# flagos-pypi-daily, never as bare `flagtree`. A distinct name keeps the base hook
+# dormant so the explicit install below is the only FlagTree override.
+ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
+ARG FLAGTREE_PIN=0.7.1.dev20261207
+
 # Packages the runtime base / side-dir already provide and that must never be
-# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
-# the /opt/triton side-dir (not on the build-time sys.path). The list is written
+# reinstalled or clobbered: the base torch and numpy, and the pinned FlagTree triton
+# in the /opt/flagtree tree (activated via PYTHONPATH, not on the build-time
+# sys.path). The list is written
 # to a file and passed to every `uv pip install --excludes` below, which drops
 # the named packages from resolution with no error even when a wheel requires
 # them, so the base versions stay. Override the build-arg to tune the set.
@@ -92,6 +113,30 @@ ARG UV_EXCLUDE_PKGS="numpy torch triton"
 RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
     && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
     && cat /etc/flagos-uv-excludes.txt
+
+# FlagTree (triton) for dtk2604: stage the pinned daily wheel into /opt/flagtree and
+# prepend it to PYTHONPATH so it wins over the base FlagTree, via the repo-wide
+# staging-and-swap convention (AGENTS.md "FlagTree Install Convention", the same
+# mechanism as the ops-test "Upgrade configured packages" step). Install --no-deps
+# into /opt/flagtree.new -- FlagTree is a self-contained triton fork whose runtime
+# deps the base already provides -- then swap it over /opt/flagtree only after the
+# install succeeds, so a failure leaves the old tree intact. --no-deps resolves
+# nothing, so no --excludes / --index-strategy is needed here.
+RUN set -eux; \
+    rm -fr /opt/flagtree.new; \
+    uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        --target /opt/flagtree.new \
+        "flagtree-hcu==${FLAGTREE_PIN}"; \
+    rm -fr /opt/flagtree; \
+    mv /opt/flagtree.new /opt/flagtree
+
+# Activate the pinned FlagTree: prepend /opt/flagtree to PYTHONPATH so the staged
+# tree wins over any base-image FlagTree, matching the ops-test upgrade step.
+ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
 
 # transformer_engine (build-infra deps_app.megatron_rl for hygon), installed
 # first from the vendor index. megatron-core 0.18.2+0.3.0 hard-imports the TE
@@ -158,7 +203,7 @@ RUN uv pip install \
 # run under pytest (already installed above for the TE import; re-stated here so
 # every image ends with the same optest contract), and distro is an optest
 # runtime requirement. Both are pure-Python; --excludes keeps the base
-# numpy/torch and the /opt/triton FlagTree triton out of resolution. Generic
+# numpy/torch and the /opt/flagtree FlagTree triton out of resolution. Generic
 # packages, so they resolve from the public China mirror rather than
 # flagos-pypi-hygon.
 RUN uv pip install \

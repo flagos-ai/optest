@@ -106,12 +106,17 @@ does not ship, and the base image exports the matching `LD_LIBRARY_PATH` only to
 login shells. A non-login run without the mounts would fail to load those libs
 even though the image itself is correct.
 
-## The two vLLM families
+## The vLLM image families
 
 - **Vendor-official adapter** — the vendor's own vLLM plugin
   (`vllm_metax` / `vllm-hcu` / `vllm_musa`), used for metax, hygon, mthreads.
 - **FlagOS plugin-FL** — upstream vLLM + `flaggems-vllm` (the FL plugin path),
   used for nvidia, iluvatar, thead.
+- **Empty FlagOS vLLM** — the device-agnostic `vllm==<ver>+flagos` wheel from the
+  vendor index, with the FL plugin intentionally omitted, used for ascend and
+  enflame. Ascend additionally installs the vendor `vllm-ascend` plugin from
+  Huawei's public mirror (`repo.huaweicloud.com`); a matching Enflame platform
+  plugin is added once its package is confirmed.
 
 ## Keeping base torch/numpy/triton with `uv pip install --excludes`
 
@@ -190,7 +195,10 @@ package it does not host**, which differs per repo:
   `--extra-index-url`, and `--index-strategy unsafe-best-match`, so a `+flagos`
   wheel resolves from the vendor repo by name while generic deps resolve from
   either index. The hygon sglang / megatron images do this under the name
-  `FLAGOS_PYPI`.
+  `FLAGOS_PYPI`. The ascend vLLM image does the same against the confirmed proxying
+  `flagos-pypi-ascend` (`vllm==0.32.0+flagos`); the enflame vLLM image assumes the
+  same for `flagos-pypi-enflame` and carries a header TODO to switch to the
+  hosted-only direct-URL pin below if that turns out to be its actual behavior.
 - **Hosted-only repo** (serves its own wheels, HTTP 500 for anything else) —
   `flagos-pypi-thead`. A resolve that queries it for a generic transitive dep
   (`packaging`) gets a 500 and aborts, so do **not** make it an `--index-url`.
@@ -206,14 +214,20 @@ package it does not host**, which differs per repo:
   demoted to a safe "fallback-only" extra index — keep it out of the resolve.)
 
 A vendor index that is not on `resource.flagos.net` keeps its own host and ARG —
-for example hygon vLLM's DTK nightly `DTK_INDEX_URL` on `pypi.sourcefind.cn`
-(also `.cn`, direct).
+for example hygon vLLM's DTK nightly `DTK_INDEX_URL` on `pypi.sourcefind.cn`, or
+the Huawei Ascend variant index `ASCEND_VARIANT_INDEX_URL` on
+`repo.huaweicloud.com` that serves `vllm-ascend` (both China hosts, reached
+directly).
+
+The uv/pip China mirror (`EXTRA_PYPI`) and apt mirror (`APT_MIRROR`) shared across
+these images, and the FlagOS-vs-China routing rule, are documented once in
+`AGENTS.md` ("Mirror conventions").
 
 ### Pinned FlagTree overlay (`flagos-pypi-daily`)
 
-A vLLM image can pin FlagTree (the triton fork the base ships and activates from
+An image can pin FlagTree (the triton fork the base ships and activates from
 `/opt/flagtree`) to a specific daily build rather than whatever the runtime base
-carries. The repo-wide rule is to **replace the `/opt/flagtree` tree** through the
+carries. The vLLM, sglang, and megatron images all apply this overlay. The repo-wide rule is to **replace the `/opt/flagtree` tree** through the
 staging-and-swap convention documented in `AGENTS.md` ("FlagTree Install
 Convention") — the same mechanism as the ops-test `Upgrade configured packages`
 step — never a plain install into site-packages, which the base tree already on
@@ -222,10 +236,12 @@ site-packages pin did not take effect).
 
 `flagos-pypi-daily` is a **proxying** Nexus repo on `resource.flagos.net` named
 with `FLAGOS_DAILY_INDEX_URL`. Install the backend-specific distribution
-`--no-deps` pinned by `FLAGTREE_PIN` — `flagtree-hcu-dtk2610` (hygon dtk2610),
-`flagtree-ppu` (thead), `flagtree-mthreads-musa5-3-0` (mthreads) — into
-`/opt/flagtree.new`, then swap it over `/opt/flagtree` only after the install
-succeeds, so a failed install leaves the old tree intact:
+`--no-deps` pinned by `FLAGTREE_PIN` — `flagtree-hcu-dtk2610` (hygon dtk2610 vLLM),
+`flagtree-hcu` (hygon dtk2604 sglang / megatron), `flagtree-ppu` (thead),
+`flagtree-mthreads-musa5-3-0` (mthreads), `flagtree-enflame` (enflame tops1.9.29),
+`flagtree-ascend-cann9-2-1` (ascend cann9.2.1) — into `/opt/flagtree.new`, then
+swap it over `/opt/flagtree` only after the install succeeds, so a failed install
+leaves the old tree intact:
 
 ```dockerfile
 RUN set -eux; \
@@ -260,6 +276,37 @@ bootstrap) — and it fails, because the daily wheels are published under the
 backend-specific names above, never as bare `flagtree`. The pin ARG is therefore
 named `FLAGTREE_PIN`, which leaves the base hook dormant (so the base keeps its
 baked-in FlagTree) and makes the explicit `--no-deps` install the only override.
+
+Each pin matches its runtime — ascend's `flagtree-ascend-cann9-2-1` to CANN 9.2.1,
+enflame's `flagtree-enflame` to tops1.9.29 — and all are daily-named distributions
+(never bare `flagtree`) from `flagos-pypi-daily`, so the base `FLAGTREE_VERSION`
+hook stays dormant as described above.
+
+### Pinned FlagGems overlay (`flagos-pypi-daily`)
+
+The vLLM images also re-pin **FlagGems** (`flag-gems`) to a FlagOS daily build on
+top of the base — the same `flag-gems==<pin>` the ops-test `Upgrade configured
+packages` step installs. Unlike FlagTree, `flag_gems` is an ordinary
+`py3-none-any` site-packages distribution, not a `/opt/flagtree` tree, so a plain
+`--no-deps` install lands directly over the base copy with no `PYTHONPATH`
+juggling (`--no-deps` keeps its torch/triton requirements satisfied by the base
+stack and the pinned FlagTree). It comes from `FLAGOS_DAILY_INDEX_URL` with
+`--allow-insecure-host resource.flagos.net`, pinned by `FLAGGEMS_PIN`:
+
+```dockerfile
+ARG FLAGGEMS_PIN=5.5.0.dev20261206
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        "flag-gems==${FLAGGEMS_PIN}"
+```
+
+Applied on the vLLM images only (hygon, mthreads, thead, ascend, enflame). The
+hygon and enflame sglang / megatron images carry the FlagTree overlay above
+(`flagtree-hcu` / `flagtree-enflame`) but keep the base FlagGems — only the vLLM
+images re-pin `flag-gems`. See `AGENTS.md` ("FlagGems overlay").
 
 ## Published image location
 
@@ -302,6 +349,24 @@ For repos that override per-backend images in `repos.yaml`
 - **iluvatar**, **hygon vLLM**, and **mthreads** are honest **seeds** built
   `FROM` the runtime — their headers list the exact versions/kernels to pin on
   the first green run on each vendor runner.
+- **ascend** vLLM and the **enflame** vLLM / sglang / megatron images are the
+  newest seeds, generated `FROM` the `cann9.2.1` and `tops1.9.29` runtimes. Ascend
+  vLLM installs the empty `vllm==0.32.0+flagos` wheel from the confirmed proxying
+  `flagos-pypi-ascend` index plus `vllm-ascend==0.32.0rc1` from Huawei's public
+  mirror, and sources CANN + NNAL through an entrypoint; enflame mirrors the hygon
+  sglang / megatron recipes with the vendor index swapped to the enflame suffix.
+  Remaining TODOs: confirm the `flagos-pypi-enflame` index kind and the enflame
+  framework pins, and the enflame megatron `transformer_engine` wheel
+  (megatron-core hard-imports the TE extension, the same dependency that blocks
+  hygon megatron).
+- The vLLM images (hygon, mthreads, thead, ascend, enflame) also re-pin FlagGems
+  to `flag-gems==5.5.0.dev20261206` on top of the base (see "Pinned FlagGems
+  overlay"); the hygon and enflame sglang / megatron images carry the FlagTree
+  overlay (hygon `flagtree-hcu`, enflame `flagtree-enflame`) but keep the base
+  FlagGems. The overlays track the latest FlagOS daily builds on
+  `resource.flagos.net`: FlagTree `0.7.1.dev20261207` (ascend's
+  `flagtree-ascend-cann9-2-1` is `0.7.0.dev20261207`) and FlagGems
+  `5.5.0.dev20261206`.
 
 This standalone system supersedes the earlier shared build-infra app-image
 approach (one ARG-driven `Dockerfile` per app assembled from `configs.yaml` by

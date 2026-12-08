@@ -16,7 +16,7 @@
 # deps-on install keeps the base torch / torch_musa stack intact.
 #
 # FlagTree (the triton fork) is pinned on top of the base: the MUSA 5.3.0 daily
-# build flagtree-mthreads-musa5-3-0==0.7.1.dev20261206 REPLACES the base's
+# build flagtree-mthreads-musa5-3-0==0.7.1.dev20261207 REPLACES the base's
 # /opt/flagtree tree via the repo-wide staging-and-swap convention (see AGENTS.md
 # "FlagTree Install Convention"): install --no-deps into /opt/flagtree.new from
 # the FlagOS daily index (resource.flagos.net, a proxying Nexus repo, hence
@@ -30,7 +30,7 @@
 # loader cache so torch resolves them without a login shell. That script's
 # apache-tvm-ffi pin and torchada box patch are intentionally deferred.
 #
-# Verify goal: `import torch_musa, torch, vllm, vllm_musa` and
+# Verify goal: `import torch_musa, torch, vllm, vllm_musa, flag_gems` and
 # `torch.musa.is_available()` with no error.
 #
 # See container/README.md "Standalone per-vendor Dockerfiles".
@@ -97,7 +97,7 @@ ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 # distinct name keeps the base hook dormant so the explicit install below is the
 # only FlagTree override.
 ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
-ARG FLAGTREE_PIN=0.7.1.dev20261206
+ARG FLAGTREE_PIN=0.7.1.dev20261207
 
 # Packages the runtime base / side-dir already provide and that must never be
 # reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
@@ -137,6 +137,21 @@ RUN set -eux; \
 # Activate the pinned FlagTree: prepend /opt/flagtree to PYTHONPATH so the staged
 # tree wins over any base-image FlagTree, matching the ops-test upgrade step.
 ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
+
+# FlagGems upgrade: replace the base image's flag_gems with the pinned FlagOS
+# daily build (repos.yaml defaults.deps.flag-gems, priority 200, no_deps).
+# flag_gems is a normal site-packages package (py3-none-any), not the
+# /opt/flagtree tree, so a plain --no-deps install takes effect directly over
+# the base copy; --no-deps keeps its torch/triton requirements satisfied by the
+# base stack and the pinned /opt/flagtree FlagTree. Bump FLAGGEMS_PIN for a
+# newer daily wheel. See AGENTS.md "FlagGems overlay".
+ARG FLAGGEMS_PIN=5.5.0.dev20261206
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        "flag-gems==${FLAGGEMS_PIN}"
 
 # Vendor MUSA vLLM + the vllm_musa platform plugin, by direct wheel URL. Deps-on
 # so vLLM's pure-Python requirements resolve from the flagos-pypi-mthreads index

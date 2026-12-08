@@ -175,8 +175,10 @@ Notes:
   Carry `--trusted-host resource.flagos.net` (pip) or
   `--allow-insecure-host resource.flagos.net` (uv) on any step that reaches it.
 - The distribution name is backend-specific — `flagtree-hcu-dtk2610` (Hygon
-  dtk2610), `flagtree-ppu` (T-Head), `flagtree-mthreads-musa5-3-0` (MThreads),
-  other `flagtree-<vendor>` daily wheels, or a bare `flagtree` hosted release —
+  dtk2610 vLLM), `flagtree-hcu` (Hygon dtk2604 sglang / megatron), `flagtree-ppu`
+  (T-Head), `flagtree-mthreads-musa5-3-0` (MThreads), `flagtree-ascend-cann9-2-1`
+  (Ascend cann9.2.1), `flagtree-enflame` (Enflame tops1.9.29), other
+  `flagtree-<vendor>` daily wheels, or a bare `flagtree` hosted release —
   but all provide the same `flagtree`/`triton` import. Always install `--no-deps`:
   the base already supplies FlagTree's runtime requirements.
 - In a Dockerfile, do NOT name the pin ARG `FLAGTREE_VERSION`. The FlagOS bases
@@ -184,6 +186,89 @@ Notes:
   bare `flagtree==<ver>` from the base's vendor/hosted index and aborts the build
   when it is absent there. Docker leaks every ARG into later `RUN` steps as an env
   var, so that name fires the hook on the first `pip install`. Use `FLAGTREE_PIN`.
+
+## FlagGems overlay
+
+FlagGems (`flag-gems`, import `flag_gems`) is the companion re-pin to FlagTree: a
+container image built `FROM` a FlagOS base can replace the base image's bundled
+`flag_gems` with a pinned FlagOS daily build, installed the same way the ops-test
+`Upgrade configured packages (FlagTree, FlagGems)` step installs `flag-gems`
+(`priority: 200`, `no_deps: true`).
+
+Unlike FlagTree, `flag_gems` is NOT a `/opt/flagtree` tree. It is an ordinary
+`py3-none-any` site-packages distribution, so a plain `--no-deps` install lands
+directly over the base copy and takes effect with no `PYTHONPATH` juggling:
+
+```dockerfile
+ARG FLAGGEMS_PIN=5.5.0.dev20261206
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        "flag-gems==${FLAGGEMS_PIN}"
+```
+
+- Install `--no-deps`: the base stack and the pinned `/opt/flagtree` FlagTree
+  already satisfy `flag_gems`'s torch/triton requirements, and `--no-deps` keeps
+  the install from touching that matrix.
+- `flag-gems` is a FlagOS package, so it comes from `flagos-pypi-daily` on
+  `resource.flagos.net` (`FLAGOS_DAILY_INDEX_URL`), reached directly with
+  `--allow-insecure-host resource.flagos.net`. Bump `FLAGGEMS_PIN` for a newer
+  daily wheel; keep it in step with the FlagTree pin for the same runtime.
+- Apply it on the vLLM images (which also pin FlagTree) only. The hygon and
+  enflame sglang / megatron images carry the FlagTree overlay (hygon
+  `flagtree-hcu`, enflame `flagtree-enflame`) but keep the base FlagGems — the
+  FlagGems re-pin is vLLM-only.
+
+## Mirror conventions
+
+Container builds split package fetches into two lanes by **who owns the package**,
+so FlagOS artifacts stay authoritative while everything else comes from fast China
+mirrors:
+
+- **FlagOS packages** — `flagtree` / `flagtree-<vendor>`, `flag-gems`, and the
+  `*+flagos` repacked wheels (`vllm==…+flagos`, `sglang==…+flagos`,
+  `compressed-tensors==…+flagos`) — always install from `resource.flagos.net`
+  (`FLAGOS_DAILY_INDEX_URL`, `FLAGOS_HOSTED_INDEX_URL`, or a per-vendor
+  `FLAGOS_<VENDOR>_INDEX_URL`; see "Vendor package indexes" in
+  `container/README.md`). It is a `.net` host reached directly, so carry
+  `--allow-insecure-host resource.flagos.net` (uv) / `--trusted-host` (pip) on
+  those steps.
+- **Everything else** — generic pure-Python deps, the uv bootstrap, apt system
+  packages — comes from a China mirror, never an overseas proxy.
+
+Three shared build-args carry the mirror choice; override any with `--build-arg`:
+
+- `EXTRA_PYPI` — the China PyPI mirror used as the uv/pip `--index-url` for generic
+  deps and as the `--extra-index-url` alongside a FlagOS/vendor index. vLLM images
+  default to `https://mirrors.aliyun.com/pypi/simple`; the hygon / enflame sglang /
+  megatron images default to `https://mirrors.cloud.tencent.com/pypi/simple`.
+- `FLAGOS_<VENDOR>_INDEX_URL` / `FLAGOS_DAILY_INDEX_URL` / `FLAGOS_HOSTED_INDEX_URL`
+  — the `resource.flagos.net` PEP 503 indexes for FlagOS packages.
+- `APT_MIRROR` — the apt hostname swapped in for `archive.ubuntu.com` /
+  `security.ubuntu.com` / `ports.ubuntu.com`, defaulting to
+  `mirrors.tuna.tsinghua.edu.cn` (tencent/aliyun apt mirrors work too). The rewrite
+  is a best-effort, non-fatal `sed` over the image's apt sources that swaps only the
+  host and so preserves the `/ubuntu` and `/ubuntu-ports` suffixes — it works on
+  both x86 and aarch64 bases and falls back to the image's own sources if their
+  layout is unexpected:
+
+  ```dockerfile
+  ARG APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
+  RUN set -eux; \
+      for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+          [ -f "$f" ] || continue; \
+          sed -i -E "s#(archive|security|ports)\.ubuntu\.com#${APT_MIRROR}#g" "$f" || true; \
+      done; \
+      apt-get update; apt-get install -y --no-install-recommends <pkgs>; rm -rf /var/lib/apt/lists/*
+  ```
+
+A non-`resource.flagos.net` vendor index (e.g. hygon's DTK nightly on
+`pypi.sourcefind.cn`, or the Huawei Ascend variant index on `huaweicloud.com`)
+keeps its own host and ARG; being a `.cn` host it is likewise reached directly.
+Keep these consistent with `container/README.md` ("Vendor package indexes" and
+"Keeping base torch/numpy/triton").
 
 ## Configured Package Upgrades
 

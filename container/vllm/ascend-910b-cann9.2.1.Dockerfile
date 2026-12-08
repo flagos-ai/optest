@@ -104,8 +104,13 @@ RUN set -eux; \
 # NNAL ATB and libatb.so are reported but non-fatal (NNAL may be an add-on layer).
 # npu-smi needs the NPU driver, which is mounted at run time on the 910B runner, so
 # it is a runtime check, not a build-time one.
+#
+# Source the vendor env with nounset OFF (set +u around it, restored after): the
+# CANN/NNAL set_env.sh scripts are not `set -u` clean -- NNAL atb set_env.sh
+# dereferences $ZSH_VERSION unguarded, which aborts this `set -eux` step. The runtime
+# entrypoint sources the same file under `set -e` only, so it is unaffected.
 RUN set -eux; \
-    . /opt/flagos/ascend-env.sh; \
+    set +u; . /opt/flagos/ascend-env.sh; set -u; \
     echo "[ascend] ASCEND_TOOLKIT_HOME=${ASCEND_TOOLKIT_HOME:-<unset>}"; \
     if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then \
         echo "[ascend] CANN toolkit set_env.sh present"; \
@@ -218,9 +223,10 @@ RUN uv pip install \
 
 # Build-type / import probe. `import vllm` should work without the NPU; the full
 # vllm_ascend import + device-type probe may need the NPU driver (mounted at run
-# time), so a build-time failure is a NOTE, not a hard error.
+# time), so a build-time failure is a NOTE, not a hard error. Source the vendor env
+# with nounset OFF (set +u/-u), same reason as the sanity-check step above.
 RUN set -eux; \
-    . /opt/flagos/ascend-env.sh; \
+    set +u; . /opt/flagos/ascend-env.sh; set -u; \
     python3 -c "import vllm; print('[ascend] vllm', getattr(vllm, '__version__', '?'))" \
         || echo "[ascend] WARNING: import vllm failed at build time"; \
     python3 -c "from vllm_ascend._build_info import __device_type__; print('[ascend] vllm-ascend device type:', __device_type__)" \

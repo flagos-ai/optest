@@ -80,6 +80,8 @@ RUN set -eux; \
 
 ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/packages/vllm/0.32.0%2Bmusa/vllm-0.32.0%2Bmusa-cp312-cp312-linux_x86_64.whl
 ARG VLLM_MUSA_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/packages/vllm-musa/0.1.32/vllm_musa-0.1.32-cp312-cp312-linux_x86_64.whl
+ARG MATE_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/mate/0.2.8.post2/mate-0.2.8.post2-py3-none-any.whl#sha256=3ecf328a7e64218b722f4149a6dde8fafda86ef7f3734976ce89bef2dfb05989
+ARG TILELANG_MUSA_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/tilelang-musa/0.1.12%2Bmusa.5/tilelang_musa-0.1.12%2Bmusa.5-cp38-abi3-linux_x86_64.whl#sha256=dcab436758a669be227beee0af41f0fad63a9e87be964bdc7a04fe7d5d427374
 ARG MTHREADS_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-mthreads/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
@@ -170,6 +172,19 @@ RUN uv pip install \
         --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}" \
         "${VLLM_MUSA_WHEEL}"
+
+# Native MATE kernels the operator tests rely on; mate pulls in tilelang-musa
+# and the apache-tvm-ffi build it needs.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${MTHREADS_INDEX_URL}" \
+        --extra-index-url "${EXTRA_PYPI}" \
+        --allow-insecure-host resource.flagos.net \
+        "${MATE_WHEEL}" \
+        "${TILELANG_MUSA_WHEEL}"
 
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are

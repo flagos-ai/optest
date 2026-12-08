@@ -257,17 +257,19 @@ repos:
   # =========================================================================
   FlagRAND:
     default_branch: main
-    # Only backends FlagRAND implements (src/flagrand/runtime/backend:
-    # nvidia, metax, iluvatar, ascend, thead, hygon, mthreads).
+    # Only backends FlagRAND supports in CI.
     # P800 (KunLunXin) and S60 (Enflame) are unsupported: flagrand import fails
     # with "could not detect a supported accelerator".
+    # MTT-S5000 (MThreads) is disabled: FlagRAND needs `import torch_musa`
+    # before `import flagrand` to detect the device, and the optest pytest
+    # workers do not do that, so all 32 ops error out. Re-enable once fixed.
     # Uses the shared backend images, no override needed.
     backends:
       H800: {enabled: true}
       910B: {enabled: true}
       C550: {enabled: true}
       BW1000: {enabled: true}
-      MTT-S5000: {enabled: true}
+      MTT-S5000: {enabled: false}
       BI-V150: {enabled: true}
       PPU-ZW810E: {enabled: true}
       MLU590-M9DE: {enabled: false}

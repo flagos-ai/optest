@@ -100,14 +100,14 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             config["container_images"],
             {
                 "H800": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-generic-13.3:2.2.0-0.2.3",
-                "BW1000": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261204-302372be",
+                "BW1000": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261208-78d2071b",
                 "BI-V150": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-iluvatar-corex4.5.0:2.2.0-0.2.3",
                 "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0",
                 "P800": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-kunlunxin-xre5.37.1:2.2.0-0.2.3",
                 "910B": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-ascend-cann9.0.0:2.2.0-0.2.3",
                 "C550": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-metax-maca3.8.1.3:2.2.0-0.2.3",
                 "MTT-S5000": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-mthreads-musa5.2.0:2.2.0-0.2.3",
-                "S60": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-enflame-tops1.10.6:2.2.0-0.2.3",
+                "S60": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b",
             },
         )
         enabled = {
@@ -210,7 +210,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         flaggems_vllm = self.build_matrix(
             "FlagGems-vllm",
-            vendors="Ascend,THead,Iluvatar,Hygon,MThreads",
+            vendors="Ascend,THead,Iluvatar,Hygon,MThreads,Enflame",
         )
         flaggems_vllm_by_name = {
             backend["name"]: backend for backend in flaggems_vllm["include"]
@@ -224,15 +224,23 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261207-0aaff339",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261208-78d2071b",
         )
         self.assertEqual(
             flaggems_vllm_by_name["BW1000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261207-0aaff339",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261208-78d2071b",
         )
         self.assertEqual(
             flaggems_vllm_by_name["MTT-S5000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261207-0aaff339",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261208-78d2071b",
+        )
+        self.assertEqual(
+            flaggems_vllm_by_name["910B"]["container_image"],
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261208-78d2071b",
+        )
+        self.assertEqual(
+            flaggems_vllm_by_name["S60"]["container_image"],
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b",
         )
         for backend_name in ("PPU-ZW810E", "BW1000", "MTT-S5000"):
             with self.subTest(backend=backend_name):
@@ -252,6 +260,12 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             flaggems_vllm_by_name["BI-V150"]["container_image"],
             "harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856",
+        )
+
+        flaggems_sglang = self.build_matrix("FlagGems-sglang", vendors="Enflame")
+        self.assertEqual(
+            flaggems_sglang["include"][0]["container_image"],
+            "harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.04:20261208-78d2071b",
         )
 
     def test_configured_repositories_have_runtime_probes(self):
@@ -1039,7 +1053,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     )
                     self.assertEqual(
                         backends["S60"]["container_image"],
-                        "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-enflame-tops1.10.6:2.2.0-0.2.3",
+                        "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b",
                     )
 
     def test_matrix_sets_persistent_per_vendor_cache(self):

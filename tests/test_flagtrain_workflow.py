@@ -319,7 +319,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "P800": ("flagtree-kunlunxin", "0.7.1.dev20261125", daily_index),
             "TX8110": (
                 "flagtree-tsingmicro",
-                "0.7.1.dev20261125",
+                "0.7.1.dev20261207",
                 daily_index,
             ),
             "S60": ("flagtree-enflame", "0.7.1.dev20261125", daily_index),

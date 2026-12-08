@@ -351,14 +351,20 @@ For repos that override per-backend images in `repos.yaml`
   the first green run on each vendor runner.
 - **ascend** vLLM and the **enflame** vLLM / sglang / megatron images are the
   newest seeds, generated `FROM` the `cann9.2.1` and `tops1.9.29` runtimes. Ascend
-  vLLM installs the empty `vllm==0.32.0+flagos` wheel from the confirmed proxying
+  vLLM installs the empty `vllm==0.32.0+flagos` wheel from the proxying
   `flagos-pypi-ascend` index plus `vllm-ascend==0.32.0rc1` from Huawei's public
   mirror, and sources CANN + NNAL through an entrypoint; enflame mirrors the hygon
   sglang / megatron recipes with the vendor index swapped to the enflame suffix.
-  Remaining TODOs: confirm the `flagos-pypi-enflame` index kind and the enflame
-  framework pins, and the enflame megatron `transformer_engine` wheel
-  (megatron-core hard-imports the TE extension, the same dependency that blocks
-  hygon megatron).
+  Build run 48015525174 (2026-12-08) built **enflame vLLM and megatron green**,
+  confirming the enflame megatron `transformer_engine` wheel resolves and that
+  `flagos-pypi-enflame` is a benign 404-style hosted-only index (safe as
+  `--index-url`). Two seeds failed in that run: **ascend vLLM** on a build-only
+  `set -u` vs. vendor-`set_env.sh` bug (fixed — the CANN env is now sourced with
+  nounset off), and **enflame sglang**, which is **blocked on missing vendor
+  wheels**: `flagos-pypi-enflame` returns HTTP 404 for `sglang` and
+  `sgl-kernel-shim`, so it builds only once FlagOS publishes them. The enflame
+  sglang image is kept as a ready seed; see its Dockerfile header for the exact
+  blocker and the pins to confirm.
 - The vLLM images (hygon, mthreads, thead, ascend, enflame) also re-pin FlagGems
   to `flag-gems==5.5.0.dev20261206` on top of the base (see "Pinned FlagGems
   overlay"); the hygon and enflame sglang / megatron images carry the FlagTree

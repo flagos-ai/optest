@@ -19,10 +19,17 @@
 # Like hygon sglang, the FlagOS vendor index is used as a plain --index-url without
 # --allow-insecure-host.
 #
-# TODO(resource.flagos.net offline): the versions below are hygon's reference pins
-# (sglang 0.5.18, compressed-tensors 0.17.0+flagos). Confirm the Enflame deps_app set
-# and exact pins against flagos-pypi-enflame once the index is back online; the
-# enflame sgl-kernel-shim / compressed-tensors choice may differ from hygon's.
+# KNOWN-BLOCKED (build run 48015525174, 2026-12-08): flagos-pypi-enflame does NOT
+# publish the sglang / sgl-kernel-shim wheels this recipe needs -- `/simple/sglang/`
+# and `/simple/sgl-kernel-shim/` both return HTTP 404 (while `vllm` and
+# `megatron-core` are 200, so the enflame vLLM and megatron images build green). The
+# step-17 install therefore fails with uv "no version of sglang==0.5.18+flagos". The
+# versions below are hygon's reference pins (sglang 0.5.18, compressed-tensors
+# 0.17.0+flagos); the enflame distribution name / version may also differ. This image
+# is kept as a ready seed: it builds unchanged once FlagOS publishes sglang(+flagos)
+# and sgl-kernel-shim on flagos-pypi-enflame -- confirm the exact enflame pins then.
+# The enflame index is a benign 404-style hosted-only repo, safe as --index-url
+# (proven by the green vLLM / megatron builds), so no index-wiring change is needed.
 #
 # Verify goal: `import torch` and `import sglang` with no error.
 #

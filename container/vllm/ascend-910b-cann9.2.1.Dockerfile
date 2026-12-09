@@ -13,12 +13,12 @@
 # auto-registers as the platform plugin, so VLLM_PLUGINS is left unset.
 #
 # Every deps-on install uses `uv pip install --excludes` to drop
-# numpy/torch/triton/triton-ascend/torch-npu from resolution, so the base CANN
-# torch/torch_npu (matched to CANN 9.2.1) and the pinned /opt/flagtree FlagTree are
-# kept rather than pulled or clobbered. torch-npu and triton-ascend are added to the
-# base numpy/torch/triton exclude set specifically to protect the CANN-matched
-# vendor stack; drop them from UV_EXCLUDE_PKGS if a fresh vllm-ascend requirement
-# must win instead.
+# numpy/torch/triton/triton-ascend/torch-npu/torchvision/torchaudio from resolution,
+# so the base CANN torch/torch_npu (matched to CANN 9.2.1) and the pinned
+# /opt/flagtree FlagTree are kept rather than pulled or clobbered. torch-npu,
+# triton-ascend, torchvision and torchaudio are added to the base numpy/torch/triton
+# exclude set specifically to protect the CANN-matched vendor stack; drop them from
+# UV_EXCLUDE_PKGS if a fresh vllm-ascend requirement must win instead.
 #
 # FlagTree (the triton fork) is pinned on top of the base to the CANN-9.2.1-matched
 # daily build flagtree-ascend-cann9-2-1==0.7.0.dev20261207, REPLACING the base's
@@ -153,10 +153,15 @@ ARG FLAGTREE_PIN=0.7.0.dev20261207
 
 # Packages the runtime base already provides and that must never be reinstalled or
 # clobbered: base numpy/torch, the CANN-matched torch_npu, the vendor triton-ascend,
-# and the FlagTree triton in /opt/flagtree. Written one-per-line and passed to every
-# `uv pip install --excludes`, which drops them from resolution with no error even
-# when a wheel requires them, so the base versions stay.
-ARG UV_EXCLUDE_PKGS="numpy torch triton triton-ascend torch-npu"
+# the base torchvision/torchaudio, and the FlagTree triton in /opt/flagtree. Written
+# one-per-line and passed to every `uv pip install --excludes`, which drops them from
+# resolution with no error even when a wheel requires them, so the base versions stay.
+# torchvision/torchaudio must be excluded because vllm-ascend==0.32.0rc1 otherwise
+# pins them down to the torch-2.10 family (torchvision 0.25.0 / torchaudio 2.10.0)
+# over the base torch-2.13-ABI build (0.28.0+cpu / 2.11.0+cpu); after that downgrade
+# `import torchvision` fails with `operator torchvision::nms does not exist` and
+# `from vllm import LLM` aborts.
+ARG UV_EXCLUDE_PKGS="numpy torch triton triton-ascend torch-npu torchvision torchaudio"
 
 # Bootstrap a uv new enough for --excludes and write the exclude list.
 RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
@@ -225,6 +230,15 @@ RUN uv pip install \
         --index-url "${EXTRA_PYPI}" \
         --extra-index-url "${ASCEND_VARIANT_INDEX_URL}" \
         "vllm-ascend==${VLLM_ASCEND_VERSION}"
+
+# Guard the UV_EXCLUDE_PKGS fix (FATAL): assert vllm-ascend did NOT ABI-downgrade the
+# base torchvision/torchaudio off the torch-2.13 stack. These imports are
+# NPU-independent, so a regression -- torchvision 0.25.0 / torchaudio 2.10.0 pinned
+# over torch 2.13, which makes `import torchvision` raise `operator torchvision::nms
+# does not exist` and then `from vllm import LLM` abort -- fails the build here,
+# before the image is ever pushed, instead of only at run time on the NPU.
+RUN set -eux; \
+    python3 -c "import torch, torchvision, torchaudio; print('[ascend] torch', torch.__version__, 'torchvision', torchvision.__version__, 'torchaudio', torchaudio.__version__)"
 
 # Build-type / import probe. `import vllm` should work without the NPU; the full
 # vllm_ascend import + device-type probe may need the NPU driver (mounted at run

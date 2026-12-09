@@ -820,9 +820,9 @@ deps:
 ```
 
 Most backends use a complete daily version. This matters for runtimes with a different version base; for example,
-the CANN 9.0.0 daily distribution uses `0.7.0.devYYYYMMDD`, while most other daily
-distributions use `0.7.1.devYYYYMMDD`. The 910B backend currently uses the hosted
-`flagtree==0.7.2a1+ascend3.5` release instead of the daily wheel; its previous
+the CANN 9.0.0 and CANN 9.2.1 daily distributions use `0.7.0.devYYYYMMDD`,
+while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend uses the CANN 9.2.1
+daily distribution `flagtree-ascend-cann9-2-1==0.7.0.dev20261208`; the previous
 CANN 9.0.0 daily configuration remains commented in the backend YAML.
 
 BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261208` from the FlagOS daily
@@ -853,8 +853,8 @@ Backends with no FlagTree entry under `deps` retain the image-provided
 tree; this currently applies only to Cambricon.
 
 `FlagGems` uses the CANN 9.2.1 runtime image for 910B through a
-repository-specific override and still receives the shared backend's configured
-hosted `flagtree==0.7.2a1+ascend3.5` release. It also uses its current T-Head PPU
+repository-specific override and receives the shared backend's configured
+`flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily wheel. It also uses its current T-Head PPU
 2.1.0 and AMD ROCm 7.2.4 runtime images through repository-specific overrides;
 both receive their configured FlagTree daily wheels. Its
 Cambricon backend similarly uses the current Neuware 4.7.2 shared backend image,
@@ -1264,7 +1264,7 @@ backend YAML file.
 | Backend | Vendor | Runner label | FlagTree package | Default test devices | Output base |
 | --- | --- | --- | --- | --- | --- |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
-| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
+| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree-ascend-cann9-2-1` | detected | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | detected | `/data/github-outputs` |
 | `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree-hcu-dtk2610` | detected | `/data/github-outputs` |
 | `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads-musa5-3-0` | detected | `/data/github-outputs` |

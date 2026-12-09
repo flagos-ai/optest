@@ -201,6 +201,7 @@ _FLAGTREE_DISTRIBUTIONS = (
     "flagtree-hcu",
     "flagtree-tsingmicro",
     "flagtree-mthreads",
+    "flagtree-ascend-cann9-2-1",
     "flagtree-mthreads-musa5-3-0",
     "flagtree-kunlunxin",
     "flagtree-ppu",

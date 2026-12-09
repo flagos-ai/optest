@@ -24,7 +24,7 @@ runner_labels: 910b-flaggems-weekly
 # Container image for this backend (DEFAULT).
 # Priority: repos.yaml `images.<BACKEND>` for the selected repo OVERRIDES
 # this value; when that repo has no override here, this default is used.
-container_image: harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0:2.2.0-0.3.0
+container_image: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0
 
 # Container volumes to mount for this backends
 container_volumes:
@@ -56,11 +56,11 @@ container_options: >-
   --workdir=/root
 
 deps:
-  flagtree:
+  flagtree-ascend-cann9-2-1:
     display_name: FlagTree
     priority: 100
-    version: 0.7.2a1+ascend3.5
-    index_url: https://resource.flagos.net/repository/flagos-pypi-hosted/simple
+    version: 0.7.0.dev20261208
+    index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
     no_deps: true
     target: /opt/flagtree
 

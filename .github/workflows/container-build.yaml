@@ -64,6 +64,16 @@ on:
 
 env:
   HARBOR_HOST: harbor.baai.ac.cn
+  # Harbor login username. Kept as a plain (non-secret) workflow env var, NOT a
+  # repo secret. Its value is the public Harbor project namespace "flaggems" --
+  # the same literal hardcoded in container/scripts/discover_images.py
+  # (REGISTRY_PROJECT) and in every image tag in .github/configs/repos.yaml, so
+  # it carries no credential. As a secret it was registered in GitHub's log
+  # masker, which then redacted "flaggems" everywhere it appeared, including the
+  # image reference in the job summary (harbor.baai.ac.cn/***/...). Sourcing it
+  # from env keeps it out of the masker so the full image URL renders. The
+  # password remains a secret (secrets.HARBOR_PASSWORD).
+  HARBOR_USER: flaggems
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -134,14 +144,17 @@ jobs:
 
       # -- Harbor login (3 attempts) -------------------------------------------
       # Required so `docker build` can pull the flagos-runtime base image, and so
-      # an opt-in push can authenticate. Credentials arrive via --password-stdin.
+      # an opt-in push can authenticate. The password arrives via
+      # --password-stdin; the username is the non-secret env.HARBOR_USER above
+      # (see its comment -- keeping it out of the secret masker unredacts the
+      # image reference in the job summary).
       - name: Login to Harbor
         run: |
           set +x
           for attempt in 1 2 3; do
             if echo "${{ secrets.HARBOR_PASSWORD }}" | \
                 docker login "${{ env.HARBOR_HOST }}" \
-                  --username "${{ secrets.HARBOR_USERNAME }}" \
+                  --username "${{ env.HARBOR_USER }}" \
                   --password-stdin 2>&1; then
               echo "Harbor login succeeded on attempt ${attempt}."
               break

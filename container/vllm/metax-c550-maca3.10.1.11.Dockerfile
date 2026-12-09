@@ -64,9 +64,13 @@ ARG TORCH_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/torch/2.10.0+m
 ARG APACHE_TVM_FFI_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/apache-tvm-ffi/0.1.11+maca/apache_tvm_ffi-0.1.11+maca-cp312-abi3-linux_x86_64.whl#sha256=266a9267ff07678c2f18b920c30c3cd0b0c5b0c52971e822714a7cc256bfe060
 ARG MCOPLIB_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/mcoplib/0.4.15+g71cf364.maca3.9.0.31.torch2.10/mcoplib-0.4.15+g71cf364.maca3.9.0.31.torch2.10-cp312-cp312-linux_x86_64.whl#sha256=829e620903e1ffaacc54b21d544cad96e075d32e2ec37c06b4a06c338557612d
 ARG VLLM_METAX_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/vllm-metax/0.30.0+gfa7ea7.d20261121.maca3.9.0.1010.torch2.10.0/vllm_metax-0.30.0+gfa7ea7.d20261121.maca3.9.0.1010.torch2.10.0-cp312-cp312-linux_x86_64.whl#sha256=c216535f8f4fe660839e7af19ca666df9f1e779c0946c9fd72746407c53d1329
-# Upstream vLLM 0.30.0 (the "empty" base that vllm_metax plugs into), from the
-# public China mirror, installed --no-deps -- the vendor adapter provides the
-# MACA device backend. cp38-abi3 wheel, so it covers the base's Python 3.12.
+# Upstream vLLM 0.30.0 wheel (public China mirror), installed --no-deps -- the
+# vendor vllm_metax adapter supplies the MACA device backend and registers the
+# platform. NOTE: the canonical metax pattern is an empty-mode (VLLM_TARGET_DEVICE
+# =empty) vLLM base, but FlagOS publishes no prebuilt empty 0.30 wheel (only
+# 0.24/0.32 +flagos). The import-verify asserts current_platform is vllm_metax,
+# which confirms whether this upstream wheel suffices or an empty build is needed.
+# cp38-abi3 covers the base's Python 3.12.
 ARG VLLM_WHEEL=https://mirrors.cloud.tencent.com/pypi/packages/1a/25/f5087a8f382e197a73672768b389d020b9d92e38371c3b0fc6dd883bbb34/vllm-0.30.0-cp38-abi3-manylinux_2_28_x86_64.whl#sha256=ef52ee58c410ead0b8afb190838fa4cbcb52075596f67862a03859d984966ac4
 
 # FlagTree provides `import triton` with the MACA ABI. Install into /opt/flagtree
@@ -111,16 +115,31 @@ RUN uv pip install --python /flagos/bin/python --no-deps \
         "${MCOPLIB_WHEEL}" \
         "${VLLM_METAX_WHEEL}"
 
-# Remove torchaudio and flagcx: the base image builds both against its torch 2.13
-# ABI, which the torch 2.10 rollback above breaks. torchaudio would otherwise
-# shadow the vendor stack. flagcx (the FlagOS collective-comm library) registers
-# as a torch device-backend extension that torch auto-loads on every `import
-# torch`; its _C.so references a torch 2.13 symbol (c10::ValueError) absent from
-# torch 2.10, so the autoload raises "undefined symbol ... Failed to load the
-# backend extension: flagcx" and every `import torch` in the image then fails.
-# The vendor vllm_metax path uses MACA's own collective comm, not flagcx, so
-# removing the orphaned 2.13 build is the fix. Non-fatal if either is absent.
-RUN uv pip uninstall --python /flagos/bin/python torchaudio flagcx || true
+# Replace flagcx and torchaudio with torch-2.10 ABI builds. The base image ships
+# both compiled against its torch 2.13 ABI, which the torch 2.10 rollback above
+# breaks. flagcx (the FlagOS collective-comm library that FlagTree uses for
+# multi-GPU) registers as a torch device-backend extension torch auto-loads on
+# every `import torch`; its base _C.so references a torch 2.13 symbol
+# (c10::ValueError) absent from torch 2.10, so the autoload raises "undefined
+# symbol ... Failed to load the backend extension: flagcx" and every `import
+# torch` in the image then fails. torchaudio has the same orphaned-ABI break.
+#
+# flagcx's _C.so binds to the torch VERSION, not the maca label: the MACA SDK
+# sonames (mccl/mcruntime/mccompiler) are resolved from the runtime at load, not
+# shipped in the wheel. So the torch-2.10 flagcx build -- published as
+# flagcx-0.14.1+maca3.8.1.3 (built against torch 2.10.0+metax3.8.1.0) -- is the
+# one that loads against this torch 2.10.0+metax3.9.0.8 stack, even though the
+# maca label differs; no maca3.9.0 flagcx is published anywhere. torchaudio has
+# an exact-stack build (metax3.9.0.8/torch2.10). Both --no-deps so neither
+# re-pins torch/numpy; uninstall first so the direct-URL wheels cleanly replace
+# the base's torch-2.13 builds.
+ARG FLAGCX_WHEEL=https://resource.flagos.net/repository/flagos-pypi-metax/packages/flagcx/0.14.1+maca3.8.1.3/flagcx-0.14.1+maca3.8.1.3-cp312-cp312-linux_x86_64.whl#sha256=284585750cad8cc9f02d4a9f0c83e7a76e4ed635d86686a13fe55d330f91a268
+ARG TORCHAUDIO_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/torchaudio/2.4.1+metax3.9.0.8torch2.10/torchaudio-2.4.1+metax3.9.0.8torch2.10-cp312-cp312-linux_x86_64.whl#sha256=29ba10444d52633d4bdf02286292a86051ce0b0fa778af4d3b292eae5d1a8698
+RUN uv pip uninstall --python /flagos/bin/python torchaudio flagcx || true \
+    && uv pip install --python /flagos/bin/python --no-deps \
+        --index-url "${EXTRA_PYPI}" \
+        "${FLAGCX_WHEEL}" \
+        "${TORCHAUDIO_WHEEL}"
 
 # vllm_metax vendor deps that the --no-deps installs above skip. The MetaX extra
 # (vLLM-MetaX pyproject / the optest metax group) requires scikit-learn and

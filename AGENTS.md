@@ -285,10 +285,10 @@ that backend's exact `version` and confirm it exists at `index_url`.
 FlagGems is the global default package with `priority: 200`, so FlagTree is
 installed first. The `FlagGems` repository disables its inherited `flag-gems`
 package under `deps.default` because its checkout is installed editable later.
-FlagGems inherits the shared 910B CANN 9.2.1, T-Head PPU 2.2.1, and AMD ROCm
-7.2.4 runtime images, together with their configured FlagTree packages.
-Cambricon retains image-provided FlagTree because its backend has no configured
-FlagTree package.
+FlagGems inherits the shared 910B CANN 9.2.1, Iluvatar CoreX 5.0.1, T-Head PPU
+2.2.1, and AMD ROCm 7.2.4 runtime images, together with their configured
+FlagTree packages. Cambricon retains image-provided FlagTree because its
+backend has no configured FlagTree package.
 
 When changing this flow, keep the resolution rules synchronized in
 `.github/configs/repos.yaml`, both READMEs, and this guide. Tests must cover all

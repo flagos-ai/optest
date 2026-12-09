@@ -853,11 +853,11 @@ Backends with no FlagTree entry under `deps` retain the image-provided
 tree; this currently applies only to Cambricon.
 
 `FlagGems` inherits the shared backend runtime images for 910B (CANN 9.2.1),
-T-Head PPU (2.2.1), and AMD (ROCm 7.2.4), together with their configured
-FlagTree daily wheels. Its Cambricon backend similarly uses the shared Neuware
-4.7.2 image, but retains the image-provided FlagTree because no Cambricon daily
-distribution is configured. Only FlagGems currently enables this backend, so
-it does not need a repository-specific image override.
+Iluvatar (CoreX 5.0.1), T-Head PPU (2.2.1), and AMD (ROCm 7.2.4), together with
+their configured FlagTree daily wheels. Its Cambricon backend similarly uses
+the shared Neuware 4.7.2 image, but retains the image-provided FlagTree because
+no Cambricon daily distribution is configured. Only FlagGems currently enables
+this backend, so it does not need a repository-specific image override.
 
 ### FlagGems upgrade
 

@@ -1,0 +1,119 @@
+# image-tag: vllm0.30.0-metax-c550-maca3.10.1.11
+# runner-backend: C550
+# SPDX-License-Identifier: Apache-2.0
+#
+# Standalone MetaX C550 vLLM image (vendor-official vllm_metax adapter).
+#
+# TEMPORARY 0.30 stopgap. The maca3.10.1.11:2.3.0 runtime was rebuilt (torch
+# 2.13) in anticipation of the vendor's upcoming vLLM 0.32; that release slipped,
+# so this image pins the latest shipping MetaX stack instead -- vllm_metax
+# 0.30.0, which the vendor builds as a maca3.9.0 / torch 2.10 wheel. The base now
+# carries torch 2.13, but vllm_metax 0.30.0's compiled extensions are built
+# against the torch 2.10 ABI, so torch is rolled back to the matching MetaX wheel
+# (torch 2.10.0+metax3.9.0.8) before the adapter is installed. Replace this with a
+# native maca3.10 / torch 2.13 vllm_metax once the vendor publishes vLLM 0.32.
+#
+# Recipe follows the green optest recipe (flagos-ai/optest#84): upstream vLLM
+# 0.30.0 base + xgrammar + the MetaX platform wheels (apache-tvm-ffi 0.1.11+maca,
+# mcoplib 0.4.15, vllm_metax 0.30.0), all installed --no-deps so none of them
+# re-pins the torch / triton (FlagTree) / numpy matrix. VLLM_PLUGINS is left UNSET
+# so vllm_metax auto-registers as the MACA platform plugin (an empty allowlist
+# would load no plugins).
+#
+# Verify goal (import-only): `import torch, vllm, vllm_metax`, vllm_metax is the
+# registered vLLM platform, and `torch.cuda.is_available()` is reported.
+#
+# See container/README.md "Standalone per-vendor Dockerfiles".
+
+ARG BASE_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0
+FROM ${BASE_IMAGE}
+
+# Proxy relayed from CI as --build-arg. ARG (not ENV) keeps it out of the image.
+ARG http_proxy=
+ARG https_proxy=
+ARG no_proxy=
+
+# Platform-wide MetaX env, required on every metax image. Baked as ENV so a
+# non-login `docker run ... python` sees it without sourcing a profile.
+ENV MACA_DIRECT_DISPATCH=1 \
+    FLAGTREE_BACKEND=metax
+
+# Package indexes. FlagOS daily carries FlagTree/FlagGems dev wheels; the MetaX
+# vendor wheels are pinned direct URLs below. A public China mirror is the extra
+# index for xgrammar and upstream vLLM. All .net/.cn indexes stay off any proxy
+# (handled on the runner).
+ARG FLAGOS_PYPI_DAILY=https://resource.flagos.net/repository/flagos-pypi-daily/simple
+ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-metax/simple
+ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
+
+# MetaX vendor wheels, pinned by sha256 direct URL (index-independent). vllm_metax
+# 0.30.0 is a maca3.9.0 / torch 2.10 build, so the whole trio is the maca3.9 line:
+#   torch        2.10.0+metax3.9.0.8   (rollback target; base ships torch 2.13)
+#   mcoplib      0.4.15+...maca3.9.0.31.torch2.10
+#   vllm_metax   0.30.0+gfa7ea7.d20261121.maca3.9.0.1010.torch2.10.0
+# apache-tvm-ffi 0.1.11+maca is abi3 and version-agnostic here.
+ARG TORCH_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/torch/2.10.0+metax3.9.0.8/torch-2.10.0+metax3.9.0.8-cp312-cp312-linux_x86_64.whl#sha256=a33a39b84b41dfb54d28b52ba443efedf99b0a6f07ade91ebf62830099d9decd
+ARG APACHE_TVM_FFI_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/apache-tvm-ffi/0.1.11+maca/apache_tvm_ffi-0.1.11+maca-cp312-abi3-linux_x86_64.whl#sha256=266a9267ff07678c2f18b920c30c3cd0b0c5b0c52971e822714a7cc256bfe060
+ARG MCOPLIB_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/mcoplib/0.4.15+g71cf364.maca3.9.0.31.torch2.10/mcoplib-0.4.15+g71cf364.maca3.9.0.31.torch2.10-cp312-cp312-linux_x86_64.whl#sha256=829e620903e1ffaacc54b21d544cad96e075d32e2ec37c06b4a06c338557612d
+ARG VLLM_METAX_WHEEL=https://repos.metax-tech.com/r/maca-pypi/packages/vllm-metax/0.30.0+gfa7ea7.d20261121.maca3.9.0.1010.torch2.10.0/vllm_metax-0.30.0+gfa7ea7.d20261121.maca3.9.0.1010.torch2.10.0-cp312-cp312-linux_x86_64.whl#sha256=c216535f8f4fe660839e7af19ca666df9f1e779c0946c9fd72746407c53d1329
+# Upstream vLLM 0.30.0 (the "empty" base that vllm_metax plugs into), from the
+# public China mirror, installed --no-deps -- the vendor adapter provides the
+# MACA device backend. cp38-abi3 wheel, so it covers the base's Python 3.12.
+ARG VLLM_WHEEL=https://mirrors.cloud.tencent.com/pypi/packages/1a/25/f5087a8f382e197a73672768b389d020b9d92e38371c3b0fc6dd883bbb34/vllm-0.30.0-cp38-abi3-manylinux_2_28_x86_64.whl#sha256=ef52ee58c410ead0b8afb190838fa4cbcb52075596f67862a03859d984966ac4
+
+# FlagTree provides `import triton` with the MACA ABI. Install into /opt/flagtree
+# via a staging swap so a failed install never replaces a working tree, then
+# prepend it to PYTHONPATH. Pinned to a current FlagOS daily (the older
+# dev20261125 the C550 backend config names has rolled off the daily index).
+RUN rm -rf /opt/flagtree.new \
+    && uv pip install --python /flagos/bin/python --no-deps \
+        --index-url "${FLAGOS_PYPI_DAILY}" --extra-index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        --target /opt/flagtree.new \
+        flagtree-metax==0.7.1.dev20261207 \
+    && rm -rf /opt/flagtree \
+    && mv /opt/flagtree.new /opt/flagtree
+ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
+
+# FlagGems (--no-deps: leave the pinned torch/triton/numpy untouched).
+RUN uv pip install --python /flagos/bin/python --no-deps \
+        --index-url "${FLAGOS_PYPI_DAILY}" --extra-index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        flag-gems==5.5.0.dev20261206
+
+# Roll torch back to the vllm_metax 0.30.0 ABI (torch 2.10.0+metax3.9.0.8). The
+# base image carries torch 2.13 for the not-yet-shipped vLLM 0.32; vllm_metax
+# 0.30.0's native extensions are built against torch 2.10, so a 2.13 base would
+# fail to import them. --no-deps swaps only the torch wheel; the base already
+# satisfies torch's Python deps, and numpy is pinned <2 at the end.
+RUN uv pip install --python /flagos/bin/python --no-deps \
+        --index-url "${EXTRA_PYPI}" \
+        "${TORCH_WHEEL}"
+
+# vLLM base + MetaX platform wheels, all --no-deps and WITHOUT any -c constraint.
+# Upstream vLLM pins a non-maca apache-tvm-ffi, but the MetaX stack needs
+# 0.1.11+maca, so a base-image constraint freeze must not re-pin (and block) it.
+# Direct wheel URLs are index-independent; xgrammar resolves from the indexes.
+RUN uv pip install --python /flagos/bin/python --no-deps \
+        --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        "${VLLM_WHEEL}" \
+        "xgrammar==0.2.8" \
+        "${APACHE_TVM_FFI_WHEEL}" \
+        "${MCOPLIB_WHEEL}" \
+        "${VLLM_METAX_WHEEL}"
+
+# Remove torchaudio: the base ships it against a torch ABI vllm_metax does not
+# use, where it would otherwise shadow the vendor stack. Non-fatal if absent.
+RUN uv pip uninstall --python /flagos/bin/python torchaudio || true
+
+# vllm_metax vendor deps that the --no-deps installs above skip. The MetaX extra
+# (vLLM-MetaX pyproject / the optest metax group) requires scikit-learn and
+# xgboost; install them with deps but pin numpy<2 so neither pulls the NumPy 2
+# ABI that torch-metax (numpy 1.26) cannot load.
+RUN uv pip install --python /flagos/bin/python \
+        --index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        "scikit-learn>=1.4,<2.0" \
+        "xgboost==3.3.0" \
+        "numpy<2"

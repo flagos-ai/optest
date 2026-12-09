@@ -197,6 +197,7 @@ _FLAGTREE_DISTRIBUTIONS = (
     "flagtree-metax",
     "flagtree-enflame",
     "flagtree-sunrise",
+    "flagtree-hcu-dtk2610",
     "flagtree-hcu",
     "flagtree-tsingmicro",
     "flagtree-mthreads",

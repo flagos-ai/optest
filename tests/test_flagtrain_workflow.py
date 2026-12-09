@@ -247,7 +247,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 self.assertNotIn(
                     {
                         "PPU-ZW810E": "flagtree-ppu",
-                        "BW1000": "flagtree-hcu",
+                        "BW1000": "flagtree-hcu-dtk2610",
                         "MTT-S5000": "flagtree-mthreads",
                     }[backend_name],
                     {
@@ -316,8 +316,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             ),
             "C550": ("flagtree-metax", "0.7.1.dev20261125", daily_index),
             "BW1000": (
-                "flagtree-hcu",
-                "0.7.1.dev20261125",
+                "flagtree-hcu-dtk2610",
+                "0.7.1.dev20261208",
                 daily_index,
             ),
             "MTT-S5000": (
@@ -364,7 +364,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         backend_dir = ROOT / ".github/configs/backends"
         expected = {
             "H800": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
-            "BW1000": "harbor.baai.ac.cn/flagos-app/vllm0.24.0-hygon-dtk26.04:2.3.0-0.3.0",
+            "BW1000": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
             "W7900D": "harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0-0.5.0.dev0_g814b6d3.d20261117",
             "PPU-ZW810E": "harbor.baai.ac.cn/flagos-app/vllm0.32.0-thead-ppu2.1.0:2.3.0-0.5.0.dev0_g814b6d3.d20261117",
             "BI-V150": "harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0_g814b6d3.d20261117",
@@ -392,8 +392,10 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "0.7.2a1+ascend3.5",
         )
         self.assertEqual(
-            self.upgrade_dep(selected_by_name["BW1000"], "flagtree-hcu")["version"],
-            "0.7.1.dev20261125",
+            self.upgrade_dep(selected_by_name["BW1000"], "flagtree-hcu-dtk2610")[
+                "version"
+            ],
+            "0.7.1.dev20261208",
         )
 
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]

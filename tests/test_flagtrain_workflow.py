@@ -127,7 +127,19 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "S60",
             },
         )
-        self.assertNotIn("deps", config)
+        self.assertEqual(
+            config["deps"]["BW1000"]["flagtree-hcu"],
+            {
+                "display_name": "FlagTree",
+                "priority": 100,
+                "version": "0.7.1.dev20261125",
+                "index_url": (
+                    "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
+                ),
+                "no_deps": True,
+                "target": "/opt/flagtree",
+            },
+        )
 
         workflow_text = (ROOT / ".github/workflows/ops-test.yaml").read_text(
             encoding="utf-8"
@@ -396,6 +408,24 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "version"
             ],
             "0.7.1.dev20261208",
+        )
+
+        flagtrain = self.build_matrix("FlagTrain", vendors="Hygon")
+        flagtrain_bw1000 = flagtrain["include"][0]
+        self.assertEqual(
+            flagtrain_bw1000["container_image"],
+            "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261208-78d2071b",
+        )
+        self.assertEqual(
+            self.upgrade_dep(flagtrain_bw1000, "flagtree-hcu")["version"],
+            "0.7.1.dev20261125",
+        )
+
+        flaggems_sglang = self.build_matrix("FlagGems-sglang", vendors="Hygon")
+        flaggems_sglang_bw1000 = flaggems_sglang["include"][0]
+        self.assertEqual(
+            self.upgrade_dep(flaggems_sglang_bw1000, "flagtree-hcu")["version"],
+            "0.7.1.dev20261125",
         )
 
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]

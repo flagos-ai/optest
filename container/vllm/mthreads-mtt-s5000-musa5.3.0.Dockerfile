@@ -47,6 +47,11 @@ ARG no_proxy=
 ENV DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 
+# Large vendor / FlagOS wheels download from slow or occasionally flaky vendor
+# indexes; raise uv's 30s default per-request timeout (ENV, so every uv pip
+# install below inherits it) so a slow body read is not cut off mid-stream.
+ENV UV_HTTP_TIMEOUT=600
+
 # System libraries the base image lacks, for the MUSA vendor stack: the C++
 # toolchain target extensions compile with and the MKL the vendor torch was
 # linked against. Mirrors .github/scripts/install/mthreads.sh (its apache-tvm-ffi

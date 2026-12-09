@@ -50,6 +50,11 @@ ARG no_proxy=
 ENV DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 
+# Large vendor / FlagOS wheels download from slow or occasionally flaky vendor
+# indexes; raise uv's 30s default per-request timeout (ENV, so every uv pip
+# install below inherits it) so a slow body read is not cut off mid-stream.
+ENV UV_HTTP_TIMEOUT=600
+
 # System build deps for vllm-ascend (and native extensions). Point apt at a China
 # mirror first for fast, reliable fetches (APT_MIRROR, the shared apt-mirror
 # convention in AGENTS.md "Mirror conventions"); the rewrite is best-effort and

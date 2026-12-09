@@ -51,6 +51,11 @@ ARG no_proxy=
 
 SHELL ["/bin/bash", "-c"]
 
+# Large vendor / FlagOS wheels download from slow or occasionally flaky vendor
+# indexes; raise uv's 30s default per-request timeout (ENV, so every uv pip
+# install below inherits it) so a slow body read is not cut off mid-stream.
+ENV UV_HTTP_TIMEOUT=600
+
 # DTK environment. ROCM_PATH/HIP_PATH/PATH are baked as ENV so a non-login
 # `docker run ... python3` (the import-only verify) sees them without a login
 # shell. LD_LIBRARY_PATH is NOT baked here: the base image sets it only for login

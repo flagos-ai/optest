@@ -44,6 +44,11 @@ ARG no_proxy=
 ENV DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 
+# Large vendor / FlagOS wheels download from slow or occasionally flaky vendor
+# indexes; raise uv's 30s default per-request timeout (ENV, so every uv pip
+# install below inherits it) so a slow body read is not cut off mid-stream.
+ENV UV_HTTP_TIMEOUT=600
+
 ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm/0.33.0%2Bv0.1.0.ppu2.2.1/vllm-0.33.0%2Bv0.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG VLLM_SAIL_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/vllm-sail/0.33.0%2Bppu2.2.1/vllm_sail-0.33.0%2Bppu2.2.1-cp312-cp312-linux_x86_64.whl
 ARG DEEP_GEMM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-thead/packages/deep-gemm/1.1.0%2Bv1.1.0.ppu2.2.1/deep_gemm-1.1.0%2Bv1.1.0.ppu2.2.1-cp312-cp312-linux_x86_64.whl

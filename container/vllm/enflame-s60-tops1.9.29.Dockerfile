@@ -34,6 +34,11 @@ ARG no_proxy=
 ENV DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 
+# Large vendor / FlagOS wheels download from slow or occasionally flaky vendor
+# indexes; raise uv's 30s default per-request timeout (ENV, so every uv pip
+# install below inherits it) so a slow body read is not cut off mid-stream.
+ENV UV_HTTP_TIMEOUT=600
+
 # No extra system packages are known to be needed on top of the Enflame runtime.
 # If a native build needs system libs, add an apt step here using the shared
 # APT_MIRROR convention (AGENTS.md "Mirror conventions"):

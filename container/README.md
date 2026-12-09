@@ -175,6 +175,25 @@ behavior match the vendor installs. `UV_EXCLUDE_PKGS` is overridable per build
 (`--build-arg UV_EXCLUDE_PKGS="numpy torch triton flashinfer"`) and the one
 exclude file is reused by every `uv pip install` in the Dockerfile.
 
+## uv per-request download timeout
+
+Every standalone Dockerfile sets `ENV UV_HTTP_TIMEOUT=600` near the top, right
+after its `FROM` / `SHELL` preamble, so every `uv pip install` below inherits it.
+uv's default per-request timeout is 30s — fine for small pure-Python deps, too
+short for the multi-hundred-MB vendor and FlagOS wheels these images pull (the
+MetaX torch rollback wheel, the DAS vLLM / `aiter` ROCm builds, `vllm_musa`, the
+FlagTree daily trees, ...). A slow body read from a loaded vendor index gets cut
+off mid-stream and the build fails with `network timeout (current value: 30s)`;
+600s gives a slow-but-healthy download room to finish.
+
+It is an `ENV` (not a per-`RUN` `export`) on purpose: one line covers every
+install step in the file and it is harmless in the final image. It does **not**
+rescue a connection that is actually dropped or reset mid-transfer — uv still
+reports that as a timeout, now `current value: 600s`. That is a transient
+runner-network failure, and the remedy is to re-dispatch the build, not a larger
+number here. The convention is restated for agents in `AGENTS.md` ("uv download
+timeout for container builds").
+
 ## Vendor package indexes
 
 FlagOS publishes each vendor's wheels in a Nexus PyPI repo on

@@ -270,6 +270,18 @@ keeps its own host and ARG; being a `.cn` host it is likewise reached directly.
 Keep these consistent with `container/README.md` ("Vendor package indexes" and
 "Keeping base torch/numpy/triton").
 
+## uv download timeout for container builds
+
+Every standalone container Dockerfile (`container/<app>/*.Dockerfile`) sets
+`ENV UV_HTTP_TIMEOUT=600` near the top so all its `uv pip install` steps inherit
+it. uv's 30s default per-request timeout is too short for the large vendor /
+FlagOS wheels these images download from loaded vendor indexes, which otherwise
+fail with `network timeout (current value: 30s)`. Keep this ENV when adding a new
+container Dockerfile. It does not cure a mid-transfer connection reset (uv still
+reports that as a timeout, now at 600s) — that is a transient runner-network
+failure, so re-dispatch the build rather than raising the number. See
+`container/README.md` ("uv per-request download timeout").
+
 ## Configured Package Upgrades
 
 The `Upgrade configured packages (FlagTree, FlagGems)` step runs after optest

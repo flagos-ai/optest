@@ -310,7 +310,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "0.7.0.dev20261208",
                 daily_index,
             ),
-            "C550": ("flagtree-metax", "0.7.1.dev20261208", daily_index),
+            "C550": ("flagtree-metax", "0.7.1.dev20261209", daily_index),
             "BW1000": (
                 "flagtree-hcu-dtk2610",
                 "0.7.1.dev20261208",
@@ -360,6 +360,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         backend_dir = ROOT / ".github/configs/backends"
         expected = {
             "H800": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
+            "C550": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0",
             "BW1000": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
             "W7900D": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0",
             "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0",

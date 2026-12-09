@@ -143,9 +143,6 @@ repos:
       PPU-ZW810E:
         flagtree-ppu:
           enabled: false
-      BW1000:
-        flagtree-hcu-dtk2610:
-          enabled: false
       MTT-S5000:
         flagtree-mthreads:
           enabled: false

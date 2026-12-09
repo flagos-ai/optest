@@ -254,12 +254,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flaggems_vllm_by_name["S60"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b",
         )
-        for backend_name in ("PPU-ZW810E", "BW1000", "MTT-S5000"):
+        for backend_name in ("PPU-ZW810E", "MTT-S5000"):
             with self.subTest(backend=backend_name):
                 self.assertNotIn(
                     {
                         "PPU-ZW810E": "flagtree-ppu",
-                        "BW1000": "flagtree-hcu-dtk2610",
                         "MTT-S5000": "flagtree-mthreads",
                     }[backend_name],
                     {
@@ -269,6 +268,12 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         )
                     },
                 )
+        self.assertEqual(
+            self.upgrade_dep(
+                flaggems_vllm_by_name["BW1000"], "flagtree-hcu-dtk2610"
+            )["version"],
+            "0.7.1.dev20261208",
+        )
         self.assertEqual(
             flaggems_vllm_by_name["BI-V150"]["container_image"],
             "harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856",

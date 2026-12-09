@@ -303,15 +303,21 @@ Rules to preserve when changing this:
   scrubbed from the image and `docker history`; the Dockerfiles still declare the
   lowercase trio with empty defaults to document them. Never bake the proxy as
   `ENV`, and never COPY the env file into the image.
-- Trust the env file's `no_proxy` for external hosts (it is tuned per runner), but
-  always force the internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`,
-  `resource.flagos.net`, `.baai.ac.cn`, `.flagos.net`, localhost) into `no_proxy`
-  so the FlagTree / FlagGems steps reach `resource.flagos.net` directly regardless
-  of the file.
+- Keep every China-reachable host off the proxy regardless of the file's own
+  `no_proxy`: the internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`,
+  `resource.flagos.net`, `.baai.ac.cn`, `.flagos.net`, localhost) and the China
+  vendor / mirror indexes the Dockerfiles pull from -- any `.cn` host plus the
+  `.com` vendor mirrors (`.metax-tech.com`, `.mthreads.com`, `.tencent.com`,
+  `.aliyun.com`). An active proxy is the runner's OVERSEAS egress, so routing a
+  China wheel through it is slow and failure-prone; metax / hygon / mthreads pull
+  every wheel from China and build fully direct, and only the FL path's public
+  PyPI uses the proxy.
 - This does not change the mirror-lane policy above (which index each package uses,
   and the direct `.cn` / `.net` indexes); it only lets the build inherit the
-  runner's own egress so those indexes are reachable. A missing env file falls
-  back to no proxy (direct), the prior behavior.
+  runner's own egress so overseas indexes are reachable. A missing or unreadable
+  env file falls back to no proxy (direct): the file can be root-owned and
+  unreadable by the runner user (seen on the metax C550 runner), so that build
+  runs direct -- correct there, since metax has no overseas download.
 
 Keep this in sync with the "Build-only workflow" section of `container/README.md`
 and the shared proxy comment every standalone Dockerfile carries.

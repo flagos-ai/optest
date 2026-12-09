@@ -198,16 +198,32 @@ jobs:
           # not auto-load it into the job env, so docker build previously saw an
           # empty proxy and apt / uv / pip inside the build could not reach the
           # network. Source it here (never echoed) so the values can be relayed in.
-          if [ -f /etc/actions-runner-proxy.env ]; then
-            set -a; . /etc/actions-runner-proxy.env; set +a
+          # The file may be root-owned and unreadable by the runner user on some
+          # hosts (observed on metax C550, where ". <file>" gives "Permission
+          # denied"); under this step's `bash -e` that would abort the whole
+          # build. So require -r and keep the read itself non-fatal: an absent or
+          # unreadable file just means "no proxy" (build direct), the documented
+          # fallback, never a build failure.
+          if [ -r /etc/actions-runner-proxy.env ]; then
+            set -a
+            . /etc/actions-runner-proxy.env \
+              || echo "WARNING: could not source /etc/actions-runner-proxy.env; continuing without proxy." >&2
+            set +a
+          elif [ -e /etc/actions-runner-proxy.env ]; then
+            echo "NOTE: /etc/actions-runner-proxy.env present but unreadable by $(id -un); continuing without proxy." >&2
           fi
           # Fall back to the TLS proxy for http when the file sets only https.
           : "${http_proxy:=${https_proxy:-}}"
-          # Internal BAAI / FlagOS hosts are always reachable directly; force them
-          # off the proxy in the RUN steps regardless of the file's own no_proxy
-          # (resource.flagos.net serves FlagTree / FlagGems). External mirrors
-          # (tencent / aliyun / vendor indexes) follow the file's no_proxy as-is.
-          no_proxy="${no_proxy:+${no_proxy},}localhost,127.0.0.1,harbor.baai.ac.cn,resource.flagos.net,.baai.ac.cn,.flagos.net"
+          # Keep every China-reachable host off the proxy regardless of the file's
+          # own no_proxy: the internal BAAI / FlagOS hosts (harbor,
+          # resource.flagos.net) and the China vendor / mirror indexes the
+          # Dockerfiles pull from -- any .cn host (sourcefind.cn, tuna) plus the
+          # .com vendor mirrors (metax-tech.com, mthreads.com, tencent.com,
+          # aliyun.com). An active proxy here is the runner's OVERSEAS egress, so
+          # routing a China download through it is slow and failure-prone; metax /
+          # hygon / mthreads pull every wheel from China and build fully direct.
+          # Only the FL path's public PyPI genuinely needs the proxy.
+          no_proxy="${no_proxy:+${no_proxy},}localhost,127.0.0.1,harbor.baai.ac.cn,resource.flagos.net,.baai.ac.cn,.flagos.net,.cn,.metax-tech.com,.mthreads.com,.tencent.com,.aliyun.com"
           export http_proxy https_proxy no_proxy
           export HTTP_PROXY="${http_proxy}" HTTPS_PROXY="${https_proxy:-}" NO_PROXY="${no_proxy}"
 

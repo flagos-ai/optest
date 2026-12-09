@@ -90,9 +90,16 @@ runner's own egress. The proxy URL carries credentials, so it is never echoed
 (`set +x`) and never placed on the command line — passing the build-args by name
 means `docker build` reads each value from the (non-logged) environment. They are
 Docker predefined proxy ARGs, excluded from the image and from `docker history`.
-Internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`, `resource.flagos.net`) are
-forced into `no_proxy` so they always resolve directly; the env file's own
-`no_proxy` decides the rest, and a missing file falls back to no proxy. Every
+Every China-reachable host is kept off the proxy regardless of the file's own
+`no_proxy`: the internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`,
+`resource.flagos.net`) and the China vendor / mirror indexes the Dockerfiles pull
+from — any `.cn` host plus the `.com` vendor mirrors (`.metax-tech.com`,
+`.mthreads.com`, `.tencent.com`, `.aliyun.com`). The proxy is the runner's
+overseas egress, so only genuinely overseas hosts (public PyPI on the FL path)
+use it; metax / hygon / mthreads pull every wheel from China and build fully
+direct. A missing or unreadable env file falls back to no proxy (direct) — the
+file can be root-owned and unreadable by the runner user, which just means that
+build runs direct. Every
 standalone Dockerfile declares the matching `http_proxy` / `https_proxy` /
 `no_proxy` ARGs (empty defaults) to document them.
 

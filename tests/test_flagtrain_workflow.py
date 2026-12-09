@@ -227,7 +227,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["910B"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261208-78d2071b",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c",
         )
         self.assertEqual(
             flaggems_vllm_by_name["S60"]["container_image"],

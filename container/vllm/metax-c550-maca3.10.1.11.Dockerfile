@@ -111,9 +111,16 @@ RUN uv pip install --python /flagos/bin/python --no-deps \
         "${MCOPLIB_WHEEL}" \
         "${VLLM_METAX_WHEEL}"
 
-# Remove torchaudio: the base ships it against a torch ABI vllm_metax does not
-# use, where it would otherwise shadow the vendor stack. Non-fatal if absent.
-RUN uv pip uninstall --python /flagos/bin/python torchaudio || true
+# Remove torchaudio and flagcx: the base image builds both against its torch 2.13
+# ABI, which the torch 2.10 rollback above breaks. torchaudio would otherwise
+# shadow the vendor stack. flagcx (the FlagOS collective-comm library) registers
+# as a torch device-backend extension that torch auto-loads on every `import
+# torch`; its _C.so references a torch 2.13 symbol (c10::ValueError) absent from
+# torch 2.10, so the autoload raises "undefined symbol ... Failed to load the
+# backend extension: flagcx" and every `import torch` in the image then fails.
+# The vendor vllm_metax path uses MACA's own collective comm, not flagcx, so
+# removing the orphaned 2.13 build is the fix. Non-fatal if either is absent.
+RUN uv pip uninstall --python /flagos/bin/python torchaudio flagcx || true
 
 # vllm_metax vendor deps that the --no-deps installs above skip. The MetaX extra
 # (vLLM-MetaX pyproject / the optest metax group) requires scikit-learn and

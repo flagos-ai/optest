@@ -80,8 +80,21 @@ python container/scripts/discover_images.py --app vllm --target metax
 
 `set-matrix` (GitHub-hosted) runs `discover_images.py`; `build` runs on each
 backend's self-hosted runner (`runner_labels`). The one mandatory step is
-**Build image** (`docker build`); proxy is relayed via `--build-arg` without
-echoing values. **Push stays off unless `push=true` is set explicitly.**
+**Build image** (`docker build`). **Push stays off unless `push=true` is set
+explicitly.**
+
+The build step sources the runner's `/etc/actions-runner-proxy.env` and relays
+its `http_proxy` / `https_proxy` / `no_proxy` into `docker build` as **name-only**
+`--build-args`, so apt / uv / pip inside the build reach the network through the
+runner's own egress. The proxy URL carries credentials, so it is never echoed
+(`set +x`) and never placed on the command line — passing the build-args by name
+means `docker build` reads each value from the (non-logged) environment. They are
+Docker predefined proxy ARGs, excluded from the image and from `docker history`.
+Internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`, `resource.flagos.net`) are
+forced into `no_proxy` so they always resolve directly; the env file's own
+`no_proxy` decides the rest, and a missing file falls back to no proxy. Every
+standalone Dockerfile declares the matching `http_proxy` / `https_proxy` /
+`no_proxy` ARGs (empty defaults) to document them.
 
 The build step auto-detects `docker buildx` (`docker buildx version`) and
 selects `DOCKER_BUILDKIT=1`, falling back to the legacy `DOCKER_BUILDKIT=0`

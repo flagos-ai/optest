@@ -282,6 +282,40 @@ reports that as a timeout, now at 600s) — that is a transient runner-network
 failure, so re-dispatch the build rather than raising the number. See
 `container/README.md` ("uv per-request download timeout").
 
+## Build-time proxy for container builds
+
+The `container-build.yaml` build job runs on a vendor's self-hosted runner, and
+those runners reach the outside network through a configured egress proxy. GitHub
+Actions does not load that proxy into the job environment, so `docker build`
+previously ran with an empty proxy and every apt / uv / pip step that needed an
+external host could fail (the MetaX torch rollback wheel timed out from
+`repos.metax-tech.com` this way). The build step therefore sources the
+runner-local file `/etc/actions-runner-proxy.env` -- present on every runner,
+holding `http_proxy` / `https_proxy` / `no_proxy`, with credentials in the proxy
+URL -- and relays those values into the build.
+
+Rules to preserve when changing this:
+
+- Relay the proxy as **name-only** `--build-arg http_proxy` (no `=value`), for the
+  lowercase and uppercase trio, under `set +x`. Name-only makes `docker build`
+  read each value from the environment, so the credential-bearing URL never
+  reaches the log or the command line. The proxy vars are Docker predefined ARGs,
+  scrubbed from the image and `docker history`; the Dockerfiles still declare the
+  lowercase trio with empty defaults to document them. Never bake the proxy as
+  `ENV`, and never COPY the env file into the image.
+- Trust the env file's `no_proxy` for external hosts (it is tuned per runner), but
+  always force the internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`,
+  `resource.flagos.net`, `.baai.ac.cn`, `.flagos.net`, localhost) into `no_proxy`
+  so the FlagTree / FlagGems steps reach `resource.flagos.net` directly regardless
+  of the file.
+- This does not change the mirror-lane policy above (which index each package uses,
+  and the direct `.cn` / `.net` indexes); it only lets the build inherit the
+  runner's own egress so those indexes are reachable. A missing env file falls
+  back to no proxy (direct), the prior behavior.
+
+Keep this in sync with the "Build-only workflow" section of `container/README.md`
+and the shared proxy comment every standalone Dockerfile carries.
+
 ## Configured Package Upgrades
 
 The `Upgrade configured packages (FlagTree, FlagGems)` step runs after optest

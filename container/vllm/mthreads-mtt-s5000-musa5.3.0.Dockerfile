@@ -39,7 +39,9 @@
 ARG BASE_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-mthreads-musa5.3.0:2.3.0
 FROM ${BASE_IMAGE}
 
-# Proxy relayed from CI as --build-arg. ARG (not ENV) keeps it out of the image.
+# Build-time proxy, sourced by the container-build workflow from the runner's
+# /etc/actions-runner-proxy.env and relayed as name-only --build-args (kept out
+# of the log). ARG (not ENV) keeps the proxy and its credentials out of the image.
 ARG http_proxy=
 ARG https_proxy=
 ARG no_proxy=

@@ -144,7 +144,7 @@ repos:
         flagtree-ppu:
           enabled: false
       MTT-S5000:
-        flagtree-mthreads:
+        flagtree-mthreads-musa5-3-0:
           enabled: false
     backends:
       H800: {enabled: true}

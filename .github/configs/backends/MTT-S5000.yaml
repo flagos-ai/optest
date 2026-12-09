@@ -24,7 +24,7 @@ runner_labels: s5000-flaggems-weekly
 # Container image for this backend (DEFAULT).
 # Priority: repos.yaml `images.<BACKEND>` for the selected repo OVERRIDES
 # this value; when that repo has no override here, this default is used.
-container_image: harbor.baai.ac.cn/flagos-app/vllm0.24.0-mthreads-musa5.2.0:2.2.0-0.3.0
+container_image: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-mthreads-musa5.3.0:2.3.0
 
 # Container volumes to mount for this backends
 container_volumes:
@@ -47,10 +47,10 @@ container_options: >-
 # Backend-specific FlagTree daily wheel. This backend mapping is the workflow's
 # sole source for the exact package version and index.
 deps:
-  flagtree-mthreads:
+  flagtree-mthreads-musa5-3-0:
     display_name: FlagTree
     priority: 100
-    version: 0.7.1.dev20261125
+    version: 0.7.1.dev20261208
     index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
     no_deps: true
     target: /opt/flagtree

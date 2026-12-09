@@ -146,7 +146,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertIn("          - FlagTrain\n", workflow_text)
 
-    def test_flaggems_runtime_images_and_shared_910b_flagtree(self):
+    def test_flaggems_shared_runtime_images_and_shared_910b_flagtree(self):
         config = self.repos["repos"]["FlagGems"]
         self.assertEqual(
             self.repos["defaults"]["deps"]["flag-gems"],
@@ -160,14 +160,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "no_deps": True,
             },
         )
-        self.assertEqual(
-            config["container_images"],
-            {
-                "910B": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0",
-                "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0",
-                "W7900D": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0",
-            },
-        )
+        self.assertNotIn("container_images", config)
         self.assertFalse(config["deps"]["default"]["flag-gems"]["enabled"])
         self.assertNotIn("910B", config["deps"])
         self.assertEqual(
@@ -186,7 +179,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         flaggems_by_name = {backend["name"]: backend for backend in flaggems["include"]}
         expected_images = {
             "910B": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0",
-            "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0",
+            "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0",
             "MLU590-M9DE": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-cambricon-neuware4.7.2:2.3.0",
             "W7900D": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0",
         }
@@ -382,8 +375,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         expected = {
             "H800": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
             "BW1000": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
-            "W7900D": "harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0-0.5.0.dev0_g814b6d3.d20261117",
-            "PPU-ZW810E": "harbor.baai.ac.cn/flagos-app/vllm0.32.0-thead-ppu2.1.0:2.3.0-0.5.0.dev0_g814b6d3.d20261117",
+            "W7900D": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0",
+            "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0",
             "BI-V150": "harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0_g814b6d3.d20261117",
         }
 

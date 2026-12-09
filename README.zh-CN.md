@@ -765,12 +765,11 @@ release 元数据，并在替换后通过 target 目录输出后端 distribution
 target 目录的裸 `pip show` 误当成安装检查。没有在 `deps` 中配置 FlagTree 的后端会保留镜像自带目录；目前只有
 Cambricon 使用此行为。
 
-`FlagGems` 通过仓库专用覆盖为 910B 使用 CANN 9.2.1 runtime 镜像，并安装共享
-backend 配置的 `flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily wheel。它还通过仓库专用覆盖
-使用当前的 T-Head PPU 2.1.0 和 AMD ROCm 7.2.4 runtime 镜像，这两个后端也会安装
-各自配置的 FlagTree daily wheel。其 Cambricon 后端同样使用当前的 Neuware 4.7.2 共享后端镜像，但由于未
-配置 Cambricon daily distribution，会保留镜像自带的 FlagTree。目前只有 FlagGems
-启用该后端，因此无需仓库专用镜像覆盖。
+`FlagGems` 继承 910B（CANN 9.2.1）、T-Head PPU（2.2.1）和 AMD（ROCm 7.2.4）
+的共享 backend runtime 镜像，并安装各 backend 配置的 FlagTree daily wheel。其
+Cambricon 后端同样使用共享的 Neuware 4.7.2 镜像，但由于未配置 Cambricon daily
+distribution，会保留镜像自带的 FlagTree。目前只有 FlagGems 启用该后端，因此无需
+仓库专用镜像覆盖。
 
 ### FlagGems 升级
 

@@ -353,7 +353,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "0.7.1.dev20261207",
                 daily_index,
             ),
-            "S60": ("flagtree-enflame", "0.7.1.dev20261125", daily_index),
+            "S60": ("flagtree-enflame", "0.7.1.dev20261208", daily_index),
             "PPU-ZW810E": ("flagtree-ppu", "0.7.1.dev20261208", daily_index),
             "W7900D": ("flagtree-amd", "0.7.1.dev20261208", daily_index),
         }

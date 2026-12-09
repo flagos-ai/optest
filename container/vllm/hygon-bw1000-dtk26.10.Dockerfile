@@ -68,8 +68,18 @@ ENV UV_HTTP_TIMEOUT=600
 # torch/extension.h needs the gflags/glog headers; neither ships in the image
 # nor exists on PyPI. Mirrors .github/scripts/install/hygon.sh. DEBIAN_FRONTEND
 # is scoped to this RUN so it does not leak into the final image environment.
+#
+# Point apt at a China mirror (Tsinghua) first, matching the ascend image: the
+# base ships the official archive/security.ubuntu.com sources, slow and flaky
+# from CN runners. The rewrite is best-effort and non-fatal (|| true), so an
+# unexpected sources layout just falls back to the image's own apt sources.
+ARG APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
 RUN set -eux; \
     export DEBIAN_FRONTEND=noninteractive; \
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+        [ -f "$f" ] || continue; \
+        sed -i -E "s#(archive|security|ports)\.ubuntu\.com#${APT_MIRROR}#g" "$f" || true; \
+    done; \
     apt-get update; \
     apt-get install -y --no-install-recommends libgflags-dev libgoogle-glog-dev; \
     rm -rf /var/lib/apt/lists/*

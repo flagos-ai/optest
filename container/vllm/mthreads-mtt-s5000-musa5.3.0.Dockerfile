@@ -56,7 +56,17 @@ ENV UV_HTTP_TIMEOUT=600
 # toolchain target extensions compile with and the MKL the vendor torch was
 # linked against. Mirrors .github/scripts/install/mthreads.sh (its apache-tvm-ffi
 # pin and torchada box patch are intentionally deferred).
+#
+# Point apt at a China mirror (Tsinghua) first, matching the ascend image: the
+# base ships the official archive/security.ubuntu.com sources, slow and flaky
+# from CN runners. The rewrite is best-effort and non-fatal (|| true), so an
+# unexpected sources layout just falls back to the image's own apt sources.
+ARG APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
 RUN set -eux; \
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+        [ -f "$f" ] || continue; \
+        sed -i -E "s#(archive|security|ports)\.ubuntu\.com#${APT_MIRROR}#g" "$f" || true; \
+    done; \
     apt-get update; \
     apt-get install -y --no-install-recommends g++-12 libstdc++-12-dev intel-mkl; \
     rm -rf /var/lib/apt/lists/*

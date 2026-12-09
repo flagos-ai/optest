@@ -127,20 +127,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "S60",
             },
         )
-        self.assertEqual(
-            config["deps"]["BW1000"]["flagtree-hcu"],
-            {
-                "display_name": "FlagTree",
-                "priority": 100,
-                "version": "0.7.1.dev20261125",
-                "index_url": (
-                    "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
-                ),
-                "no_deps": True,
-                "target": "/opt/flagtree",
-            },
-        )
-
         workflow_text = (ROOT / ".github/workflows/ops-test.yaml").read_text(
             encoding="utf-8"
         )
@@ -416,17 +402,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flagtrain_bw1000["container_image"],
             "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261208-78d2071b",
         )
-        self.assertEqual(
-            self.upgrade_dep(flagtrain_bw1000, "flagtree-hcu")["version"],
-            "0.7.1.dev20261125",
-        )
-
-        flaggems_sglang = self.build_matrix("FlagGems-sglang", vendors="Hygon")
-        flaggems_sglang_bw1000 = flaggems_sglang["include"][0]
-        self.assertEqual(
-            self.upgrade_dep(flaggems_sglang_bw1000, "flagtree-hcu")["version"],
-            "0.7.1.dev20261125",
-        )
 
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]
         build_matrix = next(
@@ -435,6 +410,42 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn("FLAGTREE_VERSION_INPUT", build_matrix["env"])
         self.assertNotIn("urlopen", build_matrix["run"])
         self.assertNotIn("flagtree_version", build_matrix["run"])
+
+    def test_older_app_images_skip_flagtree_upgrades(self):
+        excluded_packages = {
+            "910B": "flagtree-ascend-cann9-2-1",
+            "BW1000": "flagtree-hcu-dtk2610",
+            "MTT-S5000": "flagtree-mthreads-musa5-3-0",
+        }
+        for repo_name in ("FlagGems-sglang", "FlagTrain"):
+            config = self.repos["repos"][repo_name]
+            self.assertEqual(
+                config["deps"],
+                {
+                    name: {package: {"enabled": False}}
+                    for name, package in excluded_packages.items()
+                },
+            )
+            matrix = self.build_matrix(repo_name)
+            by_name = {backend["name"]: backend for backend in matrix["include"]}
+            for name in excluded_packages:
+                with self.subTest(repo=repo_name, backend=name):
+                    self.assertTrue(config["backends"][name]["enabled"])
+                    self.assertEqual(
+                        by_name[name]["container_image"],
+                        config["container_images"][name],
+                    )
+                    self.assertEqual(
+                        [
+                            dep["package_name"]
+                            for dep in self.upgrade_deps(by_name[name])
+                        ],
+                        ["flag-gems"],
+                    )
+            self.assertEqual(
+                [dep["package_name"] for dep in self.upgrade_deps(by_name["H800"])],
+                ["flagtree-nvidia", "flag-gems"],
+            )
 
     def test_dependency_layers_enablement_precedence_and_install_order(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -26,9 +26,10 @@
 #
 # One image-prep step mirrors .github/scripts/install/mthreads.sh: apt-install
 # g++-12 / libstdc++-12-dev / intel-mkl (the MUSA toolchain and the MKL the
-# vendor torch links against), then register the MUSA runtime libraries in the
-# loader cache so torch resolves them without a login shell. That script's
-# apache-tvm-ffi pin and torchada box patch are intentionally deferred.
+# vendor torch links against). That script's ld.so.conf.d MUSA-lib registration,
+# apache-tvm-ffi pin and torchada box patch are intentionally deferred -- the base
+# image already resolves the MUSA runtime libraries (the import verify passes), so
+# the loader-cache step is re-added only if a miss is observed.
 #
 # Verify goal: `import torch_musa, torch, vllm, vllm_musa, flag_gems` and
 # `torch.musa.is_available()` with no error.
@@ -54,29 +55,6 @@ RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends g++-12 libstdc++-12-dev intel-mkl; \
     rm -rf /var/lib/apt/lists/*
-
-# Register the MUSA runtime libraries in the dynamic loader cache so torch /
-# torch_musa resolve them without a login shell (the ld.so.conf.d step in
-# .github/scripts/install/mthreads.sh). Discover the lib dir from the MUSA env
-# vars, the mcc location, or the common install prefixes. Best-effort and
-# non-fatal: the base image already resolves these libraries (the import verify
-# passes) and MUSA_* may be unset in a non-login build shell, so a miss warns and
-# relies on the base rather than failing the build.
-RUN set -eux; \
-    musa=""; \
-    for c in "${MUSA_HOME:+${MUSA_HOME}/lib}" "${MUSA_PATH:+${MUSA_PATH}/lib}" \
-             "${MUSA_ROOT:+${MUSA_ROOT}/lib}" \
-             "$(dirname "$(dirname "$(command -v mcc 2>/dev/null || echo /nonexistent/bin/mcc)")")/lib" \
-             /usr/local/musa/lib /opt/musa/lib; do \
-        if [ -n "$c" ] && ls "$c"/libmufft.so* >/dev/null 2>&1; then musa="$c"; break; fi; \
-    done; \
-    if [ -n "$musa" ]; then \
-        echo "$musa" > /etc/ld.so.conf.d/flagos-musa.conf; \
-        ldconfig; \
-        echo "[flagos] MUSA runtime libraries registered from $musa"; \
-    else \
-        echo "[flagos] WARNING: MUSA lib dir not found at build time; relying on base image resolution"; \
-    fi
 
 ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/packages/vllm/0.32.0%2Bmusa/vllm-0.32.0%2Bmusa-cp312-cp312-linux_x86_64.whl
 ARG VLLM_MUSA_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/packages/vllm-musa/0.1.32/vllm_musa-0.1.32-cp312-cp312-linux_x86_64.whl

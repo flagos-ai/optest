@@ -9,9 +9,12 @@
 # flag_gems. The DAS vLLM for dtk26.10 is a single ROCm/HIP-built wheel whose
 # local version encodes the build matrix (vllm 0.33.0 +dtk2610.torch2130...),
 # paired with the `aiter` kernel library (AMD AI Tensor Engine Resource) that the
-# ROCm vLLM backend dispatches to. There is no separate `vllm-hcu` adapter in this
-# line: the dtk-tagged vllm wheel targets the HIP platform directly and aiter
-# supplies the fused kernels.
+# ROCm vLLM backend dispatches to. On top of those sits the HYGON DAS plugin
+# stack: `hcu-vllm-das-plugin` (the DAS model / quantization extensions) pulls in
+# `hcu-adapter` -- the actual vLLM platform plugin, which owns the
+# `vllm.platform_plugins` entry point and loads the extensions through its own
+# `hcu_adapter.extensions` group -- and the co-versioned `sgl-kernel` HIP wheel it
+# requires. All three are dtk2610/torch2130 builds from the same nightly index.
 #
 # Both wheels come from the public sourcefind nightly `dtk` index; a public China
 # mirror is the extra index for vLLM's pure-Python dependencies (transformers,
@@ -48,16 +51,11 @@ ARG no_proxy=
 
 SHELL ["/bin/bash", "-c"]
 
-# DTK environment, baked as ENV. GitHub Actions container steps run with `sh`,
-# which ignores the base image's profile/bashrc `source /opt/dtk/env.sh`, so the
-# essentials that `import torch` needs must be explicit. Re-sync with the base
-# image's /opt/dtk/env.sh when the DTK package changes.
-ENV ROCM_PATH=/opt/dtk \
-    DTKROOT=/opt/dtk \
-    HIP_PATH=/opt/dtk/hip \
-    HYHAL_PATH=/opt/hyhal
-ENV PATH=/opt/dtk/bin:/opt/dtk/hip/bin:/opt/dtk/llvm/bin:/opt/hyhal/bin:${PATH}
-ENV LD_LIBRARY_PATH=/opt/dtk/lib:/opt/dtk/lib64:/opt/dtk/hip/lib:/opt/dtk/llvm/lib:/opt/hyhal/lib:/opt/hyhal/lib64:${LD_LIBRARY_PATH}
+# No explicit DTK env is baked here: the base image's /opt/dtk/env.sh is sourced
+# by the login shell (`bash -lc`) that ops-test and the import-verify run under,
+# which sets ROCM_PATH / HIP_PATH / LD_LIBRARY_PATH for torch. Re-add an explicit
+# ENV block (ROCM_PATH, DTKROOT, HIP_PATH, HYHAL_PATH, PATH, LD_LIBRARY_PATH) only
+# if a non-login `sh` context is found to need it.
 
 # System libraries the base image lacks. The Hygon torch wheel forces
 # C10_USE_GFLAGS / C10_USE_GLOG in its CMake macros, so anything that includes
@@ -72,6 +70,7 @@ RUN set -eux; \
 
 ARG VLLM_VERSION=0.33.0+dtk2610.torch2130.2612041232.g6d95a5
 ARG AITER_VERSION=0.1.9+dtk2610.torch2130.2612041227.g4c011b
+ARG HCU_VLLM_DAS_PLUGIN_VERSION=0.33.0+hcu.2612091032.g3be495
 ARG DTK_INDEX_URL=https://pypi.sourcefind.cn/nightly/dtk/
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
@@ -169,6 +168,25 @@ RUN uv pip install \
         --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
         "aiter==${AITER_VERSION}"
+
+# HYGON DAS vLLM plugin: the DAS model / quantization extensions (module
+# hcu_vllm_das) that the serving and operator paths dispatch to on top of the
+# dtk-tagged vLLM. Deps-on pulls its two companion vendor wheels from the same
+# dtk nightly index -- hcu-adapter (the actual vLLM platform plugin; it owns the
+# vllm.platform_plugins entry point and loads these extensions via its own
+# hcu_adapter.extensions group) and the co-versioned sgl-kernel HIP wheel it
+# requires. --excludes drops the torch==2.13.0 / triton==3.7.0 pins those wheels
+# carry so the base vendor torch 2.13.0 and the pinned /opt/flagtree FlagTree are
+# kept (same contract as the vLLM and aiter steps); packaging resolves from the
+# extra mirror. Bump the pin via HCU_VLLM_DAS_PLUGIN_VERSION.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
+        --extra-index-url "${EXTRA_PYPI}" \
+        "hcu-vllm-das-plugin==${HCU_VLLM_DAS_PLUGIN_VERSION}"
 
 # aiter code-object version. Per .github/scripts/install/hygon.sh: the DTK
 # runtime only executes code objects older than v4, while aicc emits v4 by

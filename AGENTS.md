@@ -344,8 +344,7 @@ packages, so a single per-vendor cache lets them share one set of wheels.
 Notes for debugging and future changes:
 
 - `output_base_dir` comes from the backend config under
-  `.github/configs/backends/`. It is `/data/github-outputs` on most runners and
-  `/home/github-outputs` on THead/PPU-ZW810E, which lack `/data`.
+  `.github/configs/backends/`. It is `/data/github-outputs` on every runner.
 - The cache keys on package version plus wheel URL/hash. A cold (first) run
   downloads and populates the cache; warm (later) runs reuse it and skip the
   network. A version bump re-downloads only the changed package.

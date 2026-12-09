@@ -970,8 +970,7 @@ UV_LINK_MODE  = copy
 ```
 
 - `<output_base_dir>` 取自后端自身在 `backends/<NAME>.yaml` 中的持久输出路径：
-  每个后端默认为 `/data/github-outputs`；THead（`PPU-ZW810E`）没有 `/data`
-  挂载，因此为 `/home/github-outputs`。
+  每个后端均为 `/data/github-outputs`。
 - `<vendor>` 是小写的 `FLAGOS_GPU_VENDOR`（例如 `nvidia`、`metax`、`ascend`）。
   缓存仅按厂商区分，不按仓库区分：同一厂商上的不同目标仓库安装的厂商软件包几乎相同，
   因此单一的按厂商缓存可让它们共享同一套 wheel，最大化复用。
@@ -1129,7 +1128,7 @@ MLU590-M9DE/寒武纪、P800/昆仑芯、W7900D/AMD、TX8110/清微智能和 S60
 | `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree` | 自动检测 | `/data/github-outputs` |
 | `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads` | 自动检测 | `/data/github-outputs` |
 | `BI-V150` | Iluvatar | `v150-flaggems-weekly` | `flagtree-iluvatar` | 自动检测 | `/data/github-outputs` |
-| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | 自动检测 | `/home/github-outputs` |
+| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | 自动检测 | `/data/github-outputs` |
 | `MLU590-M9DE` | Cambricon | `mlu590-m9de-flaggems-weekly` | 镜像自带 | 自动检测 | `/data/github-outputs` |
 | `P800` | KunLunXin | `p800-flaggems-weekly` | `flagtree-kunlunxin` | 自动检测 | `/data/github-outputs` |
 | `W7900D` | AMD | `w7900d-flaggems-weekly` | `flagtree-amd` | 自动检测 | `/data/github-outputs` |

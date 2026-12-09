@@ -1084,8 +1084,7 @@ UV_LINK_MODE  = copy
 ```
 
 - `<output_base_dir>` is the backend's own durable output path from
-  `backends/<NAME>.yaml`: `/data/github-outputs` on every backend, and
-  `/home/github-outputs` on THead (`PPU-ZW810E`), which has no `/data` mount.
+  `backends/<NAME>.yaml`: `/data/github-outputs` on every backend.
 - `<vendor>` is the lowercased `FLAGOS_GPU_VENDOR` (for example `nvidia`,
   `metax`, `ascend`). The cache is keyed by vendor only, not by repository:
   different target repositories on the same vendor install nearly identical
@@ -1269,7 +1268,7 @@ backend YAML file.
 | `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
 | `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads` | detected | `/data/github-outputs` |
 | `BI-V150` | Iluvatar | `v150-flaggems-weekly` | `flagtree-iluvatar` | detected | `/data/github-outputs` |
-| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | detected | `/home/github-outputs` |
+| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | detected | `/data/github-outputs` |
 | `MLU590-M9DE` | Cambricon | `mlu590-m9de-flaggems-weekly` | image-provided | detected | `/data/github-outputs` |
 | `P800` | KunLunXin | `p800-flaggems-weekly` | `flagtree-kunlunxin` | detected | `/data/github-outputs` |
 | `W7900D` | AMD | `w7900d-flaggems-weekly` | `flagtree-amd` | detected | `/data/github-outputs` |

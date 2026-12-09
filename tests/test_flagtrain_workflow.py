@@ -269,9 +269,9 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     },
                 )
         self.assertEqual(
-            self.upgrade_dep(
-                flaggems_vllm_by_name["BW1000"], "flagtree-hcu-dtk2610"
-            )["version"],
+            self.upgrade_dep(flaggems_vllm_by_name["BW1000"], "flagtree-hcu-dtk2610")[
+                "version"
+            ],
             "0.7.1.dev20261208",
         )
         self.assertEqual(

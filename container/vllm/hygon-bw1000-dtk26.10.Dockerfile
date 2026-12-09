@@ -51,6 +51,12 @@ ARG no_proxy=
 
 SHELL ["/bin/bash", "-c"]
 
+# The DAS vLLM / aiter / plugin wheels are very large ROCm/HIP builds served from
+# the sourcefind nightly index; raise uv's 30s default per-request timeout so a
+# slow download is not cut off. This build failed downloading the vllm DAS wheel
+# with "network timeout (current value: 30s)".
+ENV UV_HTTP_TIMEOUT=600
+
 # No explicit DTK env is baked here: the base image's /opt/dtk/env.sh is sourced
 # by the login shell (`bash -lc`) that ops-test and the import-verify run under,
 # which sets ROCM_PATH / HIP_PATH / LD_LIBRARY_PATH for torch. Re-add an explicit

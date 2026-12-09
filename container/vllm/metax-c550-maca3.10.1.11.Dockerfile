@@ -38,6 +38,12 @@ ARG no_proxy=
 ENV MACA_DIRECT_DISPATCH=1 \
     FLAGTREE_BACKEND=metax
 
+# Large vendor/FlagOS wheels (the torch 2.10 rollback wheel, vllm_metax) download
+# from slow MetaX / FlagOS indexes; raise uv's 30s default per-request timeout so
+# a slow body read is not cut off mid-stream. The first 0.30 build failed exactly
+# here -- a torch-wheel body read from repos.metax-tech.com dropped.
+ENV UV_HTTP_TIMEOUT=600
+
 # Package indexes. FlagOS daily carries FlagTree/FlagGems dev wheels; the MetaX
 # vendor wheels are pinned direct URLs below. A public China mirror is the extra
 # index for xgrammar and upstream vLLM. All .net/.cn indexes stay off any proxy

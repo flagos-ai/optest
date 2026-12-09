@@ -162,6 +162,25 @@ RUN uv pip install \
         --allow-insecure-host resource.flagos.net \
         "flag-gems==${FLAGGEMS_PIN}"
 
+# flagos-optest test-harness deps (pytest + the distro runtime requirement),
+# installed BEFORE the vendor DAS vLLM / aiter / plugin stack below. Once that
+# stack is installed, the interpreter imports a torch/amdsmi path at startup that
+# needs the host-mounted libamd_smi.so (/opt/hyhal), which is absent during
+# `docker build`, so uv's `--python` probe can no longer start it ("Failed to
+# inspect Python interpreter ... Unable to find libamd_smi.so"). These two are
+# pure-Python and independent of that stack, so installing them here -- while the
+# interpreter is still probe-able -- sidesteps that build-time failure. --excludes
+# keeps the base numpy/torch and the /opt/flagtree FlagTree out of resolution;
+# generic packages resolve from the public China mirror.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${EXTRA_PYPI}" \
+        "pytest>=7.1.0" \
+        "distro>=1.9.0"
+
 # Vendor DAS vLLM (ROCm/HIP build). Deps-on so vLLM's pure-Python requirements
 # resolve from the extra mirror; the base's vendor torch 2.13.0 already satisfies
 # the wheel's torch line, so uv keeps it and the baked matrix stands. --excludes
@@ -212,19 +231,5 @@ RUN uv pip install \
 # persists this through GITHUB_ENV; the standalone image carries it as a
 # persistent ENV so the setting survives into any `docker run`.
 ENV AITER_CODE_OBJECT_VERSION=5
-
-# flagos-optest test-harness deps (installed last): the optest operator tests
-# run under pytest, and distro is an optest runtime requirement. Both are
-# pure-Python; --excludes keeps the base numpy/torch and the /opt/flagtree
-# FlagTree triton out of resolution. Generic packages, so they resolve from the
-# public China mirror rather than the DTK nightly index.
-RUN uv pip install \
-        --python "$(command -v python3 || command -v python)" \
-        --no-cache --break-system-packages \
-        --index-strategy unsafe-best-match \
-        --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${EXTRA_PYPI}" \
-        "pytest>=7.1.0" \
-        "distro>=1.9.0"
 
 WORKDIR /workspace

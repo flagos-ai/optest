@@ -155,10 +155,11 @@ RUN uv pip install --python /flagos/bin/python \
 # Test/runtime deps that vLLM would normally pull in but the --no-deps install
 # above skips. vllm._custom_ops imports requests, whose absence fails the
 # persistent_topk / scaled_int8_quant benchmarks at import; psutil's absence makes
-# fused_experts_impl select 0 cases and kda_recoverssm_verify fail. Pin the
-# versions from the vendor 0.30 environment.
+# fused_experts_impl select 0 cases and kda_recoverssm_verify fail.
+# vllm.utils.hashing imports cbor2 when GLM5Next loads its configuration.
 RUN uv pip install --python /flagos/bin/python \
         --index-url "${EXTRA_PYPI}" \
         --index-strategy unsafe-best-match \
         "requests==2.34.2" \
-        "psutil==7.2.2"
+        "psutil==7.2.2" \
+        "cbor2==6.3.0"

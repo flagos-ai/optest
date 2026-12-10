@@ -333,10 +333,69 @@ jobs:
       # NEVER enable push without explicit confirmation. When verify is off the
       # gate skips it (inputs.verify != true); when verify ran it must succeed.
       - name: Push image
+        id: push
         if: ${{ inputs.push && steps.build.outcome == 'success' && (inputs.verify != true || steps.verify.outcome == 'success') }}
         run: |
-          docker push "${{ matrix.image_tag }}"
-          echo "Pushed: ${{ matrix.image_tag }}"
+          set -euo pipefail
+          img="${{ matrix.image_tag }}"
+          docker push "${img}"
+          echo "Pushed: ${img}"
+
+          # Capture the registry content digest so the manifest can pin the exact
+          # immutable image (`image@sha256:...`), not just the mutable tag. docker
+          # records a RepoDigest for the pushed repo after a successful push; read
+          # the one matching this repo. Best-effort: a miss leaves the digest empty
+          # and never fails the push.
+          repo="${img%:*}"
+          digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${img}" 2>/dev/null \
+            | sed -n "s#^${repo}@\(sha256:[0-9a-f]\{64\}\)\$#\1#p" | head -n1 || true)"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          if [ -n "${digest}" ]; then
+            echo "Digest: ${digest}"
+          else
+            echo "WARNING: could not determine the pushed image digest." >&2
+          fi
+
+      # -- Record the pushed image for the live manifest -----------------------
+      # Only a step that actually pushed reaches here (if gated on the push
+      # step's success), so every record maps to an image really on Harbor.
+      # image_manifest.py derives the stem/tag from --image and parses the base
+      # image from the checked-out Dockerfile. The update-manifest job below
+      # aggregates these per-image records into container/IMAGES.md.
+      - name: Record pushed image
+        id: record
+        if: ${{ steps.push.outcome == 'success' }}
+        run: |
+          set +x
+          # Artifact names must be unique per matrix entry; the image-tag stem can
+          # recur across runs, so slug the FULL reference (drop the registry path,
+          # turn ':' and '.' into '-') into a filesystem/artifact-safe name.
+          img="${{ matrix.image_tag }}"
+          slug="$(printf '%s' "${img}" | sed -e 's#.*/##' -e 's#[:.]#-#g')"
+          echo "slug=${slug}" >> "$GITHUB_OUTPUT"
+
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          mkdir -p /tmp/image-records
+          python container/scripts/image_manifest.py emit-record \
+            --app "${{ matrix.app }}" \
+            --vendor "${{ matrix.vendor }}" \
+            --backend "${{ matrix.backend }}" \
+            --image "${img}" \
+            --dockerfile "${{ matrix.dockerfile }}" \
+            --commit "${{ github.sha }}" \
+            --run-url "${run_url}" \
+            --digest "${{ steps.push.outputs.digest }}" \
+            --out "/tmp/image-records/${slug}.json"
+          cat "/tmp/image-records/${slug}.json"
+
+      - name: Upload image record
+        if: ${{ steps.push.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-record-${{ steps.record.outputs.slug }}
+          path: /tmp/image-records/${{ steps.record.outputs.slug }}.json
+          if-no-files-found: error
+          retention-days: 7
 
       # -- Summary annotation --------------------------------------------------
       - name: Annotate job summary
@@ -369,3 +428,95 @@ jobs:
       - name: Docker logout
         if: always()
         run: docker logout "${{ env.HARBOR_HOST }}" || true
+
+  # ---------------------------------------------------------------------------
+  # Job 3: aggregate the per-image records into the live image manifest.
+  #
+  # Runs on a GitHub-hosted runner (no GPU / Harbor needed) after a push run and
+  # commits the manifest to the dedicated, UNPROTECTED `container-images` data
+  # branch. main stays PR-only and never churns here; container/README.md links
+  # to IMAGES.md on this branch for the always-latest view, and the branch's
+  # commit log is the change history.
+  #
+  #   container/images.json          machine-readable source of truth (latest per stem)
+  #   container/images-history.jsonl append-only log of every push ever recorded
+  #   container/IMAGES.md            rendered per-app view (generated, never hand-edited)
+  #
+  # `!cancelled()` lets a partial push (some matrix entries failed) still record
+  # the images that did publish; the merge no-ops when no records were produced.
+  # ---------------------------------------------------------------------------
+  update-manifest:
+    name: Update image manifest
+    needs: [set-matrix, build]
+    if: ${{ !cancelled() && inputs.push }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Serialize concurrent manifest updates so two runs never race the single
+    # container-images branch.
+    concurrency:
+      group: container-images-manifest
+      cancel-in-progress: false
+    steps:
+      - name: Checkout optest
+        uses: actions/checkout@v4
+        with:
+          # fetch-depth 0 makes an existing container-images ref visible for the
+          # branch switch below; persisted credentials let the push authenticate.
+          fetch-depth: 0
+
+      - name: Download image records
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/records
+          pattern: image-record-*
+          merge-multiple: true
+
+      - name: Update the container-images data branch
+        run: |
+          set -euo pipefail
+
+          records_dir=/tmp/records
+          if [ ! -d "${records_dir}" ] || [ -z "$(ls -A "${records_dir}" 2>/dev/null)" ]; then
+            echo "No image records were produced (nothing pushed); nothing to update."
+            exit 0
+          fi
+
+          # Run the manifest tooling from the CURRENT workflow ref, never a stale
+          # copy that may exist on the data branch. Copy it out before switching
+          # branches, which replaces the working tree with the data-branch content.
+          cp container/scripts/image_manifest.py /tmp/image_manifest.py
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Switch to the dedicated data branch, creating it empty on first run.
+          if git show-ref --verify --quiet refs/remotes/origin/container-images; then
+            git checkout -B container-images origin/container-images
+          else
+            echo "container-images branch is absent; creating it."
+            git checkout --orphan container-images
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p container
+
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          python /tmp/image_manifest.py merge \
+            --manifest container/images.json \
+            --records "${records_dir}" \
+            --history container/images-history.jsonl \
+            --render container/IMAGES.md \
+            --repo-url "${{ github.server_url }}/${{ github.repository }}" \
+            --generated-run-url "${run_url}"
+
+          git add container/images.json container/images-history.jsonl container/IMAGES.md
+          if git diff --cached --quiet; then
+            echo "Manifest already up to date; nothing to commit."
+            exit 0
+          fi
+          git commit \
+            -m "chore(container): record pushed images from run ${{ github.run_id }}" \
+            -m "Source: ${run_url}"
+          git push origin HEAD:container-images

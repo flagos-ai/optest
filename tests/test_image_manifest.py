@@ -99,10 +99,7 @@ class ParseBaseImageTest(unittest.TestCase):
         )
 
     def test_stops_scanning_at_first_from(self):
-        path = self._write(
-            "FROM scratch\n"
-            "ARG BASE_IMAGE=should-not-be-read\n"
-        )
+        path = self._write("FROM scratch\nARG BASE_IMAGE=should-not-be-read\n")
         self.assertEqual(IM.parse_base_image(path), "")
 
     def test_absent_file_yields_empty_string(self):
@@ -142,9 +139,7 @@ class EmitRecordTest(unittest.TestCase):
             commit="78d2071b",
             run_url=RUN_URL,
         )
-        self.assertRegex(
-            record["built_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"
-        )
+        self.assertRegex(record["built_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
     def test_digest_passed_through_and_defaults_to_empty(self):
         digest = "sha256:" + "b" * 64
@@ -232,9 +227,7 @@ class MergeRecordsTest(unittest.TestCase):
             make_record(
                 app="vllm", image_tag_stem="vllm0.33.0-thead-ppu-zw810e-ppu2.2.1"
             ),
-            make_record(
-                app="vllm", image_tag_stem="vllm0.32.0-ascend-910b-cann9.2.1"
-            ),
+            make_record(app="vllm", image_tag_stem="vllm0.32.0-ascend-910b-cann9.2.1"),
         ]
         merged = IM.merge_records(IM.empty_manifest(), records)
         apps = [img["app"] for img in merged["images"]]
@@ -360,9 +353,7 @@ class ManifestIoTest(unittest.TestCase):
 
     def test_load_records_from_directory_and_list_payload(self):
         with tempfile.TemporaryDirectory() as d:
-            (Path(d) / "a.json").write_text(
-                json.dumps(make_record()), encoding="utf-8"
-            )
+            (Path(d) / "a.json").write_text(json.dumps(make_record()), encoding="utf-8")
             (Path(d) / "b.json").write_text(
                 json.dumps([make_record(app="sglang"), make_record(app="megatron")]),
                 encoding="utf-8",
@@ -378,17 +369,28 @@ class CliTest(unittest.TestCase):
             IM.main(
                 [
                     "emit-record",
-                    "--app", "vllm",
-                    "--vendor", "hygon",
-                    "--backend", "BW1000",
-                    "--image", HYGON_IMAGE,
-                    "--dockerfile", "container/vllm/hygon-bw1000-dtk26.10.Dockerfile",
-                    "--commit", "78d2071b",
-                    "--run-url", RUN_URL,
-                    "--built-at", "2026-12-08T00:00:00Z",
-                    "--base-image", "rt:1",
-                    "--digest", "sha256:" + "e" * 64,
-                    "--out", str(out),
+                    "--app",
+                    "vllm",
+                    "--vendor",
+                    "hygon",
+                    "--backend",
+                    "BW1000",
+                    "--image",
+                    HYGON_IMAGE,
+                    "--dockerfile",
+                    "container/vllm/hygon-bw1000-dtk26.10.Dockerfile",
+                    "--commit",
+                    "78d2071b",
+                    "--run-url",
+                    RUN_URL,
+                    "--built-at",
+                    "2026-12-08T00:00:00Z",
+                    "--base-image",
+                    "rt:1",
+                    "--digest",
+                    "sha256:" + "e" * 64,
+                    "--out",
+                    str(out),
                 ]
             )
             record = json.loads(out.read_text(encoding="utf-8"))
@@ -401,13 +403,20 @@ class CliTest(unittest.TestCase):
             IM.main(
                 [
                     "emit-record",
-                    "--app", "sglang",
-                    "--vendor", "hygon",
-                    "--backend", "BW1000",
-                    "--image", "h/p/sglang0.5.18-hygon:tag1",
-                    "--dockerfile", "container/sglang/x.Dockerfile",
-                    "--commit", "abc",
-                    "--run-url", RUN_URL,
+                    "--app",
+                    "sglang",
+                    "--vendor",
+                    "hygon",
+                    "--backend",
+                    "BW1000",
+                    "--image",
+                    "h/p/sglang0.5.18-hygon:tag1",
+                    "--dockerfile",
+                    "container/sglang/x.Dockerfile",
+                    "--commit",
+                    "abc",
+                    "--run-url",
+                    RUN_URL,
                 ]
             )
         record = json.loads(buffer.getvalue())
@@ -429,11 +438,16 @@ class CliTest(unittest.TestCase):
                 IM.main(
                     [
                         "merge",
-                        "--manifest", str(manifest),
-                        "--records", str(record_file),
-                        "--history", str(history),
-                        "--render", str(rendered),
-                        "--generated-run-url", RUN_URL,
+                        "--manifest",
+                        str(manifest),
+                        "--records",
+                        str(record_file),
+                        "--history",
+                        str(history),
+                        "--render",
+                        str(rendered),
+                        "--generated-run-url",
+                        RUN_URL,
                     ]
                 )
             self.assertIn("Merged 1 record(s)", buffer.getvalue())
@@ -448,8 +462,10 @@ class CliTest(unittest.TestCase):
                 IM.main(
                     [
                         "render",
-                        "--manifest", str(manifest),
-                        "--out", str(rendered),
+                        "--manifest",
+                        str(manifest),
+                        "--out",
+                        str(rendered),
                     ]
                 )
             self.assertIn("Rendered", buffer.getvalue())

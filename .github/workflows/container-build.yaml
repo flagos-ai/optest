@@ -293,7 +293,7 @@ jobs:
             vllm/hygon)
               checks='import torch, vllm' ;;
             vllm/mthreads)
-              checks='import torch_musa, torch, vllm, vllm_musa; assert torch.musa.is_available()' ;;
+              checks='import os; import torch_musa, torch, vllm, vllm_musa, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
             vllm/thead)
               checks='import torch, vllm, vllm_sail' ;;
             vllm/nvidia | vllm/iluvatar)

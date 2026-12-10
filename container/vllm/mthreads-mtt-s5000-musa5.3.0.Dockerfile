@@ -26,13 +26,12 @@
 #
 # One image-prep step mirrors .github/scripts/install/mthreads.sh: apt-install
 # g++-12 / libstdc++-12-dev / intel-mkl (the MUSA toolchain and the MKL the
-# vendor torch links against). That script's ld.so.conf.d MUSA-lib registration,
-# apache-tvm-ffi pin and torchada box patch are intentionally deferred -- the base
-# image already resolves the MUSA runtime libraries (the import verify passes), so
-# the loader-cache step is re-added only if a miss is observed.
+# vendor torch links against). The loader-cache setup and torchada header patch
+# remain in the OPTest vendor preparation script. The MUSA-specific TVM FFI is
+# installed explicitly below.
 #
-# Verify goal: `import torch_musa, torch, vllm, vllm_musa, flag_gems` and
-# `torch.musa.is_available()` with no error.
+# Verify goal: import the MUSA torch/vLLM and MATE/TileLang/TVM FFI stacks,
+# confirm a visible GPU and resolve the vendor FFI's MUSA toolkit directory.
 #
 # See container/README.md "Standalone per-vendor Dockerfiles".
 
@@ -56,8 +55,8 @@ ENV UV_HTTP_TIMEOUT=600
 
 # System libraries the base image lacks, for the MUSA vendor stack: the C++
 # toolchain target extensions compile with and the MKL the vendor torch was
-# linked against. Mirrors .github/scripts/install/mthreads.sh (its apache-tvm-ffi
-# pin and torchada box patch are intentionally deferred).
+# linked against. Mirrors the system packages in
+# .github/scripts/install/mthreads.sh; its torchada box patch remains there.
 #
 # Point apt at a China mirror (Tsinghua) first, matching the ascend image: the
 # base ships the official archive/security.ubuntu.com sources, slow and flaky
@@ -79,6 +78,11 @@ ARG MATE_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/mate/0.2.8.post2/mate-
 ARG TILELANG_MUSA_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/tilelang-musa/0.1.12%2Bmusa.5/tilelang_musa-0.1.12%2Bmusa.5-cp38-abi3-linux_x86_64.whl#sha256=dcab436758a669be227beee0af41f0fad63a9e87be964bdc7a04fe7d5d427374
 ARG MTHREADS_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-mthreads/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
+
+# TVM FFI imports ml_dtypes without declaring it. Keep the verified NumPy-1.26
+# compatible build in every deps-on resolution; excluding numpy alone does not
+# prevent a newer ml_dtypes wheel from requiring the NumPy-2 C API.
+ARG ML_DTYPES_PIN=0.5.4
 
 # FlagTree (triton fork) for this runtime, pinned to the latest FlagOS daily
 # build. The daily repo is a proxying Nexus index on resource.flagos.net (a .net
@@ -171,7 +175,8 @@ RUN uv pip install \
         --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}" \
-        "${VLLM_MUSA_WHEEL}"
+        "${VLLM_MUSA_WHEEL}" \
+        "ml_dtypes==${ML_DTYPES_PIN}"
 
 # Native MATE kernels the operator tests rely on, plus the tilelang-musa wheel.
 # apache-tvm-ffi is excluded from this resolution (see UV_EXCLUDE_PKGS) so MATE's
@@ -186,7 +191,8 @@ RUN uv pip install \
         --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
         "${MATE_WHEEL}" \
-        "${TILELANG_MUSA_WHEEL}"
+        "${TILELANG_MUSA_WHEEL}" \
+        "ml_dtypes==${ML_DTYPES_PIN}"
 
 # Pin the MUSA apache-tvm-ffi (the vendor build exposing _find_musa_home). MATE's
 # deps-on resolution would otherwise leave the generic PyPI apache-tvm-ffi, whose
@@ -214,6 +220,7 @@ RUN uv pip install \
         --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${EXTRA_PYPI}" \
         "pytest>=7.1.0" \
-        "distro>=1.9.0"
+        "distro>=1.9.0" \
+        "ml_dtypes==${ML_DTYPES_PIN}"
 
 WORKDIR /workspace

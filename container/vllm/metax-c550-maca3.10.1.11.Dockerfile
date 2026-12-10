@@ -110,7 +110,7 @@ RUN uv pip install --python /flagos/bin/python --no-deps \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         --index-strategy unsafe-best-match \
         "${VLLM_WHEEL}" \
-        "xgrammar==0.2.8" \
+        "xgrammar==0.2.9" \
         "${APACHE_TVM_FFI_WHEEL}" \
         "${MCOPLIB_WHEEL}" \
         "${VLLM_METAX_WHEEL}"
@@ -151,3 +151,14 @@ RUN uv pip install --python /flagos/bin/python \
         "scikit-learn>=1.4,<2.0" \
         "xgboost==3.3.0" \
         "numpy<2"
+
+# Test/runtime deps that vLLM would normally pull in but the --no-deps install
+# above skips. vllm._custom_ops imports requests, whose absence fails the
+# persistent_topk / scaled_int8_quant benchmarks at import; psutil's absence makes
+# fused_experts_impl select 0 cases and kda_recoverssm_verify fail. Pin the
+# versions from the vendor 0.30 environment.
+RUN uv pip install --python /flagos/bin/python \
+        --index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        "requests==2.34.2" \
+        "psutil==7.2.2"

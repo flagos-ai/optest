@@ -159,6 +159,7 @@ def _generate_result_directory(tmp_path, monkeypatch):
     performance = run_tests.run_benchmark_q(0, "add")
     final_data = {
         "timestamp": "2026-11-20 00:00:00",
+        "speedup_source": "origin",
         "total_duration": "0:00:01",
         "total_ops": 1,
         "accuracy_counts": run_tests.count_op_statuses(

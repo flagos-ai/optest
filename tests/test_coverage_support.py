@@ -120,14 +120,14 @@ def test_performance_report_all_result_shapes(tmp_path):
     }
     native_file = _write_perf(tmp_path, native)
     # speedup always uses the on-machine benchmark result (measured speedup).
-    # Shape1 uses speedup=2.0, shape2 uses 1.0, mean is (2.0 + 1.0) / 2 = 1.5.
+    # Shape [1,2] uses speedup=2.0, shape [2] uses 1.0, mean is (2.0 + 1.0) / 2 = 1.5.
     result = performance_report.parse_perf_data("add", native_file)
     assert result["status"] == "Passed"
     assert result["data"]["fp32"]["speedup"] == 1.5
     assert result["data"]["custom"]["result"] == "Unknown"
     # Both speedup and compared_speedup are preserved in shape details.
-    assert result["data"]["fp32"]["details"]["shape1"]["speedup"] == 2.0
-    assert result["data"]["fp32"]["details"]["shape1"]["compared_speedup"] == 3.0
+    assert result["data"]["fp32"]["details"]["[1,2]"]["speedup"] == 2.0
+    assert result["data"]["fp32"]["details"]["[1,2]"]["compared_speedup"] == 3.0
 
     compared = {
         "add": {

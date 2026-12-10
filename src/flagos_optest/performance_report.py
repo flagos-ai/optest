@@ -137,7 +137,7 @@ def parse_perf_data(op, result_file):
                 "speedup": None,
             },
         )
-        details = dtype_result["details"]
+        details: dict[str, dict[str, Any]] = dtype_result["details"]  # type: ignore[assignment]
         for res in item.get("result", []):
             shape = str(res.get("shape_detail", "Unknown")).replace(" ", "")
             details.setdefault(shape, {})

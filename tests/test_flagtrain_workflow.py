@@ -201,7 +201,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         flaggems_vllm = self.build_matrix(
             "FlagGems-vllm",
-            vendors="Ascend,THead,Iluvatar,Hygon,MThreads,Enflame",
+            vendors="Ascend,MetaX,THead,Iluvatar,Hygon,MThreads,Enflame",
         )
         flaggems_vllm_by_name = {
             backend["name"]: backend for backend in flaggems_vllm["include"]
@@ -223,7 +223,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["MTT-S5000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261209-b4434d5c",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261210-0045980e",
+        )
+        self.assertEqual(
+            flaggems_vllm_by_name["C550"]["container_image"],
+            "harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e",
         )
         self.assertEqual(
             flaggems_vllm_by_name["910B"]["container_image"],

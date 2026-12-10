@@ -96,14 +96,19 @@ ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
 ARG FLAGTREE_PIN=0.7.1.dev20261207
 
-# Packages the runtime base / side-dir already provide and that must never be
-# reinstalled or clobbered: the base torch and numpy, and the FlagTree triton in
-# the /opt/flagtree tree (activated via PYTHONPATH, not on the build-time
-# sys.path). The list is written to a file and passed to every
-# `uv pip install --excludes` below, which drops the named packages from
-# resolution with no error even when a wheel requires them, so the base versions
-# stay. Override the build-arg to tune the set.
-ARG UV_EXCLUDE_PKGS="numpy torch triton"
+# Packages dropped from every MATE / vLLM resolution below. The list is written
+# to a file and passed to each `uv pip install --excludes`, which omits the named
+# packages from resolution with no error even when a wheel requires them:
+#   - numpy, torch, triton: provided by the runtime base and the /opt/flagtree
+#     tree (activated via PYTHONPATH, not the build-time sys.path), and must never
+#     be reinstalled or clobbered, so the base versions stay.
+#   - apache-tvm-ffi: MATE's deps-on install would otherwise resolve the generic
+#     PyPI build, which only exposes _find_cuda_home and breaks the MUSA JIT paths
+#     (grouped_topk / qsa_select_paged_decode fail for a missing _find_musa_home).
+#     It is excluded from resolution here and the MUSA-specific build is
+#     force-installed explicitly after MATE (see below).
+# Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton apache-tvm-ffi"
 
 # Bootstrap a uv new enough for --excludes (a cached no-op when the base image
 # already ships one) and write the exclude list, one bare name per line.
@@ -168,8 +173,10 @@ RUN uv pip install \
         "${VLLM_WHEEL}" \
         "${VLLM_MUSA_WHEEL}"
 
-# Native MATE kernels the operator tests rely on; mate pulls in tilelang-musa
-# and the apache-tvm-ffi build it needs.
+# Native MATE kernels the operator tests rely on, plus the tilelang-musa wheel.
+# apache-tvm-ffi is excluded from this resolution (see UV_EXCLUDE_PKGS) so MATE's
+# deps-on step cannot pull the generic PyPI build; the MUSA apache-tvm-ffi is
+# force-installed in the dedicated step below.
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages \
@@ -180,6 +187,20 @@ RUN uv pip install \
         --allow-insecure-host resource.flagos.net \
         "${MATE_WHEEL}" \
         "${TILELANG_MUSA_WHEEL}"
+
+# Pin the MUSA apache-tvm-ffi (the vendor build exposing _find_musa_home). MATE's
+# deps-on resolution would otherwise leave the generic PyPI apache-tvm-ffi, whose
+# CUDA-only _find_cuda_home breaks the MUSA JIT paths (grouped_topk /
+# qsa_select_paged_decode). Force-reinstall the MUSA build from the MThreads
+# direct index so the final image always carries it; --no-deps keeps the base
+# torch stack untouched.
+ARG APACHE_TVM_FFI_MUSA=0.1.11.post1+musa.1
+ARG MUSA_DIRECT_INDEX_URL=https://dl.mthreads.com/repo/api/pypi/pypi/simple
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps --force-reinstall \
+        --index-url "${MUSA_DIRECT_INDEX_URL}" \
+        "apache-tvm-ffi==${APACHE_TVM_FFI_MUSA}"
 
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are

@@ -1137,7 +1137,6 @@ def run_benchmark_q(gpu_id, op):
         "data_file": str(result_file.relative_to(CFG.output_dir)),
         "data": {},
     }
-    speedup_source = getattr(CFG, "speedup_source", "origin")
     record.update(parse_perf_data(op, result_file))
     invalid = invalid_latency_cases(record.get("data", {}))
     if invalid:

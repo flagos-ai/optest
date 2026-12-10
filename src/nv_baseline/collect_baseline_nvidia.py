@@ -599,7 +599,9 @@ def _dumps(obj, indent=2, level=0):
             return "{}"
         if all(_is_leaf(v) for v in obj.values()):
             return json.dumps(
-                obj, ensure_ascii=False, separators=(", ", ": "),
+                obj,
+                ensure_ascii=False,
+                separators=(", ", ": "),
                 default=_json_default,
             )
         items = [

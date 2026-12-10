@@ -19,13 +19,15 @@ container/
     metax-c550-maca3.10.1.11.Dockerfile       # vendor adapter: vllm_metax
     hygon-bw1000-dtk26.10.Dockerfile          # vendor adapter: vllm-hcu (DAS)
     mthreads-mtt-s5000-musa5.3.0.Dockerfile   # vendor adapter: vllm_musa
-    nvidia-h800-cuda13.0.3.Dockerfile         # FlagOS plugin-FL (real CUDA vllm)
-    iluvatar-bi-v150-corex5.0.1.Dockerfile    # FlagOS plugin-FL
-    thead-ppu-zw810e-ppu2.2.1.Dockerfile      # FlagOS plugin-FL
+    thead-ppu-zw810e-ppu2.2.1.Dockerfile      # FlagOS plugin-FL (upstream vllm + flaggems-vllm)
+    ascend-910b-cann9.2.1.Dockerfile          # empty FlagOS vllm + vendor vllm-ascend
+    enflame-s60-tops1.9.29.Dockerfile         # empty FlagOS vllm (+flagos wheel)
   sglang/
     hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheels: sglang 0.5.18+flagos
+    enflame-s60-tops1.9.29.Dockerfile         # seed: blocked on flagos-pypi-enflame sglang wheels
   megatron/
     hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheel: megatron-core[rl] 0.18.2
+    enflame-s60-tops1.9.29.Dockerfile         # FlagOS wheel: megatron-core[rl] 0.18.2
   scripts/
     discover_images.py                         # glob + header -> build matrix
     image_manifest.py                          # record pushed images -> IMAGES.md
@@ -42,7 +44,7 @@ Every standalone Dockerfile begins with two greppable header lines before its
 `FROM`, then defaults its own base image:
 
 ```dockerfile
-# image-tag: vllm0.29.0-metax-c550-maca3.10.1.11
+# image-tag: vllm0.30.0-metax-c550-maca3.10.1.11
 # runner-backend: C550
 ARG BASE_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0
 FROM ${BASE_IMAGE}
@@ -63,7 +65,7 @@ base dir from the backend YAML, and prints the GitHub Actions
 hard error, so a typo cannot silently drop an image or produce a runner-less job.
 
 ```bash
-# All images (8), or filter by app / stem substring.
+# All images (10), or filter by app / stem substring.
 python container/scripts/discover_images.py --app all
 python container/scripts/discover_images.py --app vllm --target metax
 ```
@@ -114,7 +116,7 @@ commands and download sources.
 
 With `verify=true`, a single `docker run` imports what each family provides — no
 server, no fastapi. For example metax asserts `import vllm, vllm_metax, flagcx`
-and vLLM `0.29.0`; the FlagOS plugin-FL images assert `import torch, flag_gems,
+and vLLM `0.30.0`; the FlagOS plugin-FL images assert `import torch, flag_gems,
 vllm`; the hygon sglang/megatron images assert `import torch, sglang` and
 `import megatron.core`.
 
@@ -353,14 +355,14 @@ images re-pin `flag-gems`. See `AGENTS.md` ("FlagGems overlay").
 `harbor.baai.ac.cn/flaggems/<image-tag>:<YYYYMMDD>-<sha8>`
 
 Example:
-`harbor.baai.ac.cn/flaggems/vllm0.29.0-metax-c550-maca3.10.1.11:20261202-4b5c94af`
+`harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e`
 
 After publishing a new image, point the relevant backend YAML's
 `container_image` at it:
 
 ```yaml
 # .github/configs/backends/C550.yaml
-container_image: harbor.baai.ac.cn/flaggems/vllm0.29.0-metax-c550-maca3.10.1.11:20261202-4b5c94af
+container_image: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e
 ```
 
 For repos that override per-backend images in `repos.yaml`
@@ -397,7 +399,7 @@ python container/scripts/image_manifest.py render \
 
 ## Status
 
-- **metax** vLLM (0.29.0) mirrors the validated optest recipe — highest
+- **metax** vLLM (0.30.0) mirrors the validated optest recipe — highest
   confidence. **nvidia** and **thead** follow their `vllm-plugin-FL` references.
 - **hygon sglang** (`sglang 0.5.18+flagos` + `sgl-kernel-shim 0.5.18`, FlagOS
   wheels on the `flagos-runtime-hygon-dtk26.04` cp310 base) builds, passes the

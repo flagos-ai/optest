@@ -137,7 +137,7 @@ def test_performance_report_all_result_shapes(tmp_path):
                     "dtype": "torch.float16",
                     "native_baseline_skip_reason": "no native baseline",
                     "result": [
-                        {"shape_detail": [1], "compared_speedup": 2.0},
+                        {"shape_detail": [1], "speedup": 2.0, "compared_speedup": 3.0},
                         {"shape_detail": [2], "compared_speedup": "unknown"},
                         # No speedup and no compared_speedup: both remain None.
                         {"shape_detail": [3]},
@@ -160,6 +160,8 @@ def test_performance_report_all_result_shapes(tmp_path):
     assert result["data"]["fp16"]["speedup"] == 2.0
     # The reference-less shape carries no speedup.
     assert result["data"]["fp16"]["details"]["[3]"]["speedup"] is None
+    # compared_speedup is also preserved when present
+    assert result["data"]["fp16"]["details"]["[1]"]["compared_speedup"] == 3.0
     assert result["data"]["fp32"]["speedup"] is None
     assert result["native_baseline_skip_reason"] == ("no native baseline; unsupported")
 

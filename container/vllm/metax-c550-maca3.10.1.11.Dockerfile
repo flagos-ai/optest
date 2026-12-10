@@ -15,10 +15,13 @@
 #
 # Recipe follows the green optest recipe (flagos-ai/optest#84): upstream vLLM
 # 0.30.0 base + xgrammar + the MetaX platform wheels (apache-tvm-ffi 0.1.11+maca,
-# mcoplib 0.4.15, vllm_metax 0.30.0), all installed --no-deps so none of them
-# re-pins the torch / triton (FlagTree) / numpy matrix. VLLM_PLUGINS is left UNSET
-# so vllm_metax auto-registers as the MACA platform plugin (an empty allowlist
-# would load no plugins).
+# mcoplib 0.4.15) installed --no-deps, then vllm_metax 0.30.0 installed deps-on so
+# the vendor adapter pulls vLLM's pure-Python runtime closure (pyzmq, cbor2,
+# starlette, requests, psutil, ...). `uv pip install --excludes` keeps the base
+# torch / triton (FlagTree) / numpy / flagcx matrix and the pinned MetaX vendor
+# wheels from being re-pinned by that resolution. VLLM_PLUGINS is left UNSET so
+# vllm_metax auto-registers as the MACA platform plugin (an empty allowlist would
+# load no plugins).
 #
 # Verify goal (import-only): `import torch, vllm, vllm_metax`, vllm_metax is the
 # registered vLLM platform, and `torch.cuda.is_available()` is reported.
@@ -102,17 +105,52 @@ RUN uv pip install --python /flagos/bin/python --no-deps \
         --index-url "${EXTRA_PYPI}" \
         "${TORCH_WHEEL}"
 
+# Packages to keep OUT of the vllm_metax deps-on resolution below: the base MetaX
+# ABI stack (numpy/torch/torchvision/torchaudio/torchcodec), the /opt/flagtree
+# triton (on PYTHONPATH, not a site-packages dist), flagcx, and every pinned
+# MetaX vendor + compiled wheel vllm_metax declares (apache-tvm-ffi, mcoplib, apex,
+# the flash/mamba/rotary fused kernels, tilelang, deep_gemm, lmcache, mixl,
+# mooncake, ...). The base image, the torch-2.10 rollback and the direct-URL wheels
+# already provide these; --excludes drops them from resolution with no error even
+# when vllm_metax requires them, so none is re-pinned to a +metax/+maca build
+# absent from these indexes. Written one bare name per line; override via
+# --build-arg UV_EXCLUDE_PKGS=... to retune. Assumes the base ships a uv new enough
+# for --excludes (verified on uv 0.13.9); add `pip install -U uv` here if not.
+ARG UV_EXCLUDE_PKGS="numpy torch torchvision torchaudio torchcodec triton flagtree flagtree-metax flagcx apex block_sparse_attn apache-tvm-ffi mcoplib mcpy tilelang deep_gemm lmcache mixl mooncake-transfer-engine maca-python xgrammar causal_conv1d dropout_layer_norm flash_attn flash_attn_3 flash_mla flashinfer fused_dense_lib mamba_ssm mctlassEx rotary_emb xentropy_cuda_lib deep_ep torch-c-dlpack-ext"
+RUN printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
 # vLLM base + MetaX platform wheels, all --no-deps and WITHOUT any -c constraint.
 # Upstream vLLM pins a non-maca apache-tvm-ffi, but the MetaX stack needs
 # 0.1.11+maca, so a base-image constraint freeze must not re-pin (and block) it.
-# Direct wheel URLs are index-independent; xgrammar resolves from the indexes.
+# Upstream vLLM 0.30.0 also declares the NVIDIA CUDA wheels (nvidia-cuda-nvcc /
+# nvrtc / runtime, cudnn-frontend, cutlass-dsl, nvvm, ...), so it stays --no-deps
+# here: a deps-on upstream vLLM drags ~14 nvidia-* packages onto this MACA image
+# (confirmed by a dry-run resolve). The maca runtime closure comes from the
+# vllm_metax deps-on step below instead. Direct wheel URLs are index-independent;
+# xgrammar resolves from the indexes.
 RUN uv pip install --python /flagos/bin/python --no-deps \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         --index-strategy unsafe-best-match \
         "${VLLM_WHEEL}" \
         "xgrammar==0.2.9" \
         "${APACHE_TVM_FFI_WHEEL}" \
-        "${MCOPLIB_WHEEL}" \
+        "${MCOPLIB_WHEEL}"
+
+# vllm_metax adapter, installed DEPS-ON (with --excludes) so its pure-Python
+# runtime closure -- pyzmq, cbor2, requests, psutil, starlette, transformers,
+# fastapi, ... -- resolves automatically instead of being hand-listed and kept in
+# sync by chasing ModuleNotFoundError. The maca fork's metadata is the right source
+# for a MetaX image: it carries no nvidia-* deps, unlike upstream vLLM. --excludes
+# holds the base torch / triton (FlagTree) / numpy / flagcx matrix and the pinned
+# MetaX vendor wheels installed above, so the deps-on resolution adds only the
+# portable runtime deps. The exact vllm_metax 0.30.0 closure was dry-run resolved
+# (142 packages, no nvidia-*) against FLAGOS_PYPI + EXTRA_PYPI with this exclude
+# list before landing.
+RUN uv pip install --python /flagos/bin/python \
+        --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         "${VLLM_METAX_WHEEL}"
 
 # Replace flagcx and torchaudio with torch-2.10 ABI builds. The base image ships
@@ -141,25 +179,13 @@ RUN uv pip uninstall --python /flagos/bin/python torchaudio flagcx || true \
         "${FLAGCX_WHEEL}" \
         "${TORCHAUDIO_WHEEL}"
 
-# vllm_metax vendor deps that the --no-deps installs above skip. The MetaX extra
-# (vLLM-MetaX pyproject / the optest metax group) requires scikit-learn and
-# xgboost; install them with deps but pin numpy<2 so neither pulls the NumPy 2
-# ABI that torch-metax (numpy 1.26) cannot load.
+# optest metax-group test extras (scikit-learn, xgboost). These are NOT in vLLM's
+# or vllm_metax's own dependency closure -- the deps-on step above does not pull
+# them -- so install them explicitly, with deps but pinning numpy<2 so neither
+# pulls the NumPy 2 ABI that torch-metax (numpy 1.26) cannot load.
 RUN uv pip install --python /flagos/bin/python \
         --index-url "${EXTRA_PYPI}" \
         --index-strategy unsafe-best-match \
         "scikit-learn>=1.4,<2.0" \
         "xgboost==3.3.0" \
         "numpy<2"
-
-# Test/runtime deps that vLLM would normally pull in but the --no-deps install
-# above skips. vllm._custom_ops imports requests, whose absence fails the
-# persistent_topk / scaled_int8_quant benchmarks at import; psutil's absence makes
-# fused_experts_impl select 0 cases and kda_recoverssm_verify fail.
-# vllm.utils.hashing imports cbor2 when GLM5Next loads its configuration.
-RUN uv pip install --python /flagos/bin/python \
-        --index-url "${EXTRA_PYPI}" \
-        --index-strategy unsafe-best-match \
-        "requests==2.34.2" \
-        "psutil==7.2.2" \
-        "cbor2==6.3.0"

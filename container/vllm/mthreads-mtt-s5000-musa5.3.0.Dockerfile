@@ -107,8 +107,13 @@ ARG FLAGTREE_PIN=0.7.1.dev20261207
 #     (grouped_topk / qsa_select_paged_decode fail for a missing _find_musa_home).
 #     It is excluded from resolution here and the MUSA-specific build is
 #     force-installed explicitly after MATE (see below).
+#   - ml-dtypes: MATE / tilelang deps-on would resolve ml-dtypes 0.7.0, which
+#     requires numpy>=2 and drags in the NumPy 2 ABI the base numpy 1.26.4 cannot
+#     load (`import tvm_ffi` then fails with a NumPy C-API mismatch). It is excluded
+#     here and the numpy<2-compatible ml-dtypes 0.5.4 is pinned in the same explicit
+#     step as apache-tvm-ffi below.
 # Override the build-arg to tune the set.
-ARG UV_EXCLUDE_PKGS="numpy torch triton apache-tvm-ffi"
+ARG UV_EXCLUDE_PKGS="numpy torch triton apache-tvm-ffi ml-dtypes"
 
 # Bootstrap a uv new enough for --excludes (a cached no-op when the base image
 # already ships one) and write the exclude list, one bare name per line.
@@ -188,19 +193,26 @@ RUN uv pip install \
         "${MATE_WHEEL}" \
         "${TILELANG_MUSA_WHEEL}"
 
-# Pin the MUSA apache-tvm-ffi (the vendor build exposing _find_musa_home). MATE's
-# deps-on resolution would otherwise leave the generic PyPI apache-tvm-ffi, whose
-# CUDA-only _find_cuda_home breaks the MUSA JIT paths (grouped_topk /
-# qsa_select_paged_decode). Force-reinstall the MUSA build from the MThreads
-# direct index so the final image always carries it; --no-deps keeps the base
-# torch stack untouched.
+# Pin the MUSA apache-tvm-ffi (the vendor build exposing _find_musa_home) and the
+# numpy<2-compatible ml-dtypes. MATE's deps-on resolution would otherwise leave the
+# generic PyPI apache-tvm-ffi, whose CUDA-only _find_cuda_home breaks the MUSA JIT
+# paths (grouped_topk / qsa_select_paged_decode), and would pull ml-dtypes 0.7.0,
+# which needs numpy>=2. Both are excluded from the MATE resolution above and pinned
+# here: force-reinstall the MUSA apache-tvm-ffi from the MThreads direct index and
+# ml-dtypes 0.5.4 from the public mirror (ml-dtypes is not on the MUSA index, hence
+# the extra index + unsafe-best-match). --no-deps keeps the base torch/numpy stack
+# untouched.
 ARG APACHE_TVM_FFI_MUSA=0.1.11.post1+musa.1
+ARG ML_DTYPES_MUSA=0.5.4
 ARG MUSA_DIRECT_INDEX_URL=https://dl.mthreads.com/repo/api/pypi/pypi/simple
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages --no-deps --force-reinstall \
+        --index-strategy unsafe-best-match \
         --index-url "${MUSA_DIRECT_INDEX_URL}" \
-        "apache-tvm-ffi==${APACHE_TVM_FFI_MUSA}"
+        --extra-index-url "${EXTRA_PYPI}" \
+        "apache-tvm-ffi==${APACHE_TVM_FFI_MUSA}" \
+        "ml-dtypes==${ML_DTYPES_MUSA}"
 
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are

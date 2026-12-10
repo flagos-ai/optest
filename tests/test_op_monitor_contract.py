@@ -375,6 +375,7 @@ def test_generated_archive_satisfies_op_monitor_contract(tmp_path, monkeypatch):
     assert summary["env"]
     assert isinstance(summary.get("result"), dict)
     assert summary["result"]
+    assert summary.get("speedup_source") == "origin"
 
     operator_name = "add"
     operator = summary["result"][operator_name]
@@ -400,7 +401,7 @@ def test_generated_archive_satisfies_op_monitor_contract(tmp_path, monkeypatch):
         assert dtype_result["gems"] == 1.0
         assert dtype_result["shape_count"] == 1
     assert performance.get("details_mode") == "external"
-    assert performance.get("speedup_source") == "origin"
+    assert "speedup_source" not in performance
 
     assert isinstance(operator.get("customized"), bool)
     assert isinstance(operator.get("labels"), list)

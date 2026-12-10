@@ -82,12 +82,10 @@ def test_compact_performance_result_keeps_aggregates_without_details():
         }
     }
 
-    compact = result_details.compact_performance_result(
-        result, speedup_source="nv_baseline"
-    )
+    compact = result_details.compact_performance_result(result)
 
     assert compact["details_mode"] == "external"
-    assert compact["speedup_source"] == "nv_baseline"
+    assert "speedup_source" not in compact
     assert compact["data"]["fp32"] == {
         "result": "OK",
         "speedup": 2.0,
@@ -101,9 +99,7 @@ def test_compact_performance_result_keeps_aggregates_without_details():
         "shape_count": 0,
     }
 
-    no_data = result_details.compact_performance_result(
-        {"data": []}, speedup_source="origin"
-    )
+    no_data = result_details.compact_performance_result({"data": []})
     assert no_data["details_mode"] == "external"
 
 
@@ -131,8 +127,7 @@ def test_compact_results_do_not_scale_with_case_or_shape_details():
                     },
                 }
             }
-        },
-        speedup_source="origin",
+        }
     )
 
     encoded = json.dumps({"accuracy": accuracy, "performance": performance})
@@ -208,7 +203,6 @@ def test_hydrate_operator_details_loads_external_accuracy_and_performance(tmp_pa
         "performance": {
             "details_mode": "external",
             "data_file": "add/performance_result.json",
-            "speedup_source": "origin",
             "data": {"fp32": {"speedup": 2.0}},
         },
     }
@@ -224,7 +218,6 @@ def test_hydrate_operator_details_loads_external_accuracy_and_performance(tmp_pa
             "base": 2.0,
             "gems": 1.0,
             "speedup": 2.0,
-            "speedup_source": "origin",
         }
     }
 

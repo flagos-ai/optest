@@ -2057,7 +2057,7 @@ def test_perf_op_performance():
     monkeypatch.setattr(
         run_tests,
         "parse_perf_data",
-        lambda op, f, speedup_source: {"status": "Passed"},
+        lambda op, f: {"status": "Passed"},
     )
     monkeypatch.setattr(run_tests, "invalid_latency_cases", lambda data: [])
 
@@ -2110,7 +2110,7 @@ def test_standard_op_performance():
     monkeypatch.setattr(
         run_tests,
         "parse_perf_data",
-        lambda op, f, speedup_source: {"status": "Passed"},
+        lambda op, f: {"status": "Passed"},
     )
     monkeypatch.setattr(run_tests, "invalid_latency_cases", lambda data: [])
 

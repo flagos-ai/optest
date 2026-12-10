@@ -174,7 +174,6 @@ class ReportDirectoryTest(unittest.TestCase):
                         "duration": 2.0,
                         "details_mode": "external",
                         "data_file": "add/performance_result.json",
-                        "speedup_source": "origin",
                         "data": {
                             "fp32": {
                                 "result": "OK",

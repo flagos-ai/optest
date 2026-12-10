@@ -15,7 +15,7 @@
 """Pure benchmark report parsing, shared by the scheduler and host tests."""
 
 import json
-from typing import Any
+from typing import Any, cast
 
 if __package__:
     from .consts import DTYPE_MAP
@@ -137,7 +137,7 @@ def parse_perf_data(op, result_file):
                 "speedup": None,
             },
         )
-        dtype_details: dict[str, Any] = dtype_result["details"]
+        dtype_details = cast(dict[str, Any], dtype_result["details"])
         for res in item.get("result", []):
             shape = str(res.get("shape_detail", "Unknown")).replace(" ", "")
             dtype_details.setdefault(shape, {})

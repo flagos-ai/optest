@@ -210,7 +210,6 @@ def hydrate_operator_details(summary_dir, op, operator_result):
             parsed_performance = parse_perf_data(
                 op,
                 performance_path,
-                speedup_source=performance.get("speedup_source", "origin"),
             )
             parsed_data = parsed_performance.get("data", {})
             performance["data"] = parsed_data if isinstance(parsed_data, dict) else {}

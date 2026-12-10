@@ -137,7 +137,7 @@ def parse_perf_data(op, result_file):
                 "speedup": None,
             },
         )
-        details = dtype_result["details"]
+        details: dict[str, dict[str, Any]] = dtype_result["details"]  # type: ignore[assignment]
         for res in item.get("result", []):
             shape = str(res.get("shape_detail", "Unknown")).replace(" ", "")
             details.setdefault(shape, {})
@@ -149,8 +149,12 @@ def parse_perf_data(op, result_file):
                 speedup_totals[dtype] = speedup_totals.get(dtype, 0.0) + speedup
             compared_speedup = record.get("compared_speedup")
             if isinstance(compared_speedup, (int, float)):
-                compared_speedup_counts[dtype] = compared_speedup_counts.get(dtype, 0) + 1
-                compared_speedup_totals[dtype] = compared_speedup_totals.get(dtype, 0.0) + compared_speedup
+                compared_speedup_counts[dtype] = (
+                    compared_speedup_counts.get(dtype, 0) + 1
+                )
+                compared_speedup_totals[dtype] = (
+                    compared_speedup_totals.get(dtype, 0.0) + compared_speedup
+                )
 
         if details:
             dtype_result["result"] = "OK"

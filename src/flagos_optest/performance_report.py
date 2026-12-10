@@ -80,7 +80,9 @@ def parse_perf_data(op, result_file):
             dtype = DTYPE_MAP.get(item["dtype"], item["dtype"])
             details: dict[str, dict[str, Any]] = {}
             total = 0.0
+            compared_total = 0.0
             count = 0
+            compared_count = 0
             for res in item.get("result", []):
                 shape = str(res.get("shape_detail", "Unknown")).replace(" ", "")
                 details.setdefault(shape, {})
@@ -89,13 +91,20 @@ def parse_perf_data(op, result_file):
                 speedup = record["speedup"]
                 count += 1
                 total += speedup
+                compared_speedup = record.get("compared_speedup")
+                if isinstance(compared_speedup, (int, float)):
+                    compared_count += 1
+                    compared_total += compared_speedup
 
             if details:
-                bench_res[dtype] = {
+                dtype_result = {
                     "result": "OK",
                     "details": details,
                     "speedup": total / count,
                 }
+                if compared_count > 0:
+                    dtype_result["compared_speedup"] = compared_total / compared_count
+                bench_res[dtype] = dtype_result
             else:
                 bench_res[dtype] = {
                     "result": "Unknown",
@@ -112,6 +121,8 @@ def parse_perf_data(op, result_file):
     native_baseline_skip_reasons: list[str] = []
     speedup_totals: dict[str, float] = {}
     speedup_counts: dict[str, int] = {}
+    compared_speedup_totals: dict[str, float] = {}
+    compared_speedup_counts: dict[str, int] = {}
 
     for item in records:
         dtype = DTYPE_MAP.get(item["dtype"], item["dtype"])
@@ -136,6 +147,10 @@ def parse_perf_data(op, result_file):
             if isinstance(speedup, (int, float)):
                 speedup_counts[dtype] = speedup_counts.get(dtype, 0) + 1
                 speedup_totals[dtype] = speedup_totals.get(dtype, 0.0) + speedup
+            compared_speedup = record.get("compared_speedup")
+            if isinstance(compared_speedup, (int, float)):
+                compared_speedup_counts[dtype] = compared_speedup_counts.get(dtype, 0) + 1
+                compared_speedup_totals[dtype] = compared_speedup_totals.get(dtype, 0.0) + compared_speedup
 
         if details:
             dtype_result["result"] = "OK"
@@ -145,6 +160,11 @@ def parse_perf_data(op, result_file):
         dtype_result["speedup"] = (
             speedup_totals.get(dtype, 0.0) / count if count else None
         )
+        compared_count = compared_speedup_counts.get(dtype, 0)
+        if compared_count > 0:
+            dtype_result["compared_speedup"] = (
+                compared_speedup_totals.get(dtype, 0.0) / compared_count
+            )
 
     parsed_result = {
         "status": result.title(),

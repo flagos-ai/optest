@@ -128,6 +128,8 @@ def test_performance_report_all_result_shapes(tmp_path):
     # Both speedup and compared_speedup are preserved in shape details.
     assert result["data"]["fp32"]["details"]["[1,2]"]["speedup"] == 2.0
     assert result["data"]["fp32"]["details"]["[1,2]"]["compared_speedup"] == 3.0
+    # dtype level also has compared_speedup average
+    assert result["data"]["fp32"]["compared_speedup"] == 3.0
 
     compared = {
         "add": {
@@ -162,6 +164,8 @@ def test_performance_report_all_result_shapes(tmp_path):
     assert result["data"]["fp16"]["details"]["[3]"]["speedup"] is None
     # compared_speedup is also preserved when present
     assert result["data"]["fp16"]["details"]["[1]"]["compared_speedup"] == 3.0
+    # dtype level also has compared_speedup average
+    assert result["data"]["fp16"]["compared_speedup"] == 3.0
     assert result["data"]["fp32"]["speedup"] is None
     assert result["native_baseline_skip_reason"] == ("no native baseline; unsupported")
 

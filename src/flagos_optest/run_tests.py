@@ -1138,7 +1138,7 @@ def run_benchmark_q(gpu_id, op):
         "data": {},
     }
     speedup_source = getattr(CFG, "speedup_source", "origin")
-    record.update(parse_perf_data(op, result_file, speedup_source=speedup_source))
+    record.update(parse_perf_data(op, result_file))
     invalid = invalid_latency_cases(record.get("data", {}))
     if invalid:
         record["status"] = "Error"
@@ -1152,7 +1152,7 @@ def run_benchmark_q(gpu_id, op):
             + ": "
             + "; ".join(invalid[:5])
         )
-    return compact_performance_result(record, speedup_source=speedup_source)
+    return compact_performance_result(record)
 
 
 # Textual marker of a Triton experimental language-extension (TLE) dependency.
@@ -2280,6 +2280,7 @@ def main():
 
     final_data = {
         "timestamp": test_end_time.strftime("%Y-%m-%d %H:%M:%S"),
+        "speedup_source": OPTS.speedup_source,
         "total_duration": total_duration_str,
         "total_ops": len(op_data),
         "accuracy_counts": count_op_statuses(op_data, "accuracy"),

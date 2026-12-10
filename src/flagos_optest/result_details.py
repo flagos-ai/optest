@@ -143,7 +143,7 @@ def _mean_metric(details, metric):
     return sum(values) / len(values) if values else None
 
 
-def compact_performance_result(result, *, speedup_source):
+def compact_performance_result(result):
     """Remove shape details while retaining dtype-level report aggregates."""
     data = result.get("data", {})
     if isinstance(data, dict):
@@ -156,7 +156,6 @@ def compact_performance_result(result, *, speedup_source):
             dtype_result["base"] = _mean_metric(details, "base")
             dtype_result["gems"] = _mean_metric(details, "gems")
             dtype_result["shape_count"] = len(details)
-    result["speedup_source"] = speedup_source
     result["details_mode"] = DETAILS_MODE_EXTERNAL
     return result
 

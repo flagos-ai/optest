@@ -128,10 +128,10 @@ repos:
     # Override repository-specific vllm test images for selected backends.
     container_images:
       910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c
-      C550: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e
-      PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261208-78d2071b
-      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261209-7a20c983
-      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261210-0045980e
+      C550: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261211-a26adef1
+      PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1
+      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261211-a26adef1
+      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1
       S60: harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
     deps:

@@ -29,8 +29,12 @@ by app subdirectory (vllm -> sglang -> megatron); it is generated, never hand-ed
 
 This module is intentionally stdlib-only (no PyYAML) so it runs unchanged on the
 bare vendor self-hosted runners that emit records and in the GitHub-hosted job that
-merges them. All provenance is captured from the workflow at push time, so nothing
-here queries the Harbor registry.
+merges them. A record is emitted by the host python of each build runner, which can
+predate 3.7 (the thead PPU runner does), so this file avoids `from __future__ import
+annotations`, PEP 604 `X | None` unions, and PEP 585 subscripted builtin generics in
+its signatures -- any of which an older interpreter rejects at import -- and uses bare
+builtin annotations instead. All provenance is captured from the workflow at push
+time, so nothing here queries the Harbor registry.
 
 Subcommands:
     emit-record   one pushed image -> a single record JSON (run on the build runner)
@@ -41,8 +45,6 @@ Example (local regenerate of the rendered doc):
     python container/scripts/image_manifest.py render \\
         --manifest container/images.json --out container/IMAGES.md
 """
-
-from __future__ import annotations
 
 import argparse
 import json
@@ -73,7 +75,7 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def split_image(image: str) -> tuple[str, str]:
+def split_image(image: str) -> tuple:
     """Split a full image reference into its ``(image_tag_stem, tag)``.
 
     ``harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261208-78d2071b``
@@ -119,9 +121,9 @@ def emit_record(
     dockerfile: str,
     commit: str,
     run_url: str,
-    built_at: str | None = None,
-    base_image: str | None = None,
-    digest: str | None = None,
+    built_at=None,
+    base_image=None,
+    digest=None,
 ) -> dict:
     """Build one image record dict from the facts the build job knows.
 
@@ -150,7 +152,7 @@ def emit_record(
     }
 
 
-def _sort_key(record: dict) -> tuple[int, str]:
+def _sort_key(record: dict) -> tuple:
     """Order records by fixed app order, then by image-tag stem."""
     try:
         app_index = APP_ORDER.index(record.get("app", ""))
@@ -177,9 +179,9 @@ def load_manifest(path: Path) -> dict:
 
 def merge_records(
     manifest: dict,
-    records: list[dict],
+    records: list,
     *,
-    generated_at: str | None = None,
+    generated_at=None,
     generated_run_url: str = "",
 ) -> dict:
     """Merge ``records`` into ``manifest``, keeping the latest image per stem.
@@ -189,9 +191,7 @@ def merge_records(
     never regress the manifest. The result's ``images`` list is re-sorted into the
     stable app/stem order.
     """
-    by_stem: dict[str, dict] = {
-        rec["image_tag_stem"]: rec for rec in manifest.get("images", [])
-    }
+    by_stem = {rec["image_tag_stem"]: rec for rec in manifest.get("images", [])}
     for record in records:
         stem = record["image_tag_stem"]
         existing = by_stem.get(stem)
@@ -207,7 +207,7 @@ def merge_records(
     return merged
 
 
-def append_history(path: Path, records: list[dict]) -> None:
+def append_history(path: Path, records: list) -> None:
     """Append each record to ``path`` as one compact JSON line (JSONL)."""
     if not records:
         return
@@ -250,7 +250,7 @@ def render_markdown(manifest: dict, *, repo_url: str = DEFAULT_REPO_URL) -> str:
     `sha256:...`, so a reader can pull the exact image by digest).
     """
     images = manifest.get("images", [])
-    lines: list[str] = []
+    lines = []
     lines.append("# Latest Harbor Container Images")
     lines.append("")
     lines.append(
@@ -335,13 +335,13 @@ def write_text(path: Path, text: str) -> None:
         handle.write(text if text.endswith("\n") else text + "\n")
 
 
-def load_records(path: Path) -> list[dict]:
+def load_records(path: Path) -> list:
     """Load record(s) from a single JSON file or a directory of JSON files.
 
     Each file may hold one record (a dict) or a list of records.
     """
     files = sorted(path.glob("*.json")) if path.is_dir() else [path]
-    records: list[dict] = []
+    records = []
     for file in files:
         with open(file, encoding="utf-8") as handle:
             payload = json.load(handle)
@@ -451,7 +451,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv=None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
     args.func(args)

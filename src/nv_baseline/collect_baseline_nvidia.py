@@ -89,9 +89,6 @@ _VECTOR_DTYPES = ("bf16", "fp16", "fp32", "int8", "fp64", "fp8")
 
 def _empty_result():
     return {
-        "F_cuda": 0.0,
-        "F_tensor": 0.0,
-        "B_mem": 0.0,
         "U_cuda": 0.0,
         "U_tensor": 0.0,
         "U_mem": 0.0,
@@ -100,6 +97,22 @@ def _empty_result():
         "num_kernels": 0,
         "per_kernel": [],
     }
+
+
+def _ncu_diagnosis(cp):
+    """The ==WARNING==/==ERROR== lines ncu prints, not its banner.
+
+    A successful-but-empty run says why ("No kernels were profiled.") several
+    hundred characters past "==PROF== Connected to process ...", so taking the
+    head of the output reports only which process ncu attached to.
+    """
+    lines = [
+        line.strip()
+        for stream in (cp.stdout, cp.stderr)
+        for line in (stream or "").splitlines()
+        if line.lstrip().startswith(("==WARNING==", "==ERROR=="))
+    ]
+    return " ".join(dict.fromkeys(lines))[:300]
 
 
 def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup):
@@ -113,6 +126,7 @@ def _build_profile_script_ops(module_dir, op_module, binding, dtype_str, warmup)
     warmup accumulation.
     """
     return f"""import sys
+from math import inf, nan
 import torch
 
 sys.path.insert(0, {str(module_dir)!r})
@@ -187,7 +201,7 @@ def _parse_ncu_csv(csv_text, wanted):
     return out
 
 
-def _build_per_kernel(agg, tensor_metric):
+def _build_per_kernel(agg):
     names = agg.get(KERNEL_NAME_COL, [])
     n = len(names)
     if n == 0:
@@ -199,22 +213,15 @@ def _build_per_kernel(agg, tensor_metric):
 
     dur = col(DURATION)
     dur_sum = sum(dur)
-    cuda_cols = {m: col(m) for m in FLOP_CUDA_CORE}
-    tensor_col = col(tensor_metric) if tensor_metric else [0.0] * n
-    mem_col = col(MEMORY_BYTES)
     ucuda_col = col(UTIL["cuda_core"])
     utensor_col = col(UTIL["tensor_core"])
     umem_col = col(UTIL["memory_bw"])
 
     per_kernel = []
     for i in range(n):
-        f_cuda = sum(w * cuda_cols[m][i] for m, w in FLOP_CUDA_CORE.items())
         per_kernel.append(
             {
                 "name": names[i],
-                "F_cuda": f_cuda,
-                "F_tensor": tensor_col[i],
-                "B_mem": mem_col[i],
                 "U_cuda": ucuda_col[i],  # already % of peak (0-100)
                 "U_tensor": utensor_col[i],
                 "U_mem": umem_col[i],
@@ -350,7 +357,11 @@ torch.cuda.nvtx.range_pop()"""
             reverse=True,
         )
         if not candidates:
-            print(f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]")
+            said = _ncu_diagnosis(proc) or _err_msg(proc)
+            print(
+                f"  ✗ NCU produced no report file: {report_base}.ncu-rep[z]"
+                + (f": {said}" if said else "")
+            )
             # If this was the first attempt, retry with increased repetitions
             if ncu_repeats == 1:
                 print("  → NCU produced no report, retrying with 100 repetitions")
@@ -377,16 +388,10 @@ torch.cuda.nvtx.range_pop()"""
 
         agg = _parse_ncu_csv(imp.stdout, metrics)
 
-        def total(m):
-            return sum(agg.get(m, []))
-
         def mean_pct(m):
             vals = agg.get(m, [])
             return sum(vals) / len(vals) / 100.0 if vals else 0.0
 
-        flops_cuda = sum(w * total(m) for m, w in FLOP_CUDA_CORE.items())
-        flops_tensor = total(tensor_metric) if tensor_metric else 0.0
-        mem_bytes = total(MEMORY_BYTES)
         util = {dim: mean_pct(name) for dim, name in UTIL.items()}
         bottleneck = max(util, key=util.get)
         if util[bottleneck] == 0.0:  # all three zero (parse failure / metric mismatch)
@@ -398,12 +403,9 @@ torch.cuda.nvtx.range_pop()"""
         U_mem = util["memory_bw"] * 100.0
         U_bottle = util[bottleneck] * 100.0 if bottleneck else 0.0
 
-        per_kernel = _build_per_kernel(agg, tensor_metric)
+        per_kernel = _build_per_kernel(agg)
 
         result = {
-            "F_cuda": flops_cuda,
-            "F_tensor": flops_tensor,
-            "B_mem": mem_bytes,
             "U_cuda": U_cuda,
             "U_tensor": U_tensor,
             "U_mem": U_mem,
@@ -444,6 +446,11 @@ torch.cuda.nvtx.range_pop()"""
 
 
 def _finalize_record(latency_ms, ncu, config=None):
+    # Per-kernel T_us stays: it is the end-to-end latency split across the
+    # kernels by GPU duration, which no other field carries. The top-level
+    # T_us does not, because it was exactly latency_ms * 1000 and
+    # benchmark/baseline.py reads latency_ms first (T_us is its legacy
+    # fallback for baselines that carry no latency_ms).
     T_us = latency_ms * 1000.0
 
     per_kernel = ncu.get("per_kernel", [])
@@ -455,7 +462,6 @@ def _finalize_record(latency_ms, ncu, config=None):
     record = {}
     if config is not None:
         record["config"] = config
-    record["T_us"] = T_us
     record["latency_ms"] = latency_ms
     record.update(ncu)
     return record
@@ -525,16 +531,79 @@ def build_scaling_factors(
     }
 
 
-def _dumps(obj, indent=2, level=0):
-    """indent=2 JSON, but render all-scalar lists (shapes, values, ...) inline.
+def _json_default(value):
+    """Render the torch objects an operator's config() may contain.
 
-    Dumping e.g. lengths=[8]*1024 one element per line is pure noise; collapsing
-    leaf arrays keeps the object structure readable without the vertical bloat.
+    A sparse constructor binds layout=torch.sparse_csr and a nested operator
+    produces SymInt sizes; json.dumps raises TypeError on both, which aborted
+    the whole operator after its shapes had already been measured (4 operators
+    in the 2026-12-07 FlagGems run: sparse_coo_tensor_with_dims,
+    sparse_coo_tensor_with_dims_and_tensors, sparse_compressed_tensor,
+    nested_select_backward). These are the same conversions FlagGems'
+    benchmark describe_call already applies, so a layout is recorded as
+    "torch.sparse_csr", exactly as a dtype is recorded as "torch.float16".
+    Anything else still raises: an unknown object in a baseline is a bug to
+    see, not to stringify.
+
+    Not every SymInt has an integer value. A nested tensor's ragged dimension
+    is backed by a NestedIntNode, which implements no int_(), so int() raises
+    AttributeError rather than TypeError -- past json.dumps' own handler and
+    out through the operator, which is how nested_select_backward still failed
+    in run 47743726637 after the three sparse constructors were fixed. Such a
+    dimension has no width to record, so its symbol is recorded instead.
+    """
+    sym = getattr(torch, "SymInt", ())
+    if sym and isinstance(value, sym):
+        try:
+            return int(value)
+        except (AttributeError, RuntimeError, ValueError, TypeError):
+            return str(value)
+    named = tuple(
+        kind
+        for kind in (
+            getattr(torch, "dtype", None),
+            getattr(torch, "device", None),
+            getattr(torch, "layout", None),
+            getattr(torch, "memory_format", None),
+        )
+        if isinstance(kind, type)
+    )
+    if named and isinstance(value, named):
+        return str(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
+def _is_scalar(value):
+    return value is None or isinstance(value, (int, float, str, bool))
+
+
+def _is_leaf(value):
+    """A value small enough to belong on its own line's tail."""
+    return _is_scalar(value) or (
+        isinstance(value, list) and all(_is_scalar(x) for x in value)
+    )
+
+
+def _dumps(obj, indent=2, level=0):
+    """indent=2 JSON, with every leaf object and array rendered inline.
+
+    A dict whose values are all scalars or all-scalar arrays becomes one line,
+    so an argument descriptor reads as
+    ``{"shape": [1024, 1024], "dtype": "torch.float32"}`` and one per_kernel
+    entry is one line instead of five. The object structure stays greppable and
+    diffable; what goes away is the vertical bloat of a 130k-kernel artifact.
     """
     pad, pad2 = " " * (indent * level), " " * (indent * (level + 1))
     if isinstance(obj, dict):
         if not obj:
             return "{}"
+        if all(_is_leaf(v) for v in obj.values()):
+            return json.dumps(
+                obj,
+                ensure_ascii=False,
+                separators=(", ", ": "),
+                default=_json_default,
+            )
         items = [
             f"{pad2}{json.dumps(k, ensure_ascii=False)}: {_dumps(v, indent, level + 1)}"
             for k, v in obj.items()
@@ -543,11 +612,11 @@ def _dumps(obj, indent=2, level=0):
     if isinstance(obj, list):
         if not obj:
             return "[]"
-        if all(x is None or isinstance(x, (int, float, str, bool)) for x in obj):
-            return json.dumps(obj, ensure_ascii=False)
+        if all(_is_scalar(x) for x in obj):
+            return json.dumps(obj, ensure_ascii=False, default=_json_default)
         items = [f"{pad2}{_dumps(x, indent, level + 1)}" for x in obj]
         return "[\n" + ",\n".join(items) + "\n" + pad + "]"
-    return json.dumps(obj, ensure_ascii=False)
+    return json.dumps(obj, ensure_ascii=False, default=_json_default)
 
 
 def _flush_results(results, output_path):
@@ -763,7 +832,20 @@ def _collect_one_op_ops(
         return None
 
     shapes = {}
-    entry = {"native_api": f"ops.{mod_name}", "shapes": shapes}
+    # One timing protocol per operator: it follows from IS_INPLACE alone, so it
+    # is constant across every shape and dtype of the operator and belongs here
+    # rather than repeated in each record. An in-place operator rewrites its own
+    # input, so do_bench's repeated calls are not equivalent; those are timed
+    # with device events and the inputs reset outside the timed region.
+    entry = {
+        "native_api": f"ops.{mod_name}",
+        "timing_protocol": (
+            "no-graph-device-event-reset-outside-5warmup-25sample-median"
+            if op_module.IS_INPLACE
+            else "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+        ),
+        "shapes": shapes,
+    }
     if label:
         # label first: pin the framework version this operator was collected
         # against, for incremental re-collection.
@@ -811,11 +893,6 @@ def _collect_one_op_ops(
             )
             # Optional config(binding, dtype) describing real input/output shapes.
             per_dtype[dtype_str] = _finalize_record(latency_ms, ncu, config=cfg)
-            per_dtype[dtype_str]["timing_protocol"] = (
-                "no-graph-device-event-reset-outside-5warmup-25sample-median"
-                if op_module.IS_INPLACE
-                else "triton-do-bench-no-graph-25ms-warmup-100ms-median"
-            )
             if samples:
                 per_dtype[dtype_str]["samples_ms"] = samples
 

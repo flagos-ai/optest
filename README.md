@@ -820,12 +820,13 @@ deps:
 ```
 
 Most backends use a complete daily version. This matters for runtimes with a different version base; for example,
-the CANN 9.0.0 daily distribution uses `0.7.0.devYYYYMMDD`, while most other daily
-distributions use `0.7.1.devYYYYMMDD`. The 910B backend currently uses the hosted
-`flagtree==0.7.2a1+ascend3.5` release instead of the daily wheel; its previous
+the CANN 9.0.0 and CANN 9.2.1 daily distributions use `0.7.0.devYYYYMMDD`,
+while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend uses the CANN 9.2.1
+daily distribution `flagtree-ascend-cann9-2-1==0.7.0.dev20261208`; the previous
 CANN 9.0.0 daily configuration remains commented in the backend YAML.
 
-BW1000 uses `flagtree-hcu==0.7.1.dev20261125` from the FlagOS daily index.
+BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261208` from the FlagOS daily
+index with its DTK 26.10 runtime image.
 
 The backend YAML is the sole source of the FlagTree version. Updating a wheel
 therefore requires changing that backend's exact `version` and confirming that
@@ -851,15 +852,12 @@ directory, as an installation check.
 Backends with no FlagTree entry under `deps` retain the image-provided
 tree; this currently applies only to Cambricon.
 
-`FlagGems` uses the CANN 9.2.1 runtime image for 910B through a
-repository-specific override and still receives the shared backend's configured
-hosted `flagtree==0.7.2a1+ascend3.5` release. It also uses its current T-Head PPU
-2.1.0 and AMD ROCm 7.2.4 runtime images through repository-specific overrides;
-both receive their configured FlagTree daily wheels. Its
-Cambricon backend similarly uses the current Neuware 4.7.2 shared backend image,
-but retains the image-provided FlagTree because no Cambricon daily distribution
-is configured. Only FlagGems currently enables this backend, so it does not
-need a repository-specific image override.
+`FlagGems` inherits the shared backend runtime images for 910B (CANN 9.2.1),
+Iluvatar (CoreX 5.0.1), T-Head PPU (2.2.1), and AMD (ROCm 7.2.4), together with
+their configured FlagTree daily wheels. Its Cambricon backend similarly uses
+the shared Neuware 4.7.2 image, but retains the image-provided FlagTree because
+no Cambricon daily distribution is configured. Only FlagGems currently enables
+this backend, so it does not need a repository-specific image override.
 
 ### FlagGems upgrade
 
@@ -1084,8 +1082,7 @@ UV_LINK_MODE  = copy
 ```
 
 - `<output_base_dir>` is the backend's own durable output path from
-  `backends/<NAME>.yaml`: `/data/github-outputs` on every backend, and
-  `/home/github-outputs` on THead (`PPU-ZW810E`), which has no `/data` mount.
+  `backends/<NAME>.yaml`: `/data/github-outputs` on every backend.
 - `<vendor>` is the lowercased `FLAGOS_GPU_VENDOR` (for example `nvidia`,
   `metax`, `ascend`). The cache is keyed by vendor only, not by repository:
   different target repositories on the same vendor install nearly identical
@@ -1264,12 +1261,12 @@ backend YAML file.
 | Backend | Vendor | Runner label | FlagTree package | Default test devices | Output base |
 | --- | --- | --- | --- | --- | --- |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
-| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
+| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree-ascend-cann9-2-1` | detected | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | detected | `/data/github-outputs` |
-| `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
-| `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads` | detected | `/data/github-outputs` |
+| `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree-hcu-dtk2610` | detected | `/data/github-outputs` |
+| `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads-musa5-3-0` | detected | `/data/github-outputs` |
 | `BI-V150` | Iluvatar | `v150-flaggems-weekly` | `flagtree-iluvatar` | detected | `/data/github-outputs` |
-| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | detected | `/home/github-outputs` |
+| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | detected | `/data/github-outputs` |
 | `MLU590-M9DE` | Cambricon | `mlu590-m9de-flaggems-weekly` | image-provided | detected | `/data/github-outputs` |
 | `P800` | KunLunXin | `p800-flaggems-weekly` | `flagtree-kunlunxin` | detected | `/data/github-outputs` |
 | `W7900D` | AMD | `w7900d-flaggems-weekly` | `flagtree-amd` | detected | `/data/github-outputs` |

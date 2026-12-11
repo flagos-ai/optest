@@ -351,9 +351,12 @@ def _collect(args, *, execute=run_process):
                         for shape in entry.get("shapes", {}).values()
                         for r in shape.values()
                     ]
+                    measured = [r for r in records if "T_us" in r]
                     if not records:
                         status = "skipped"
-                    elif any(not r.get("num_kernels") for r in records):
+                    elif not measured:
+                        status = "completed"
+                    elif any(not r.get("num_kernels") for r in measured):
                         status = "profiling_incomplete"
                 record = {
                     "status": status,

@@ -61,6 +61,92 @@ class TestProfilerEnableState:
         assert "torch.cuda.nvtx.range_pop()" in script
 
 
+class TestNonFiniteBinding:
+    """repr(float("inf")) is "inf", which is not a name any script defines."""
+
+    @pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+    def test_a_non_finite_binding_value_compiles(self, collector, value):
+        script = collector._build_profile_script_ops(
+            "/ops", "dist", [[[16], [16]], {"p": value}], "torch.float16", warmup=3
+        )
+        compile(script, "<profile script>", "exec")
+
+
+class TestNcuDiagnosis:
+    """Why ncu wrote no report has to survive the 300-character budget."""
+
+    def test_the_warning_is_reported_not_the_connection_banner(self, collector):
+        out = (
+            "==PROF== Connected to process 68273 "
+            + "(/root/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu"
+            "/bin/python3.12)\n" * 4 + "==PROF== Disconnected from process 68273\n"
+            "==WARNING== No kernels were profiled.\n"
+        )
+        said = collector._ncu_diagnosis(types.SimpleNamespace(stdout=out, stderr=""))
+        assert said == "==WARNING== No kernels were profiled."
+
+    def test_repeated_lines_are_reported_once(self, collector):
+        said = collector._ncu_diagnosis(
+            types.SimpleNamespace(
+                stdout="==WARNING== a\n==WARNING== a\n", stderr="==ERROR== b\n"
+            )
+        )
+        assert said == "==WARNING== a ==ERROR== b"
+
+    def test_output_without_a_diagnosis_reports_nothing(self, collector):
+        assert not collector._ncu_diagnosis(
+            types.SimpleNamespace(stdout="==PROF== Connected\n", stderr="")
+        )
+
+
+class TestJsonDefault:
+    """An operator's config() may hold torch objects json.dumps refuses."""
+
+    def test_a_layout_is_recorded_like_a_dtype(self, collector):
+        class Layout:
+            def __str__(self):
+                return "torch.sparse_csr"
+
+        with mock.patch.object(collector.torch, "layout", Layout, create=True):
+            assert collector._json_default(Layout()) == "torch.sparse_csr"
+
+    def test_a_symint_becomes_an_int(self, collector):
+        class SymInt:
+            def __int__(self):
+                return 4096
+
+        with mock.patch.object(collector.torch, "SymInt", SymInt, create=True):
+            assert collector._json_default(SymInt()) == 4096
+
+    @pytest.mark.parametrize(
+        "raised", [AttributeError, RuntimeError, ValueError, TypeError]
+    )
+    def test_a_symint_with_no_width_records_its_symbol(self, collector, raised):
+        class SymInt:
+            def __int__(self):
+                raise raised("NestedIntNode has no int_()")
+
+            def __str__(self):
+                return "j1"
+
+        with mock.patch.object(collector.torch, "SymInt", SymInt, create=True):
+            assert collector._json_default(SymInt()) == "j1"
+
+    def test_an_unknown_object_still_raises(self, collector):
+        with pytest.raises(TypeError, match="not JSON serializable"):
+            collector._json_default(object())
+
+    def test_dumps_renders_a_nested_layout(self, collector):
+        class Layout:
+            def __str__(self):
+                return "torch.sparse_csr"
+
+        with mock.patch.object(collector.torch, "layout", Layout, create=True):
+            out = collector._dumps({"config": {"kwargs": {"layout": Layout()}}})
+        assert '"layout": "torch.sparse_csr"' in out
+        assert json.loads(out) == {"config": {"kwargs": {"layout": "torch.sparse_csr"}}}
+
+
 class TestReportTag:
     """key_shape() returns either a dimension sequence or an opaque string."""
 

@@ -10,16 +10,28 @@
 # vendor torch / triton (FlagTree) / flag_gems matrix untouched. On top of it go
 # the backend-agnostic sgl_kernel import-face shim (`sgl-kernel-shim==0.5.18`,
 # the module sglang imports unconditionally) and the vendor `compressed-tensors`
-# dep (build-infra deps_app.sglang0.5.18 for hygon). torch/triton/flag_gems/
-# flagcx come from the dtk26.04 runtime base and are NOT reinstalled. The
-# sglang-fl plugin is intentionally omitted for now (per request).
+# dep (build-infra deps_app.sglang0.5.18 for hygon). torch / flag_gems / flagcx come
+# from the dtk26.04 runtime base and are NOT reinstalled; FlagGems is left at the
+# base version (only the vLLM images re-pin flag_gems). The sglang-fl plugin is
+# intentionally omitted for now (per request).
+#
+# FlagTree (the triton fork) IS re-pinned on top of the base: the HYGON dtk2604
+# daily build flagtree-hcu==0.7.1.dev20261207 is staged into /opt/flagtree and
+# prepended to PYTHONPATH so it wins over the base FlagTree tree, via the repo-wide
+# staging-and-swap convention (see AGENTS.md "FlagTree Install Convention"): install
+# --no-deps into /opt/flagtree.new from the FlagOS daily index (resource.flagos.net,
+# a proxying Nexus repo, hence --allow-insecure-host), then swap it over
+# /opt/flagtree only on success.
 #
 # The `+flagos` pin is mandatory: a bare `sglang==0.5.18` would fall through to
 # the official wheel on the public fallback and pull a generic torch over the
-# vendor torch. `scipy<1.18` rides the sglang install because the wheel's
-# unconstrained scipy dep otherwise resolves 1.18+ and drags numpy>=2 over the
-# runtime's numpy==1.26.4. PYTHONPATH=/opt/triton keeps the side-dir vendor
-# triton dist-info visible so pip does not install a fresh generic triton.
+# vendor torch. `scipy<1.18` rides the sglang install so scipy stays on the
+# numpy-1.26 ABI the runtime ships: scipy 1.18+ needs the NumPy 2 ABI, and numpy
+# is excluded from resolution (kept at the base 1.26.4), so an unpinned scipy
+# would install a build that cannot load against it. `uv pip install --excludes`
+# drops numpy/torch/triton from resolution, so the pinned FlagTree triton in
+# /opt/flagtree is kept instead of a fresh generic triton (this replaces the earlier
+# per-install PYTHONPATH=/opt/triton workaround).
 #
 # Runtime base: flagos-runtime-hygon-dtk26.04 (Python 3.10) — the sglang wheel is
 # published cp310, the shim and compressed-tensors are py3-none-any, and
@@ -32,12 +44,19 @@
 ARG BASE_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.04:2.3.0
 FROM ${BASE_IMAGE}
 
-# Proxy relayed from CI as --build-arg. ARG (not ENV) keeps it out of the image.
+# Build-time proxy, sourced by the container-build workflow from the runner's
+# /etc/actions-runner-proxy.env and relayed as name-only --build-args (kept out
+# of the log). ARG (not ENV) keeps the proxy and its credentials out of the image.
 ARG http_proxy=
 ARG https_proxy=
 ARG no_proxy=
 
 SHELL ["/bin/bash", "-c"]
+
+# Large vendor / FlagOS wheels download from slow or occasionally flaky vendor
+# indexes; raise uv's 30s default per-request timeout (ENV, so every uv pip
+# install below inherits it) so a slow body read is not cut off mid-stream.
+ENV UV_HTTP_TIMEOUT=600
 
 # DTK environment. ROCM_PATH/HIP_PATH/PATH are baked as ENV so a non-login
 # `docker run ... python3` (the import-only verify) sees them without a login
@@ -79,10 +98,67 @@ ARG SGLANG_VERSION=0.5.18
 ARG FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-hygon/simple
 ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 
+# FlagTree (triton fork) for this runtime, pinned to the latest FlagOS daily build.
+# The daily repo is a proxying Nexus index on resource.flagos.net (a .net host,
+# reached directly). Bump FLAGTREE_PIN to move to a newer daily wheel.
+#
+# The pin ARG is deliberately NOT named FLAGTREE_VERSION. The runtime base ships a
+# pip hook that, when a FLAGTREE_VERSION env var is set, tries to install bare
+# `flagtree==<ver>` from flagos-pypi-hygon/hosted and aborts the build when that
+# version is absent there. ARG values leak into every later RUN as env vars, so an
+# ARG named FLAGTREE_VERSION fires that hook on the first `pip install` (the uv
+# bootstrap below) and fails -- the daily wheel is published as `flagtree-hcu` on
+# flagos-pypi-daily, never as bare `flagtree`. A distinct name keeps the base hook
+# dormant so the explicit install below is the only FlagTree override.
+ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
+ARG FLAGTREE_PIN=0.7.1.dev20261207
+
+# Packages the runtime base / side-dir already provide and that must never be
+# reinstalled or clobbered: the base torch and numpy, and the pinned FlagTree triton
+# in the /opt/flagtree tree (activated via PYTHONPATH, not on the build-time
+# sys.path). The list is written
+# to a file and passed to every `uv pip install --excludes` below, which drops
+# the named packages from resolution with no error even when a wheel requires
+# them, so the base versions stay. Override the build-arg to tune the set.
+ARG UV_EXCLUDE_PKGS="numpy torch triton"
+
+# Bootstrap a uv new enough for --excludes (a cached no-op when the base image
+# already ships one) and write the exclude list, one bare name per line.
+RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
+    && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-excludes.txt
+
+# FlagTree (triton) for dtk2604: stage the pinned daily wheel into /opt/flagtree and
+# prepend it to PYTHONPATH so it wins over the base FlagTree, via the repo-wide
+# staging-and-swap convention (AGENTS.md "FlagTree Install Convention", the same
+# mechanism as the ops-test "Upgrade configured packages" step). Install --no-deps
+# into /opt/flagtree.new -- FlagTree is a self-contained triton fork whose runtime
+# deps the base already provides -- then swap it over /opt/flagtree only after the
+# install succeeds, so a failure leaves the old tree intact. --no-deps resolves
+# nothing, so no --excludes / --index-strategy is needed here.
+RUN set -eux; \
+    rm -fr /opt/flagtree.new; \
+    uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        --target /opt/flagtree.new \
+        "flagtree-hcu==${FLAGTREE_PIN}"; \
+    rm -fr /opt/flagtree; \
+    mv /opt/flagtree.new /opt/flagtree
+
+# Activate the pinned FlagTree: prepend /opt/flagtree to PYTHONPATH so the staged
+# tree wins over any base-image FlagTree, matching the ops-test upgrade step.
+ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
+
 # SGLang: the FlagOS repacked srt_empty wheel (+flagos), with scipy pinned below
 # the numpy-2 boundary.
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "sglang==${SGLANG_VERSION}+flagos" \
         "scipy<1.18"
@@ -90,14 +166,35 @@ RUN PYTHONPATH=/opt/triton \
 # sgl_kernel import-face shim (distribution sgl-kernel-shim, module sgl_kernel).
 # Its version matches sglang 0.5.18, so no SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK
 # is required. Zero deps.
-RUN pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "sgl-kernel-shim==${SGLANG_VERSION}"
 
 # Vendor-conditional app dep (build-infra deps_app.sglang0.5.18 for hygon).
-RUN PYTHONPATH=/opt/triton \
-    pip install --no-cache-dir \
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
         --index-url "${FLAGOS_PYPI}" --extra-index-url "${EXTRA_PYPI}" \
         "compressed-tensors==0.17.0+flagos"
+
+# flagos-optest test-harness deps (installed last): the optest operator tests
+# run under pytest, and distro is an optest runtime requirement. Both are
+# pure-Python; --excludes keeps the base numpy/torch and the /opt/flagtree
+# FlagTree triton out of resolution. Generic packages, so they resolve from the
+# public China mirror rather than flagos-pypi-hygon.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${EXTRA_PYPI}" \
+        "pytest>=7.1.0" \
+        "distro>=1.9.0"
 
 WORKDIR /workspace

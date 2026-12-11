@@ -71,13 +71,13 @@ defaults:
   # control workflow behavior; every other key is converted from snake_case to
   # a `uv pip install --kebab-case` option. Enabled packages are installed by
   # ascending `priority` (default 1000), then package name.
-  # Artifact: packages/flag-gems/5.5.0.dev20261123/
-  #           flag_gems-5.5.0.dev20261123-py3-none-any.whl
+  # Artifact: packages/flag-gems/5.5.0.dev20261206/
+  #           flag_gems-5.5.0.dev20261206-py3-none-any.whl
   deps:
     flag-gems:
       display_name: FlagGems
       priority: 200
-      version: 5.5.0.dev20261123
+      version: 5.5.0.dev20261206
       index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
       no_deps: true
 
@@ -93,12 +93,6 @@ repos:
     op_cmd_timeout: 1800
     # Full operator suite; 910B alone runs ~15h, so allow a long step timeout.
     ops_test_timeout_minutes: 1440
-    # FlagGems uses current runtime images for 910B, T-Head PPU, and AMD. PPU
-    # and AMD continue to use their shared FlagTree upgrade configuration.
-    container_images:
-      910B: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0
-      PPU-ZW810E: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0
-      W7900D: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0
     # The checkout itself is installed editable later, so disable the inherited
     # FlagGems wheel for this repository.
     deps:
@@ -117,7 +111,7 @@ repos:
       MLU590-M9DE: {enabled: true}
       P800: {enabled: true}
       W7900D: {enabled: true}
-      TX8110: {enabled: false}
+      TX8110: {enabled: true}
       S60: {enabled: true}   # Enflame op-list path lives on this runner only.
 
   # =========================================================================
@@ -133,8 +127,20 @@ repos:
     op_cmd_timeout: 1200
     # Override repository-specific vllm test images for selected backends.
     container_images:
-      PPU-ZW810E: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0
+      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c
+      C550: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e
+      PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261208-78d2071b
+      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261209-7a20c983
+      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261210-0045980e
+      S60: harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
+    deps:
+      PPU-ZW810E:
+        flagtree-ppu:
+          enabled: false
+      MTT-S5000:
+        flagtree-mthreads-musa5-3-0:
+          enabled: false
     backends:
       H800: {enabled: true}
       910B: {enabled: true}
@@ -166,7 +172,19 @@ repos:
       H800: harbor.baai.ac.cn/flagos-app/sglang0.5.11-generic-c13.0:2.2.0-0.2.0
       MTT-S5000: harbor.baai.ac.cn/flagos-app/sglang0.5.18-mthreads-musa5.2.0:2.2.0-0.1.dev1_g607b9672c
       P800: harbor.baai.ac.cn/flagos-app/sglang0.5.18-kunlunxin-xre5.37.1:2.1.2-0.1.dev1_g7fb22a0c2
-      S60: harbor.baai.ac.cn/flagos-app/sglang0.5.18-enflame-tops1.10.6:2.2.0-0.1.dev1_g65dff2733
+      S60: harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.04:20261208-78d2071b
+    # These app images still use CANN 9.0.0, DTK 26.04, and MUSA 5.2.0.
+    # Keep image-provided FlagTree instead of upgrading to newer backend wheels.
+    deps:
+      910B:
+        flagtree-ascend-cann9-2-1:
+          enabled: false
+      BW1000:
+        flagtree-hcu-dtk2610:
+          enabled: false
+      MTT-S5000:
+        flagtree-mthreads-musa5-3-0:
+          enabled: false
     backends:
       H800: {enabled: true}
       910B: {enabled: true}
@@ -197,14 +215,26 @@ repos:
     # [tool.uv].exclude-dependencies policy preserves those image packages.
     container_images:
       H800: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-generic-13.3:2.2.0-0.2.3
-      BW1000: harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261204-302372be
+      BW1000: harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-iluvatar-corex4.5.0:2.2.0-0.2.3
       PPU-ZW810E: harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0
       P800: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-kunlunxin-xre5.37.1:2.2.0-0.2.3
       910B: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-ascend-cann9.0.0:2.2.0-0.2.3
       C550: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-metax-maca3.8.1.3:2.2.0-0.2.3
       MTT-S5000: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-mthreads-musa5.2.0:2.2.0-0.2.3
-      S60: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-enflame-tops1.10.6:2.2.0-0.2.3
+      S60: harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b
+    # These app images still use CANN 9.0.0, DTK 26.04, and MUSA 5.2.0.
+    # Keep image-provided FlagTree instead of upgrading to newer backend wheels.
+    deps:
+      910B:
+        flagtree-ascend-cann9-2-1:
+          enabled: false
+      BW1000:
+        flagtree-hcu-dtk2610:
+          enabled: false
+      MTT-S5000:
+        flagtree-mthreads-musa5-3-0:
+          enabled: false
     backends:
       H800: {enabled: true}
       910B: {enabled: true}
@@ -241,6 +271,30 @@ repos:
       W7900D: {enabled: false}
       TX8110: {enabled: false}
       S60: {enabled: true}
+
+  # =========================================================================
+  FlagRAND:
+    default_branch: main
+    # Only backends FlagRAND supports in CI.
+    # P800 (KunLunXin) and S60 (Enflame) are unsupported: flagrand import fails
+    # with "could not detect a supported accelerator".
+    # MTT-S5000 (MThreads) is disabled: FlagRAND needs `import torch_musa`
+    # before `import flagrand` to detect the device, and the optest pytest
+    # workers do not do that, so all 32 ops error out. Re-enable once fixed.
+    # Uses the shared backend images, no override needed.
+    backends:
+      H800: {enabled: true}
+      910B: {enabled: true}
+      C550: {enabled: true}
+      BW1000: {enabled: true}
+      MTT-S5000: {enabled: false}
+      BI-V150: {enabled: true}
+      PPU-ZW810E: {enabled: true}
+      MLU590-M9DE: {enabled: false}
+      P800: {enabled: false}
+      W7900D: {enabled: false}
+      TX8110: {enabled: false}
+      S60: {enabled: false}
 
 # ---------------------------------------------------------------------------
 # Optional shared dependency overrides/additions use the same package map as

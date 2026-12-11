@@ -741,12 +741,13 @@ deps:
 ```
 
 大多数后端使用完整的默认 daily 版本。不同运行时可能具有不同的
-版本基线：例如 CANN 9.0.0 daily distribution 使用 `0.7.0.devYYYYMMDD`，而大多数 daily distribution
-使用 `0.7.1.devYYYYMMDD`。910B 当前改用 hosted 仓库中的
-`flagtree==0.7.2a1+ascend3.5` release；此前的 CANN 9.0.0 daily 配置仍保留在 backend YAML 注释中。
+版本基线：例如 CANN 9.0.0 和 CANN 9.2.1 daily distribution 使用
+`0.7.0.devYYYYMMDD`，而大多数 daily distribution 使用 `0.7.1.devYYYYMMDD`。910B
+使用 CANN 9.2.1 daily distribution `flagtree-ascend-cann9-2-1==0.7.0.dev20261208`；
+此前的 CANN 9.0.0 daily 配置仍保留在 backend YAML 注释中。
 
-BW1000 当前使用 FlagOS daily index 中的
-`flagtree-hcu==0.7.1.dev20261125`。
+BW1000 当前在 DTK 26.10 runtime 镜像中使用 FlagOS daily index 的
+`flagtree-hcu-dtk2610==0.7.1.dev20261208`。
 
 backend YAML 是 FlagTree 版本的唯一来源。升级 wheel 时需要修改对应 backend 的精确
 `version`，并确认制品存在于配置的 `index_url`。workflow-dispatch 页面不提供运行时
@@ -764,12 +765,11 @@ release 元数据，并在替换后通过 target 目录输出后端 distribution
 target 目录的裸 `pip show` 误当成安装检查。没有在 `deps` 中配置 FlagTree 的后端会保留镜像自带目录；目前只有
 Cambricon 使用此行为。
 
-`FlagGems` 通过仓库专用覆盖为 910B 使用 CANN 9.2.1 runtime 镜像，并仍会安装共享
-backend 配置的 hosted `flagtree==0.7.2a1+ascend3.5` release。它还通过仓库专用覆盖
-使用当前的 T-Head PPU 2.1.0 和 AMD ROCm 7.2.4 runtime 镜像，这两个后端也会安装
-各自配置的 FlagTree daily wheel。其 Cambricon 后端同样使用当前的 Neuware 4.7.2 共享后端镜像，但由于未
-配置 Cambricon daily distribution，会保留镜像自带的 FlagTree。目前只有 FlagGems
-启用该后端，因此无需仓库专用镜像覆盖。
+`FlagGems` 继承 910B（CANN 9.2.1）、Iluvatar（CoreX 5.0.1）、T-Head PPU
+（2.2.1）和 AMD（ROCm 7.2.4）的共享 backend runtime 镜像，并安装各 backend
+配置的 FlagTree daily wheel。其 Cambricon 后端同样使用共享的 Neuware 4.7.2 镜像，
+但由于未配置 Cambricon daily distribution，会保留镜像自带的 FlagTree。目前只有
+FlagGems 启用该后端，因此无需仓库专用镜像覆盖。
 
 ### FlagGems 升级
 
@@ -970,8 +970,7 @@ UV_LINK_MODE  = copy
 ```
 
 - `<output_base_dir>` 取自后端自身在 `backends/<NAME>.yaml` 中的持久输出路径：
-  每个后端默认为 `/data/github-outputs`；THead（`PPU-ZW810E`）没有 `/data`
-  挂载，因此为 `/home/github-outputs`。
+  每个后端均为 `/data/github-outputs`。
 - `<vendor>` 是小写的 `FLAGOS_GPU_VENDOR`（例如 `nvidia`、`metax`、`ascend`）。
   缓存仅按厂商区分，不按仓库区分：同一厂商上的不同目标仓库安装的厂商软件包几乎相同，
   因此单一的按厂商缓存可让它们共享同一套 wheel，最大化复用。
@@ -1124,12 +1123,12 @@ MLU590-M9DE/寒武纪、P800/昆仑芯、W7900D/AMD、TX8110/清微智能和 S60
 | 后端 | 厂商 | Runner 标签 | FlagTree 包 | 默认测试设备 | 输出基础目录 |
 | --- | --- | --- | --- | --- | --- |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | 自动检测 | `/data/github-outputs` |
-| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | 自动检测 | `/data/github-outputs` |
+| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree-ascend-cann9-2-1` | 自动检测 | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | 自动检测 | `/data/github-outputs` |
-| `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree` | 自动检测 | `/data/github-outputs` |
-| `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads` | 自动检测 | `/data/github-outputs` |
+| `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree-hcu-dtk2610` | 自动检测 | `/data/github-outputs` |
+| `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads-musa5-3-0` | 自动检测 | `/data/github-outputs` |
 | `BI-V150` | Iluvatar | `v150-flaggems-weekly` | `flagtree-iluvatar` | 自动检测 | `/data/github-outputs` |
-| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | 自动检测 | `/home/github-outputs` |
+| `PPU-ZW810E` | THead | `810e-flaggems-weekly` | `flagtree-ppu` | 自动检测 | `/data/github-outputs` |
 | `MLU590-M9DE` | Cambricon | `mlu590-m9de-flaggems-weekly` | 镜像自带 | 自动检测 | `/data/github-outputs` |
 | `P800` | KunLunXin | `p800-flaggems-weekly` | `flagtree-kunlunxin` | 自动检测 | `/data/github-outputs` |
 | `W7900D` | AMD | `w7900d-flaggems-weekly` | `flagtree-amd` | 自动检测 | `/data/github-outputs` |

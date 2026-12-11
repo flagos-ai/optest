@@ -125,6 +125,203 @@ lists are desired, and that its backend `output_base_dir` is durable. Run the
 full test suite after onboarding; this repository requires 100% statement and
 branch coverage.
 
+## FlagTree Install Convention (`/opt/flagtree`)
+
+FlagTree is the Triton fork the FlagOS runtime base images ship and activate from
+`/opt/flagtree` on `PYTHONPATH`. **Every** install of a FlagTree distribution
+(`flagtree` or any `flagtree-*` backend wheel), in a Dockerfile or a workflow,
+MUST replace that `/opt/flagtree` tree through the staging-and-swap pattern below
+— never a plain `pip`/`uv pip install` into the active site-packages. A
+site-packages install is silently shadowed by the base tree already first on
+`PYTHONPATH`, so the pin never takes effect. This rule applies to every image
+built `FROM` a FlagOS base, unless that image explicitly documents that it does
+not use `/opt/flagtree`. It is the same mechanism the ops-test
+`Upgrade configured packages (FlagTree, FlagGems)` step uses from the backend
+YAML's `target: /opt/flagtree`; see `## Configured Package Upgrades`.
+
+Stage into `/opt/flagtree.new` and replace the live tree only after every install
+succeeds, so a failed install leaves the old `/opt/flagtree` intact. Stack
+multiple vendors by installing each into the **same** `.new` directory before the
+single swap:
+
+```bash
+# Portable (pip) form — the reusable recipe. Two different-vendor FlagTree wheels
+# staged into one tree, then swapped in atomically.
+rm -fr /opt/flagtree.new
+pip install --no-deps --no-cache-dir --index-url=https://resource.flagos.net/repository/flagos-pypi-hosted/simple --target /opt/flagtree.new flagtree==0.7.1a1+xpu3.6
+pip install --no-deps --no-cache-dir --index-url=https://resource.flagos.net/repository/flagos-pypi-hosted/simple --target /opt/flagtree.new flagtree==0.7.1a1+iluvatar3.6
+rm -fr /opt/flagtree && mv /opt/flagtree.new /opt/flagtree
+```
+
+The in-CI / Dockerfile equivalent uses `uv` with the same flags (ops-test.yaml
+and the standalone container Dockerfiles do this):
+
+```bash
+rm -fr /opt/flagtree.new
+uv pip install --python "$(command -v python3 || command -v python)" \
+    --no-cache --no-deps \
+    --index-url "<INDEX_URL>" --allow-insecure-host resource.flagos.net \
+    --target /opt/flagtree.new "<flagtree-dist>==<version>"
+rm -fr /opt/flagtree && mv /opt/flagtree.new /opt/flagtree
+```
+
+Then make `/opt/flagtree` win over any base tree by putting it first on
+`PYTHONPATH`: a Dockerfile adds `ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}`; a
+workflow prepends it and writes the result to `GITHUB_ENV`.
+
+Notes:
+
+- `resource.flagos.net` is a `.net` host reached directly (no overseas proxy).
+  Carry `--trusted-host resource.flagos.net` (pip) or
+  `--allow-insecure-host resource.flagos.net` (uv) on any step that reaches it.
+- The distribution name is backend-specific — `flagtree-hcu-dtk2610` (Hygon
+  dtk2610 vLLM), `flagtree-hcu` (Hygon dtk2604 sglang / megatron), `flagtree-ppu`
+  (T-Head), `flagtree-mthreads-musa5-3-0` (MThreads), `flagtree-ascend-cann9-2-1`
+  (Ascend cann9.2.1), `flagtree-enflame` (Enflame tops1.9.29), other
+  `flagtree-<vendor>` daily wheels, or a bare `flagtree` hosted release —
+  but all provide the same `flagtree`/`triton` import. Always install `--no-deps`:
+  the base already supplies FlagTree's runtime requirements.
+- In a Dockerfile, do NOT name the pin ARG `FLAGTREE_VERSION`. The FlagOS bases
+  ship a pip hook that, when a `FLAGTREE_VERSION` env var is set, tries to install
+  bare `flagtree==<ver>` from the base's vendor/hosted index and aborts the build
+  when it is absent there. Docker leaks every ARG into later `RUN` steps as an env
+  var, so that name fires the hook on the first `pip install`. Use `FLAGTREE_PIN`.
+
+## FlagGems overlay
+
+FlagGems (`flag-gems`, import `flag_gems`) is the companion re-pin to FlagTree: a
+container image built `FROM` a FlagOS base can replace the base image's bundled
+`flag_gems` with a pinned FlagOS daily build, installed the same way the ops-test
+`Upgrade configured packages (FlagTree, FlagGems)` step installs `flag-gems`
+(`priority: 200`, `no_deps: true`).
+
+Unlike FlagTree, `flag_gems` is NOT a `/opt/flagtree` tree. It is an ordinary
+`py3-none-any` site-packages distribution, so a plain `--no-deps` install lands
+directly over the base copy and takes effect with no `PYTHONPATH` juggling:
+
+```dockerfile
+ARG FLAGGEMS_PIN=5.5.0.dev20261206
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --allow-insecure-host resource.flagos.net \
+        "flag-gems==${FLAGGEMS_PIN}"
+```
+
+- Install `--no-deps`: the base stack and the pinned `/opt/flagtree` FlagTree
+  already satisfy `flag_gems`'s torch/triton requirements, and `--no-deps` keeps
+  the install from touching that matrix.
+- `flag-gems` is a FlagOS package, so it comes from `flagos-pypi-daily` on
+  `resource.flagos.net` (`FLAGOS_DAILY_INDEX_URL`), reached directly with
+  `--allow-insecure-host resource.flagos.net`. Bump `FLAGGEMS_PIN` for a newer
+  daily wheel; keep it in step with the FlagTree pin for the same runtime.
+- Apply it on the vLLM images (which also pin FlagTree) only. The hygon and
+  enflame sglang / megatron images carry the FlagTree overlay (hygon
+  `flagtree-hcu`, enflame `flagtree-enflame`) but keep the base FlagGems — the
+  FlagGems re-pin is vLLM-only.
+
+## Mirror conventions
+
+Container builds split package fetches into two lanes by **who owns the package**,
+so FlagOS artifacts stay authoritative while everything else comes from fast China
+mirrors:
+
+- **FlagOS packages** — `flagtree` / `flagtree-<vendor>`, `flag-gems`, and the
+  `*+flagos` repacked wheels (`vllm==…+flagos`, `sglang==…+flagos`,
+  `compressed-tensors==…+flagos`) — always install from `resource.flagos.net`
+  (`FLAGOS_DAILY_INDEX_URL`, `FLAGOS_HOSTED_INDEX_URL`, or a per-vendor
+  `FLAGOS_<VENDOR>_INDEX_URL`; see "Vendor package indexes" in
+  `container/README.md`). It is a `.net` host reached directly, so carry
+  `--allow-insecure-host resource.flagos.net` (uv) / `--trusted-host` (pip) on
+  those steps.
+- **Everything else** — generic pure-Python deps, the uv bootstrap, apt system
+  packages — comes from a China mirror, never an overseas proxy.
+
+Three shared build-args carry the mirror choice; override any with `--build-arg`:
+
+- `EXTRA_PYPI` — the China PyPI mirror used as the uv/pip `--index-url` for generic
+  deps and as the `--extra-index-url` alongside a FlagOS/vendor index. vLLM images
+  default to `https://mirrors.aliyun.com/pypi/simple`; the hygon / enflame sglang /
+  megatron images default to `https://mirrors.cloud.tencent.com/pypi/simple`.
+- `FLAGOS_<VENDOR>_INDEX_URL` / `FLAGOS_DAILY_INDEX_URL` / `FLAGOS_HOSTED_INDEX_URL`
+  — the `resource.flagos.net` PEP 503 indexes for FlagOS packages.
+- `APT_MIRROR` — the apt hostname swapped in for `archive.ubuntu.com` /
+  `security.ubuntu.com` / `ports.ubuntu.com`, defaulting to
+  `mirrors.tuna.tsinghua.edu.cn` (tencent/aliyun apt mirrors work too). The rewrite
+  is a best-effort, non-fatal `sed` over the image's apt sources that swaps only the
+  host and so preserves the `/ubuntu` and `/ubuntu-ports` suffixes — it works on
+  both x86 and aarch64 bases and falls back to the image's own sources if their
+  layout is unexpected:
+
+  ```dockerfile
+  ARG APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
+  RUN set -eux; \
+      for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+          [ -f "$f" ] || continue; \
+          sed -i -E "s#(archive|security|ports)\.ubuntu\.com#${APT_MIRROR}#g" "$f" || true; \
+      done; \
+      apt-get update; apt-get install -y --no-install-recommends <pkgs>; rm -rf /var/lib/apt/lists/*
+  ```
+
+A non-`resource.flagos.net` vendor index (e.g. hygon's DTK nightly on
+`pypi.sourcefind.cn`, or the Huawei Ascend variant index on `huaweicloud.com`)
+keeps its own host and ARG; being a `.cn` host it is likewise reached directly.
+Keep these consistent with `container/README.md` ("Vendor package indexes" and
+"Keeping base torch/numpy/triton").
+
+## uv download timeout for container builds
+
+Every standalone container Dockerfile (`container/<app>/*.Dockerfile`) sets
+`ENV UV_HTTP_TIMEOUT=600` near the top so all its `uv pip install` steps inherit
+it. uv's 30s default per-request timeout is too short for the large vendor /
+FlagOS wheels these images download from loaded vendor indexes, which otherwise
+fail with `network timeout (current value: 30s)`. Keep this ENV when adding a new
+container Dockerfile. It does not cure a mid-transfer connection reset (uv still
+reports that as a timeout, now at 600s) — that is a transient runner-network
+failure, so re-dispatch the build rather than raising the number. See
+`container/README.md` ("uv per-request download timeout").
+
+## Build-time proxy for container builds
+
+The `container-build.yaml` build job runs on a vendor's self-hosted runner, and
+those runners reach the outside network through a configured egress proxy. GitHub
+Actions does not load that proxy into the job environment, so `docker build`
+previously ran with an empty proxy and every apt / uv / pip step that needed an
+external host could fail (the MetaX torch rollback wheel timed out from
+`repos.metax-tech.com` this way). The build step therefore sources the
+runner-local file `/etc/actions-runner-proxy.env` -- present on every runner,
+holding `http_proxy` / `https_proxy` / `no_proxy`, with credentials in the proxy
+URL -- and relays those values into the build.
+
+Rules to preserve when changing this:
+
+- Relay the proxy as **name-only** `--build-arg http_proxy` (no `=value`), for the
+  lowercase and uppercase trio, under `set +x`. Name-only makes `docker build`
+  read each value from the environment, so the credential-bearing URL never
+  reaches the log or the command line. The proxy vars are Docker predefined ARGs,
+  scrubbed from the image and `docker history`; the Dockerfiles still declare the
+  lowercase trio with empty defaults to document them. Never bake the proxy as
+  `ENV`, and never COPY the env file into the image.
+- Keep every China-reachable host off the proxy regardless of the file's own
+  `no_proxy`: the internal BAAI / FlagOS hosts (`harbor.baai.ac.cn`,
+  `resource.flagos.net`, `.baai.ac.cn`, `.flagos.net`, localhost) and the China
+  vendor / mirror indexes the Dockerfiles pull from -- any `.cn` host plus the
+  `.com` vendor mirrors (`.metax-tech.com`, `.mthreads.com`, `.tencent.com`,
+  `.aliyun.com`). An active proxy is the runner's OVERSEAS egress, so routing a
+  China wheel through it is slow and failure-prone; metax / hygon / mthreads pull
+  every wheel from China and build fully direct, and only the FL path's public
+  PyPI uses the proxy.
+- This does not change the mirror-lane policy above (which index each package uses,
+  and the direct `.cn` / `.net` indexes); it only lets the build inherit the
+  runner's own egress so overseas indexes are reachable. A missing or unreadable
+  env file falls back to no proxy (direct): the file can be root-owned and
+  unreadable by the runner user (seen on the metax C550 runner), so that build
+  runs direct -- correct there, since metax has no overseas download.
+
+Keep this in sync with the "Build-only workflow" section of `container/README.md`
+and the shared proxy comment every standalone Dockerfile carries.
+
 ## Configured Package Upgrades
 
 The `Upgrade configured packages (FlagTree, FlagGems)` step runs after optest
@@ -285,10 +482,10 @@ that backend's exact `version` and confirm it exists at `index_url`.
 FlagGems is the global default package with `priority: 200`, so FlagTree is
 installed first. The `FlagGems` repository disables its inherited `flag-gems`
 package under `deps.default` because its checkout is installed editable later.
-FlagGems overrides the shared 910B image with its CANN 9.2.1 runtime image and
-still inherits the backend's configured hosted `flagtree==0.7.2a1+ascend3.5`
-release. Cambricon retains image-provided FlagTree because its backend has no
-configured FlagTree package.
+FlagGems inherits the shared 910B CANN 9.2.1, Iluvatar CoreX 5.0.1, T-Head PPU
+2.2.1, and AMD ROCm 7.2.4 runtime images, together with their configured
+FlagTree packages. Cambricon retains image-provided FlagTree because its
+backend has no configured FlagTree package.
 
 When changing this flow, keep the resolution rules synchronized in
 `.github/configs/repos.yaml`, both READMEs, and this guide. Tests must cover all
@@ -344,8 +541,7 @@ packages, so a single per-vendor cache lets them share one set of wheels.
 Notes for debugging and future changes:
 
 - `output_base_dir` comes from the backend config under
-  `.github/configs/backends/`. It is `/data/github-outputs` on most runners and
-  `/home/github-outputs` on THead/PPU-ZW810E, which lack `/data`.
+  `.github/configs/backends/`. It is `/data/github-outputs` on every runner.
 - The cache keys on package version plus wheel URL/hash. A cold (first) run
   downloads and populates the cache; warm (later) runs reuse it and skip the
   network. A version bump re-downloads only the changed package.

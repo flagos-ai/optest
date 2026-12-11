@@ -159,6 +159,7 @@ def _generate_result_directory(tmp_path, monkeypatch):
     performance = run_tests.run_benchmark_q(0, "add")
     final_data = {
         "timestamp": "2026-11-20 00:00:00",
+        "speedup_source": "origin",
         "total_duration": "0:00:01",
         "total_ops": 1,
         "accuracy_counts": run_tests.count_op_statuses(
@@ -375,6 +376,7 @@ def test_generated_archive_satisfies_op_monitor_contract(tmp_path, monkeypatch):
     assert summary["env"]
     assert isinstance(summary.get("result"), dict)
     assert summary["result"]
+    assert summary.get("speedup_source") == "origin"
 
     operator_name = "add"
     operator = summary["result"][operator_name]
@@ -400,7 +402,7 @@ def test_generated_archive_satisfies_op_monitor_contract(tmp_path, monkeypatch):
         assert dtype_result["gems"] == 1.0
         assert dtype_result["shape_count"] == 1
     assert performance.get("details_mode") == "external"
-    assert performance.get("speedup_source") == "origin"
+    assert "speedup_source" not in performance
 
     assert isinstance(operator.get("customized"), bool)
     assert isinstance(operator.get("labels"), list)

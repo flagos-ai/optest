@@ -154,7 +154,7 @@ jobs:
     name: nv-baseline (H800)
     needs: prepare
     runs-on: h800-flaggems-weekly
-    timeout-minutes: 720
+    timeout-minutes: 1440
     # Only the collect job needs write access, to commit the generated baseline
     # back into data/ when auto_update is on; the top-level stays read-only.
     permissions:
@@ -583,6 +583,20 @@ jobs:
         shell: bash --login -o pipefail {0}
         run: |
           set -e
+          if [[ "${TARGET_REPO##*/}" == "FlagAttention" ]]; then
+            compiler_dir=$(mktemp -d "${RUNNER_TEMP}/flagtree-XXXXXX")
+            uv pip install --python "$(command -v python3)" --no-deps \
+              --index-url https://resource.flagos.net/repository/flagos-pypi-daily/simple \
+              --target "${compiler_dir}" 'flagtree-nvidia==0.7.1.dev20261125'
+            export PYTHONPATH="${compiler_dir}${PYTHONPATH:+:${PYTHONPATH}}"
+            python3 - <<'PY'
+          from importlib.metadata import version
+          import triton
+          from triton._C import libtriton
+
+          print("FlagTree:", version("flagtree-nvidia"), triton.__file__, libtriton.__file__)
+          PY
+          fi
           OPS_DIR="${GITHUB_WORKSPACE}/target/baseline"
           # The committed baseline this refresh compares against. Incremental
           # mode re-collects only the operators absent from it or whose
@@ -606,8 +620,8 @@ jobs:
             exit 1
           fi
           # Per-operator subprocess timeout in seconds (guards against CUDA
-          # hangs); 3600 = 1h. Overrides the collector's 1800s default.
-          OP_TIMEOUT=3600
+          # hangs); 7200 = 2h. Overrides the collector's 1800s default.
+          OP_TIMEOUT=7200
           echo "[Collect] Per-op timeout: ${OP_TIMEOUT}s"
           # Optional batch size. Only incremental mode can advance across runs
           # (an operator already in the baseline counts as done), so a limit in

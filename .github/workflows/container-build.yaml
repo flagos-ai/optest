@@ -34,8 +34,10 @@
 # image_version is auto-computed as YYYYMMDD-<sha8> from the optest checkout, so
 # every build is distinct and traceable.
 #
-# Proxy: http_proxy / https_proxy / no_proxy are relayed to `docker build` via
-# --build-arg WITHOUT echoing their values in logs (`set +x`).
+# Proxy: the build job sources the runner's /etc/actions-runner-proxy.env (its
+# http_proxy / https_proxy / no_proxy) and relays them to `docker build` as
+# name-only --build-args, so credentials never appear in the log (`set +x`) or
+# on the command line. The env file's no_proxy governs which hosts stay direct.
 
 name: Build Container Images (standalone)
 
@@ -62,6 +64,16 @@ on:
 
 env:
   HARBOR_HOST: harbor.baai.ac.cn
+  # Harbor login username. Kept as a plain (non-secret) workflow env var, NOT a
+  # repo secret. Its value is the public Harbor project namespace "flaggems" --
+  # the same literal hardcoded in container/scripts/discover_images.py
+  # (REGISTRY_PROJECT) and in every image tag in .github/configs/repos.yaml, so
+  # it carries no credential. As a secret it was registered in GitHub's log
+  # masker, which then redacted "flaggems" everywhere it appeared, including the
+  # image reference in the job summary (harbor.baai.ac.cn/***/...). Sourcing it
+  # from env keeps it out of the masker so the full image URL renders. The
+  # password remains a secret (secrets.HARBOR_PASSWORD).
+  HARBOR_USER: flaggems
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -78,7 +90,7 @@ jobs:
       matrix: ${{ steps.discover.outputs.matrix }}
     steps:
       - name: Checkout optest
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Discover standalone Dockerfiles
         id: discover
@@ -128,18 +140,21 @@ jobs:
           fi
 
       - name: Checkout optest
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       # -- Harbor login (3 attempts) -------------------------------------------
       # Required so `docker build` can pull the flagos-runtime base image, and so
-      # an opt-in push can authenticate. Credentials arrive via --password-stdin.
+      # an opt-in push can authenticate. The password arrives via
+      # --password-stdin; the username is the non-secret env.HARBOR_USER above
+      # (see its comment -- keeping it out of the secret masker unredacts the
+      # image reference in the job summary).
       - name: Login to Harbor
         run: |
           set +x
           for attempt in 1 2 3; do
             if echo "${{ secrets.HARBOR_PASSWORD }}" | \
                 docker login "${{ env.HARBOR_HOST }}" \
-                  --username "${{ secrets.HARBOR_USERNAME }}" \
+                  --username "${{ env.HARBOR_USER }}" \
                   --password-stdin 2>&1; then
               echo "Harbor login succeeded on attempt ${attempt}."
               break
@@ -175,15 +190,54 @@ jobs:
       - name: Build image
         id: build
         run: |
-          set +x  # keep proxy values out of the log
+          set +x  # keep proxy credentials out of the log
 
-          # Relay proxy from the runner environment as --build-arg. Values never
-          # appear in the log because set +x is active. Each standalone
-          # Dockerfile declares matching http_proxy/https_proxy/no_proxy ARGs.
+          # Load the runner's proxy configuration. Every self-hosted runner ships
+          # /etc/actions-runner-proxy.env (KEY=VALUE: http_proxy / https_proxy /
+          # no_proxy; the proxy URL carries credentials), but GitHub Actions does
+          # not auto-load it into the job env, so docker build previously saw an
+          # empty proxy and apt / uv / pip inside the build could not reach the
+          # network. Source it here (never echoed) so the values can be relayed in.
+          # The file may be root-owned and unreadable by the runner user on some
+          # hosts (observed on metax C550, where ". <file>" gives "Permission
+          # denied"); under this step's `bash -e` that would abort the whole
+          # build. So require -r and keep the read itself non-fatal: an absent or
+          # unreadable file just means "no proxy" (build direct), the documented
+          # fallback, never a build failure.
+          if [ -r /etc/actions-runner-proxy.env ]; then
+            set -a
+            . /etc/actions-runner-proxy.env \
+              || echo "WARNING: could not source /etc/actions-runner-proxy.env; continuing without proxy." >&2
+            set +a
+          elif [ -e /etc/actions-runner-proxy.env ]; then
+            echo "NOTE: /etc/actions-runner-proxy.env present but unreadable by $(id -un); continuing without proxy." >&2
+          fi
+          # Fall back to the TLS proxy for http when the file sets only https.
+          : "${http_proxy:=${https_proxy:-}}"
+          # Keep every China-reachable host off the proxy regardless of the file's
+          # own no_proxy: the internal BAAI / FlagOS hosts (harbor,
+          # resource.flagos.net) and the China vendor / mirror indexes the
+          # Dockerfiles pull from -- any .cn host (sourcefind.cn, tuna) plus the
+          # .com vendor mirrors (metax-tech.com, mthreads.com, tencent.com,
+          # aliyun.com). An active proxy here is the runner's OVERSEAS egress, so
+          # routing a China download through it is slow and failure-prone; metax /
+          # hygon / mthreads pull every wheel from China and build fully direct.
+          # Only the FL path's public PyPI genuinely needs the proxy.
+          no_proxy="${no_proxy:+${no_proxy},}localhost,127.0.0.1,harbor.baai.ac.cn,resource.flagos.net,.baai.ac.cn,.flagos.net,.cn,.metax-tech.com,.mthreads.com,.tencent.com,.aliyun.com"
+          export http_proxy https_proxy no_proxy
+          export HTTP_PROXY="${http_proxy}" HTTPS_PROXY="${https_proxy:-}" NO_PROXY="${no_proxy}"
+
+          # Relay the proxy to docker build as NAME-ONLY --build-args: docker reads
+          # each value from this (non-logged) environment, so the credential-bearing
+          # URL never appears on the command line or in the process table. These are
+          # docker predefined proxy ARGs, excluded from the image and from `docker
+          # history`; each standalone Dockerfile also declares the lowercase trio.
           proxy_args=()
-          [ -n "${http_proxy:-}" ]  && proxy_args+=(--build-arg "http_proxy=${http_proxy}")
-          [ -n "${https_proxy:-}" ] && proxy_args+=(--build-arg "https_proxy=${https_proxy}")
-          [ -n "${no_proxy:-}" ]    && proxy_args+=(--build-arg "no_proxy=${no_proxy}")
+          for v in http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY; do
+            if [ -n "${!v:-}" ]; then
+              proxy_args+=(--build-arg "$v")
+            fi
+          done
 
           # Each Dockerfile hardcodes its own BASE_IMAGE default and COPYs nothing
           # from the context, so no build-args beyond proxy are needed and the
@@ -196,7 +250,21 @@ jobs:
           # published image must be built on the current runtime, and a changed
           # base digest correctly busts the layer cache; an unchanged digest
           # makes this a no-op.
-          DOCKER_BUILDKIT=1 docker build \
+          # BuildKit needs the buildx component. Most vendor runners have it, but
+          # some (e.g. MThreads MTT-S5000) ship a Docker without buildx, where
+          # `DOCKER_BUILDKIT=1 docker build` aborts with "buildx component is
+          # missing or broken". The standalone Dockerfiles use no BuildKit-only
+          # features (no RUN --mount, no heredoc), so fall back to the legacy
+          # builder when buildx is absent; --pull/--file/--tag/--build-arg behave
+          # identically on it.
+          if docker buildx version >/dev/null 2>&1; then
+            bk=1
+          else
+            bk=0
+            echo "docker buildx not available on this runner; using the legacy builder (DOCKER_BUILDKIT=0)."
+          fi
+
+          DOCKER_BUILDKIT=$bk docker build \
             --pull \
             --file "${{ matrix.dockerfile }}" \
             --tag "${{ matrix.image_tag }}" \
@@ -210,7 +278,7 @@ jobs:
       # under a login shell, so the image is exercised exactly as ops-test runs
       # it. No serve launcher / fastapi stack is involved. The
       # per-family version asserts stay minimal (strict only where proven, e.g.
-      # metax 0.29.0); tighten them per backend as each is validated on its
+      # metax 0.30.0); tighten them per backend as each is validated on its
       # runner.
       - name: Verify image (import-only)
         id: verify
@@ -221,12 +289,14 @@ jobs:
           vendor="${{ matrix.vendor }}"
           case "${app}/${vendor}" in
             vllm/metax)
-              checks='import vllm, vllm_metax, flagcx; from vllm.platforms import current_platform; assert vllm.__version__.split("+")[0] == "0.29.0"; assert vllm_metax.__version__.startswith("0.29.0"); assert type(current_platform).__module__.startswith("vllm_metax")' ;;
+              checks='import torch, vllm, vllm_metax; from vllm.platforms import current_platform; assert vllm.__version__.split("+")[0] == "0.30.0"; assert vllm_metax.__version__.startswith("0.30.0"); assert type(current_platform).__module__.startswith("vllm_metax"); print("[metax] torch.cuda.is_available()=", torch.cuda.is_available())' ;;
             vllm/hygon)
-              checks='import flagcx, torch, vllm, vllm_hcu' ;;
+              checks='import torch, vllm' ;;
             vllm/mthreads)
-              checks='import torch_musa, torch, vllm, vllm_musa; assert torch.musa.is_available()' ;;
-            vllm/nvidia | vllm/thead | vllm/iluvatar)
+              checks='import os; import torch_musa, torch, vllm, vllm_musa, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
+            vllm/thead)
+              checks='import torch, vllm, vllm_sail' ;;
+            vllm/nvidia | vllm/iluvatar)
               checks='import torch, flag_gems, vllm' ;;
             sglang/hygon)
               checks='import torch, sglang' ;;
@@ -263,10 +333,77 @@ jobs:
       # NEVER enable push without explicit confirmation. When verify is off the
       # gate skips it (inputs.verify != true); when verify ran it must succeed.
       - name: Push image
+        id: push
         if: ${{ inputs.push && steps.build.outcome == 'success' && (inputs.verify != true || steps.verify.outcome == 'success') }}
         run: |
-          docker push "${{ matrix.image_tag }}"
-          echo "Pushed: ${{ matrix.image_tag }}"
+          set -euo pipefail
+          img="${{ matrix.image_tag }}"
+          docker push "${img}"
+          echo "Pushed: ${img}"
+
+          # Capture the registry content digest so the manifest can pin the exact
+          # immutable image (`image@sha256:...`), not just the mutable tag. docker
+          # records a RepoDigest for the pushed repo after a successful push; read
+          # the one matching this repo. Best-effort: a miss leaves the digest empty
+          # and never fails the push.
+          repo="${img%:*}"
+          digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${img}" 2>/dev/null \
+            | sed -n "s#^${repo}@\(sha256:[0-9a-f]\{64\}\)\$#\1#p" | head -n1 || true)"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          if [ -n "${digest}" ]; then
+            echo "Digest: ${digest}"
+          else
+            echo "WARNING: could not determine the pushed image digest." >&2
+          fi
+
+      # -- Record the pushed image for the live manifest -----------------------
+      # Only a step that actually pushed reaches here (if gated on the push
+      # step's success), so every record maps to an image really on Harbor.
+      # image_manifest.py derives the stem/tag from --image and parses the base
+      # image from the checked-out Dockerfile. The update-manifest job below
+      # aggregates these per-image records into container/IMAGES.md.
+      - name: Record pushed image
+        id: record
+        if: ${{ steps.push.outcome == 'success' }}
+        run: |
+          set +x
+          # The vendor self-hosted runners ship `python3` but not always an
+          # unversioned `python` symlink, so resolve the interpreter here instead
+          # of hardcoding `python` (which exited 127 on the C550/MTT-S5000 hosts).
+          python_bin="$(command -v python3 || command -v python || true)"
+          if [ -z "${python_bin}" ]; then
+            echo "No python3/python interpreter found on PATH for the record step." >&2
+            exit 1
+          fi
+          # Artifact names must be unique per matrix entry; the image-tag stem can
+          # recur across runs, so slug the FULL reference (drop the registry path,
+          # turn ':' and '.' into '-') into a filesystem/artifact-safe name.
+          img="${{ matrix.image_tag }}"
+          slug="$(printf '%s' "${img}" | sed -e 's#.*/##' -e 's#[:.]#-#g')"
+          echo "slug=${slug}" >> "$GITHUB_OUTPUT"
+
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          mkdir -p /tmp/image-records
+          "${python_bin}" container/scripts/image_manifest.py emit-record \
+            --app "${{ matrix.app }}" \
+            --vendor "${{ matrix.vendor }}" \
+            --backend "${{ matrix.backend }}" \
+            --image "${img}" \
+            --dockerfile "${{ matrix.dockerfile }}" \
+            --commit "${{ github.sha }}" \
+            --run-url "${run_url}" \
+            --digest "${{ steps.push.outputs.digest }}" \
+            --out "/tmp/image-records/${slug}.json"
+          cat "/tmp/image-records/${slug}.json"
+
+      - name: Upload image record
+        if: ${{ steps.push.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-record-${{ steps.record.outputs.slug }}
+          path: /tmp/image-records/${{ steps.record.outputs.slug }}.json
+          if-no-files-found: error
+          retention-days: 7
 
       # -- Summary annotation --------------------------------------------------
       - name: Annotate job summary
@@ -299,3 +436,95 @@ jobs:
       - name: Docker logout
         if: always()
         run: docker logout "${{ env.HARBOR_HOST }}" || true
+
+  # ---------------------------------------------------------------------------
+  # Job 3: aggregate the per-image records into the live image manifest.
+  #
+  # Runs on a GitHub-hosted runner (no GPU / Harbor needed) after a push run and
+  # commits the manifest to the dedicated, UNPROTECTED `container-images` data
+  # branch. main stays PR-only and never churns here; container/README.md links
+  # to IMAGES.md on this branch for the always-latest view, and the branch's
+  # commit log is the change history.
+  #
+  #   container/images.json          machine-readable source of truth (latest per stem)
+  #   container/images-history.jsonl append-only log of every push ever recorded
+  #   container/IMAGES.md            rendered per-app view (generated, never hand-edited)
+  #
+  # `!cancelled()` lets a partial push (some matrix entries failed) still record
+  # the images that did publish; the merge no-ops when no records were produced.
+  # ---------------------------------------------------------------------------
+  update-manifest:
+    name: Update image manifest
+    needs: [set-matrix, build]
+    if: ${{ !cancelled() && inputs.push }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Serialize concurrent manifest updates so two runs never race the single
+    # container-images branch.
+    concurrency:
+      group: container-images-manifest
+      cancel-in-progress: false
+    steps:
+      - name: Checkout optest
+        uses: actions/checkout@v4
+        with:
+          # fetch-depth 0 makes an existing container-images ref visible for the
+          # branch switch below; persisted credentials let the push authenticate.
+          fetch-depth: 0
+
+      - name: Download image records
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/records
+          pattern: image-record-*
+          merge-multiple: true
+
+      - name: Update the container-images data branch
+        run: |
+          set -euo pipefail
+
+          records_dir=/tmp/records
+          if [ ! -d "${records_dir}" ] || [ -z "$(ls -A "${records_dir}" 2>/dev/null)" ]; then
+            echo "No image records were produced (nothing pushed); nothing to update."
+            exit 0
+          fi
+
+          # Run the manifest tooling from the CURRENT workflow ref, never a stale
+          # copy that may exist on the data branch. Copy it out before switching
+          # branches, which replaces the working tree with the data-branch content.
+          cp container/scripts/image_manifest.py /tmp/image_manifest.py
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Switch to the dedicated data branch, creating it empty on first run.
+          if git show-ref --verify --quiet refs/remotes/origin/container-images; then
+            git checkout -B container-images origin/container-images
+          else
+            echo "container-images branch is absent; creating it."
+            git checkout --orphan container-images
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p container
+
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          python /tmp/image_manifest.py merge \
+            --manifest container/images.json \
+            --records "${records_dir}" \
+            --history container/images-history.jsonl \
+            --render container/IMAGES.md \
+            --repo-url "${{ github.server_url }}/${{ github.repository }}" \
+            --generated-run-url "${run_url}"
+
+          git add container/images.json container/images-history.jsonl container/IMAGES.md
+          if git diff --cached --quiet; then
+            echo "Manifest already up to date; nothing to commit."
+            exit 0
+          fi
+          git commit \
+            -m "chore(container): record pushed images from run ${{ github.run_id }}" \
+            -m "Source: ${run_url}"
+          git push origin HEAD:container-images

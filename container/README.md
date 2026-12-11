@@ -131,6 +131,15 @@ even though the image itself is correct.
 
 ## The vLLM image families
 
+The MThreads vLLM image keeps TVM FFI compatible with the runtime's NumPy 1.26
+ABI by excluding `ml-dtypes` from every dependency-resolving install (so none of
+them pulls the NumPy-2 `ml_dtypes` 0.7.0) and pinning `ml-dtypes==0.5.4` in the
+MUSA `apache-tvm-ffi` force-reinstall step. Its opt-in verification also imports
+`ml_dtypes`, MATE, TileLang and TVM FFI and checks that the vendor FFI's
+`_find_musa_home()` resolves an existing directory. This catches a missing
+NumPy-ABI dependency and a generic CUDA-only FFI build; it does not establish
+native-kernel accuracy or performance.
+
 - **Vendor-official adapter** — the vendor's own vLLM plugin
   (`vllm_metax` / `vllm-hcu` / `vllm_musa`), used for metax, hygon, mthreads.
 - **FlagOS plugin-FL** — upstream vLLM + `flaggems-vllm` (the FL plugin path),

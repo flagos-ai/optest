@@ -237,20 +237,27 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flaggems_vllm_by_name["S60"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b",
         )
-        for backend_name in ("PPU-ZW810E", "MTT-S5000"):
-            with self.subTest(backend=backend_name):
-                self.assertNotIn(
-                    {
-                        "PPU-ZW810E": "flagtree-ppu",
-                        "MTT-S5000": "flagtree-mthreads-musa5-3-0",
-                    }[backend_name],
-                    {
-                        dependency["package_name"]
-                        for dependency in self.upgrade_deps(
-                            flaggems_vllm_by_name[backend_name]
-                        )
-                    },
+        # FlagGems-vllm no longer disables the FlagTree re-pin for these two
+        # backends, so each now receives its backend-default FlagTree daily
+        # wheel ahead of flag-gems, like every other vllm backend.
+        self.assertEqual(
+            [
+                dependency["package_name"]
+                for dependency in self.upgrade_deps(
+                    flaggems_vllm_by_name["PPU-ZW810E"]
                 )
+            ],
+            ["flagtree-ppu", "flag-gems"],
+        )
+        self.assertEqual(
+            [
+                dependency["package_name"]
+                for dependency in self.upgrade_deps(
+                    flaggems_vllm_by_name["MTT-S5000"]
+                )
+            ],
+            ["flagtree-mthreads-musa5-3-0", "flag-gems"],
+        )
         self.assertEqual(
             self.upgrade_dep(flaggems_vllm_by_name["BW1000"], "flagtree-hcu-dtk2610")[
                 "version"
@@ -278,6 +285,21 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         config = self.repos["repos"]["FlagAttention"]
 
         self.assertTrue(config["backends"]["S60"]["enabled"])
+
+    def test_flagattention_mirrors_flaggems_vllm_container_images(self):
+        flagattention = self.repos["repos"]["FlagAttention"]
+        flaggems_vllm = self.repos["repos"]["FlagGems-vllm"]
+
+        # FlagAttention runs on the same per-backend vllm images as
+        # FlagGems-vllm.
+        self.assertEqual(
+            flagattention["container_images"],
+            flaggems_vllm["container_images"],
+        )
+        # Neither repository carries a repo-level deps block, so both inherit the
+        # shared defaults and backend-default FlagTree re-pins unchanged.
+        self.assertNotIn("deps", flagattention)
+        self.assertNotIn("deps", flaggems_vllm)
 
     def test_backend_gpu_configuration_uses_dynamic_detection_by_default(self):
         self.assertNotIn("server", self.repos)

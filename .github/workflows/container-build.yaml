@@ -218,12 +218,12 @@ jobs:
           # own no_proxy: the internal BAAI / FlagOS hosts (harbor,
           # resource.flagos.net) and the China vendor / mirror indexes the
           # Dockerfiles pull from -- any .cn host (sourcefind.cn, tuna) plus the
-          # .com vendor mirrors (metax-tech.com, mthreads.com, tencent.com,
-          # aliyun.com). An active proxy here is the runner's OVERSEAS egress, so
-          # routing a China download through it is slow and failure-prone; metax /
-          # hygon / mthreads pull every wheel from China and build fully direct.
-          # Only the FL path's public PyPI genuinely needs the proxy.
-          no_proxy="${no_proxy:+${no_proxy},}localhost,127.0.0.1,harbor.baai.ac.cn,resource.flagos.net,.baai.ac.cn,.flagos.net,.cn,.metax-tech.com,.mthreads.com,.tencent.com,.aliyun.com"
+          # .com vendor mirrors (metax-tech.com, mthreads.com, flytiger-eco.com,
+          # tencent.com, aliyun.com). An active proxy here is the runner's OVERSEAS
+          # egress, so routing a China download through it is slow and failure-prone;
+          # metax / hygon / mthreads / thead pull every wheel from China and build
+          # fully direct. Only the FL path's public PyPI genuinely needs the proxy.
+          no_proxy="${no_proxy:+${no_proxy},}localhost,127.0.0.1,harbor.baai.ac.cn,resource.flagos.net,.baai.ac.cn,.flagos.net,.cn,.metax-tech.com,.mthreads.com,.flytiger-eco.com,.tencent.com,.aliyun.com"
           export http_proxy https_proxy no_proxy
           export HTTP_PROXY="${http_proxy}" HTTPS_PROXY="${https_proxy:-}" NO_PROXY="${no_proxy}"
 
@@ -293,9 +293,9 @@ jobs:
             vllm/hygon)
               checks='import torch, vllm' ;;
             vllm/mthreads)
-              checks='import os; import torch_musa, torch, vllm, vllm_musa, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
+              checks='import os; import torch_musa, torch, vllm, vllm_musa, torchada, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
             vllm/thead)
-              checks='import torch, vllm, vllm_sail' ;;
+              checks='import torch, vllm, vllm_sail, flash_mla, pla, acext, flash_attn, flash_attn_3' ;;
             vllm/nvidia | vllm/iluvatar)
               checks='import torch, flag_gems, vllm' ;;
             sglang/hygon)

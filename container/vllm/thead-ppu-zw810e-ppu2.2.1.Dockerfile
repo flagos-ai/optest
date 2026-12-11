@@ -163,6 +163,31 @@ RUN uv pip install \
         --allow-insecure-host resource.flagos.net \
         "${VLLM_WHEEL}"
 
+# T-Head PPU native benchmark reference kernels, moved from the FlagGems-vllm
+# `thead` extra (so the image alone carries them and the extra no longer re-pins
+# them at target install). These are the PPU operator / attention references the
+# benchmark baselines call: flash_mla, pla, acext, flash_attn and flash_attn_3.
+# All are prebuilt cp312 wheels from T-Head's flytiger eco index
+# (pkg.flytiger-eco.com, a China vendor host reached directly with valid TLS, so
+# no --allow-insecure-host), built for cu130/torch2.13.0 to match the base PPU
+# torch 2.13.0 ABI. --no-deps so none swaps the base PPU torch/numpy; --excludes
+# is the file-wide convention (a no-op under --no-deps). Installed after the vLLM
+# resolve so that deps-on step cannot re-pin flash_attn.
+ARG FLASH_MLA_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/flash_mla/2.1.0+v1.1.0.ppu2.2.1/flash_mla-2.1.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl#sha256=c7da086f5c406f8292285fe26e963f048d2f319bfa5a971569e303317d892507
+ARG PLA_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/pla/1.0.0+v0.1.0.ppu2.2.0/pla-1.0.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl#sha256=591438e54ad63157ea3f4796d11c1bb3584b893a11821252abb9e6dd46d6b3c0
+ARG ACEXT_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/acext/1.1.0+v0.2.0.ppu2.2.0/acext-1.1.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl#sha256=558bd7c35c93f96d094fe80845ac8c6afd6e5957da8bff3dc875be4fc2b463bf
+ARG FLASH_ATTN_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/flash_attn/2.8.2+v1.0.0.ppu2.2.1/flash_attn-2.8.2+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl#sha256=ef3f1c667de486aadfbb1f6ca775272d67667924198fc6f8e9c15f500e446d0b
+ARG FLASH_ATTN_3_WHEEL=https://pkg.flytiger-eco.com/artifactory/pypi_generic/flash_attn_3/3.0.0+v0.2.0.ppu2.2.1/flash_attn_3-3.0.0+cu130torch2.13.0ubuntu2404oe-cp312-cp312-linux_x86_64.whl#sha256=4d625b145ab0aeca4046e5e16cad0b572be1db1efaa547701a69cfb8853ba90c
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --excludes /etc/flagos-uv-excludes.txt \
+        "${FLASH_MLA_WHEEL}" \
+        "${PLA_WHEEL}" \
+        "${ACEXT_WHEEL}" \
+        "${FLASH_ATTN_WHEEL}" \
+        "${FLASH_ATTN_3_WHEEL}"
+
 # scikit-learn / xgboost that vllm_sail needs at run time. numpy is in the
 # exclude list, so neither can pull the NumPy 2 ABI over the base ppu2.2 torch's
 # numpy 1.26 -- the earlier explicit `numpy<2` install target is no longer

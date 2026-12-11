@@ -367,6 +367,14 @@ jobs:
         if: ${{ steps.push.outcome == 'success' }}
         run: |
           set +x
+          # The vendor self-hosted runners ship `python3` but not always an
+          # unversioned `python` symlink, so resolve the interpreter here instead
+          # of hardcoding `python` (which exited 127 on the C550/MTT-S5000 hosts).
+          python_bin="$(command -v python3 || command -v python || true)"
+          if [ -z "${python_bin}" ]; then
+            echo "No python3/python interpreter found on PATH for the record step." >&2
+            exit 1
+          fi
           # Artifact names must be unique per matrix entry; the image-tag stem can
           # recur across runs, so slug the FULL reference (drop the registry path,
           # turn ':' and '.' into '-') into a filesystem/artifact-safe name.
@@ -376,7 +384,7 @@ jobs:
 
           run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           mkdir -p /tmp/image-records
-          python container/scripts/image_manifest.py emit-record \
+          "${python_bin}" container/scripts/image_manifest.py emit-record \
             --app "${{ matrix.app }}" \
             --vendor "${{ matrix.vendor }}" \
             --backend "${{ matrix.backend }}" \

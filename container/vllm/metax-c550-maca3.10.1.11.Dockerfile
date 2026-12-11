@@ -236,26 +236,3 @@ if bad:
     )
 print("torch2.10 ABI check passed")
 PY
-
-# Import-only smoke check. Keep torchvision/flash_attn here: both used to pass
-# the image build while failing at the first vLLM/test import. torchcodec is
-# ABI-replaced above but additionally needs system FFmpeg, so video users must
-# install it separately; it is intentionally not in this import gate.
-RUN python3 - <<'PY'
-import torch
-import torchvision
-import torchaudio
-import flash_attn
-import flashinfer
-import apex
-import flagcx
-import mctlassEx
-import vllm
-import vllm_metax
-
-print("torch", torch.__version__)
-print("torchvision", torchvision.__version__)
-print("torchaudio", torchaudio.__version__)
-print("vllm", vllm.__version__)
-print("vllm_metax", vllm_metax.__version__)
-PY

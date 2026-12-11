@@ -291,7 +291,7 @@ jobs:
             vllm/metax)
               checks='import torch, vllm, vllm_metax; from vllm.platforms import current_platform; assert vllm.__version__.split("+")[0] == "0.30.0"; assert vllm_metax.__version__.startswith("0.30.0"); assert type(current_platform).__module__.startswith("vllm_metax"); print("[metax] torch.cuda.is_available()=", torch.cuda.is_available())' ;;
             vllm/hygon)
-              checks='import torch, vllm' ;;
+              checks='import torch, vllm, flash_attn, lightop, flash_mla' ;;
             vllm/mthreads)
               checks='import os; import torch_musa, torch, vllm, vllm_musa, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
             vllm/thead)

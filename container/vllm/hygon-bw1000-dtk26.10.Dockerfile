@@ -225,6 +225,54 @@ RUN uv pip install \
         --extra-index-url "${EXTRA_PYPI}" \
         "hcu-vllm-das-plugin==${HCU_VLLM_DAS_PLUGIN_VERSION}"
 
+# HYGON native benchmark reference kernels, moved from the FlagGems-vllm `hygon`
+# extra (so the image alone carries them and the extra no longer re-pins them at
+# target install). These are the DAS operator / attention references the benchmark
+# baselines call: flash_attn, lightop and flash_mla. All are prebuilt cp312
+# dtk2610/torch2130 wheels from the same sourcefind nightly `dtk` index as the
+# vLLM / aiter / plugin steps (DTK_INDEX_URL, a .cn host reached directly with
+# --allow-insecure-host), built against the base vendor torch 2.13.0 ABI.
+#
+# flash_attn and lightop are the exact versions the extra pinned; flash_mla is the
+# newest dtk2610.torch2130 cp312 nightly. The extra built flash_mla from git
+# HYGON-AI/FlashMLA-das@1cea260 with FLASH_MLA_CODE_OBJECT_VERSION=5 (the BW1000 DTK
+# runtime rejects aicc's default v4 -- the same reason AITER_CODE_OBJECT_VERSION=5
+# is set below); this prebuilt wheel is the vendor's co-published equivalent. Its
+# `g07ceff` suffix is the vendor's internal build sha, NOT a commit on the public
+# FlashMLA-das graph, so code-object v5 is taken from the dtk2610 line (published
+# only for the v5 runtime) and confirmed on the BW1000 ops-test, where a v4
+# flash_mla would miscompute silently. Bump these to newer dtk2610 nightlies as the
+# vendor publishes them.
+#
+# --no-deps so none swaps the base vendor torch/numpy or the /opt/flagtree
+# FlagTree; --excludes is the file-wide convention (a no-op under --no-deps).
+ARG FLASH_ATTN_VERSION=2.8.4+dtk2610.torch2130.2610211904.g0f1a5a
+ARG LIGHTOP_VERSION=0.6.0+dtk2610.torch2130.2611272129.g183d21
+ARG FLASH_MLA_VERSION=1.2.0+dtk2610.torch2130.2611261254.g07ceff
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
+        --extra-index-url "${EXTRA_PYPI}" \
+        "flash-attn==${FLASH_ATTN_VERSION}" \
+        "lightop==${LIGHTOP_VERSION}" \
+        "flash-mla==${FLASH_MLA_VERSION}"
+
+# pandas, deps-on so its pure-Python closure (python-dateutil, pytz, tzdata) comes
+# too. aiter imports pandas at run time but does not declare it. numpy is in the
+# exclude list, so --excludes keeps the base NumPy 1.26 and pandas<3 (its newest
+# numpy-1.26-compatible line) cannot pull the NumPy 2 ABI. Moved from the
+# FlagGems-vllm `hygon` extra.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${EXTRA_PYPI}" \
+        "pandas<3"
+
 # aiter code-object version. Per .github/scripts/install/hygon.sh: the DTK
 # runtime only executes code objects older than v4, while aicc emits v4 by
 # default, which fails silently as a kernel that writes nothing. ops-test

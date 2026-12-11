@@ -214,23 +214,6 @@ RUN uv pip install \
         "apache-tvm-ffi==${APACHE_TVM_FFI_MUSA}" \
         "ml-dtypes==${ML_DTYPES_MUSA}"
 
-# torchada: the MUSA torch adapter providing the operator references the benchmark
-# baselines call, moved from the FlagGems-vllm `mthreads` extra (so the image alone
-# carries it and the extra no longer re-pins it at target install). It is a
-# py3-none-any (pure-Python) wheel available from the public China PyPI mirror
-# (EXTRA_PYPI); it is not on the FlagOS flagos-pypi-mthreads or dl.mthreads vendor
-# indexes, so it installs by name from EXTRA_PYPI. --no-deps and --excludes keep
-# the base torch / numpy / triton and the pinned apache-tvm-ffi / ml-dtypes
-# untouched.
-ARG TORCHADA_VERSION=0.1.115
-RUN uv pip install \
-        --python "$(command -v python3 || command -v python)" \
-        --no-cache --break-system-packages --no-deps \
-        --index-strategy unsafe-best-match \
-        --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${EXTRA_PYPI}" \
-        "torchada==${TORCHADA_VERSION}"
-
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are
 # pure-Python; --excludes keeps the base numpy/torch and the /opt/flagtree

@@ -243,18 +243,14 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             [
                 dependency["package_name"]
-                for dependency in self.upgrade_deps(
-                    flaggems_vllm_by_name["PPU-ZW810E"]
-                )
+                for dependency in self.upgrade_deps(flaggems_vllm_by_name["PPU-ZW810E"])
             ],
             ["flagtree-ppu", "flag-gems"],
         )
         self.assertEqual(
             [
                 dependency["package_name"]
-                for dependency in self.upgrade_deps(
-                    flaggems_vllm_by_name["MTT-S5000"]
-                )
+                for dependency in self.upgrade_deps(flaggems_vllm_by_name["MTT-S5000"])
             ],
             ["flagtree-mthreads-musa5-3-0", "flag-gems"],
         )

@@ -217,9 +217,18 @@ RUN uv pip uninstall --python /flagos/bin/python \
 # or vllm_metax's own dependency closure -- the deps-on step above does not pull
 # them -- so install them explicitly, with deps but pinning numpy<2 so neither
 # pulls the NumPy 2 ABI that torch-metax (numpy 1.26) cannot load.
+#
+# ml_dtypes<0.7 is pinned for the same NumPy-1.26 ABI reason: the base image's
+# flashinfer imports tvm_ffi, which imports ml_dtypes from its Cython init without
+# declaring it, and ml_dtypes 0.7+ is built against the NumPy 2.0 C-API (0x12), so
+# it fails to load on this image's NumPy 1.26 (C-API 0x11) -- "module compiled
+# against NumPy C-API version 0x12 but the running NumPy has version 0x11". 0.6.x
+# is the newest build that loads on NumPy 1.26. There is no --excludes here, so
+# this downgrades the base NumPy-2 ml_dtypes in place.
 RUN uv pip install --python /flagos/bin/python \
         --index-url "${EXTRA_PYPI}" \
         --index-strategy unsafe-best-match \
         "scikit-learn>=1.4,<2.0" \
         "xgboost==3.3.0" \
+        "ml_dtypes<0.7" \
         "numpy<2"

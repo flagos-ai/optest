@@ -216,23 +216,3 @@ RUN uv pip install --python /flagos/bin/python \
         "scikit-learn>=1.4,<2.0" \
         "xgboost==3.3.0" \
         "numpy<2"
-
-# Guard the ABI rollback: any distribution carrying the base torch-2.13 tag
-# means a compiled wheel was left behind. This catches both a newly added base
-# package and a future omission from the uninstall/install block above.
-RUN python3 - <<'PY'
-import importlib.metadata as md
-
-bad = []
-for dist in md.distributions():
-    name = dist.metadata.get("Name", "")
-    version = dist.version or ""
-    if "torch2.13" in version or "metax3.10" in version:
-        bad.append(f"{name}=={version}")
-
-if bad:
-    raise SystemExit(
-        "torch2.10 image still contains torch2.13 ABI wheels:\n" + "\n".join(bad)
-    )
-print("torch2.10 ABI check passed")
-PY

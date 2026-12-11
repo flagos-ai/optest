@@ -10,8 +10,15 @@
 # 0.30.0, which the vendor builds as a maca3.9.0 / torch 2.10 wheel. The base now
 # carries torch 2.13, but vllm_metax 0.30.0's compiled extensions are built
 # against the torch 2.10 ABI, so torch is rolled back to the matching MetaX wheel
-# (torch 2.10.0+metax3.9.0.8) before the adapter is installed. Replace this with a
-# native maca3.10 / torch 2.13 vllm_metax once the vendor publishes vLLM 0.32.
+# (torch 2.10.0+metax3.9.0.8) before the adapter is installed.
+#
+# TEMPORARY until vLLM 0.32. Once the vendor ships a native maca3.10 / torch 2.13
+# vllm_metax, revert the whole rollback: drop the torch-2.10 TORCH_WHEEL step and
+# the torch-2.10 ABI-swap block below (torchaudio, flagcx, torchvision, torchcodec,
+# flash_attn, flashinfer, flash_mla, flash_linear_attention, apex, block_sparse_attn)
+# and let the base image's torch-2.13 stack stand. The adapter pins its own
+# benchmark kernels (deep_gemm, mctlassEx, tilelang, ...) via Requires-Dist, so
+# those install through the deps-on step and need no Dockerfile change either way.
 #
 # Recipe follows the green optest recipe (flagos-ai/optest#84): upstream vLLM
 # 0.30.0 base + xgrammar + the MetaX platform wheels (apache-tvm-ffi 0.1.11+maca,

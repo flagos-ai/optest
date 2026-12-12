@@ -132,7 +132,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertIn("          - FlagTrain\n", workflow_text)
 
-    def test_flaggems_shared_runtime_images_and_shared_910b_flagtree(self):
+    def test_flaggems_runtime_images_and_shared_910b_flagtree(self):
         config = self.repos["repos"]["FlagGems"]
         self.assertEqual(
             self.repos["defaults"]["deps"]["flag-gems"],
@@ -146,7 +146,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "no_deps": True,
             },
         )
-        self.assertNotIn("container_images", config)
+        self.assertEqual(set(config["container_images"]), {"C550"})
         self.assertFalse(config["deps"]["default"]["flag-gems"]["enabled"])
         self.assertNotIn("910B", config["deps"])
         self.assertEqual(
@@ -160,10 +160,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         flaggems = self.build_matrix(
             "FlagGems",
-            vendors="Nvidia,Ascend,THead,Cambricon,AMD",
+            vendors="Nvidia,Ascend,MetaX,THead,Cambricon,AMD",
         )
         flaggems_by_name = {backend["name"]: backend for backend in flaggems["include"]}
         expected_images = {
+            "C550": "harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261211-a26adef1",
             "910B": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0",
             "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.2.1:2.3.0",
             "MLU590-M9DE": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-cambricon-neuware4.7.2:2.3.0",

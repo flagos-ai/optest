@@ -93,6 +93,9 @@ repos:
     op_cmd_timeout: 1800
     # Full operator suite; 910B alone runs ~15h, so allow a long step timeout.
     ops_test_timeout_minutes: 1440
+    # The C550 mctlassEx wheel requires Torch 2.10.
+    container_images:
+      C550: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261211-a26adef1
     # The checkout itself is installed editable later, so disable the inherited
     # FlagGems wheel for this repository.
     deps:

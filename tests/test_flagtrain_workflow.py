@@ -180,7 +180,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 dependency["package_name"]
                 for dependency in self.upgrade_deps(flaggems_by_name["910B"])
             ],
-            ["flagtree-ascend-cann9-2-1"],
+            ["flagtree"],
         )
         self.assertEqual(self.upgrade_deps(flaggems_by_name["MLU590-M9DE"]), [])
         self.assertEqual(
@@ -212,7 +212,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 dependency["package_name"]
                 for dependency in self.upgrade_deps(flaggems_vllm_by_name["910B"])
             ],
-            ["flagtree-ascend-cann9-2-1", "flag-gems"],
+            ["flagtree", "flag-gems"],
         )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
@@ -329,7 +329,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         expected = {
             "H800": ("flagtree-nvidia", "0.7.1.dev20261208", daily_index),
             "910B": (
-                "flagtree-ascend-cann9-2-1",
+                "flagtree",
                 "0.7.2+ascend3.5",
                 "https://resource.flagos.net/repository/flagos-pypi-hosted/simple",
             ),
@@ -408,7 +408,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "0.7.1.dev20261208",
         )
         self.assertEqual(
-            self.upgrade_dep(selected_by_name["910B"], "flagtree-ascend-cann9-2-1")[
+            self.upgrade_dep(selected_by_name["910B"], "flagtree")[
                 "version"
             ],
             "0.7.2+ascend3.5",
@@ -464,7 +464,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     )
             self.assertEqual(
                 [dep["package_name"] for dep in self.upgrade_deps(by_name["910B"])],
-                ["flagtree-ascend-cann9-2-1", "flag-gems"],
+                ["flagtree", "flag-gems"],
             )
             self.assertEqual(
                 [dep["package_name"] for dep in self.upgrade_deps(by_name["H800"])],

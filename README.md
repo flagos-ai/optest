@@ -822,9 +822,10 @@ deps:
 Most backends use a complete daily version. This matters for runtimes with a different version base; for example,
 the CANN 9.0.0 and CANN 9.2.1 daily distributions use `0.7.0.devYYYYMMDD`,
 while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend
-uses the hosted release
-`flagtree-ascend-cann9-2-1==0.7.2+ascend3.5`; both `FlagGems-sglang` and
-`FlagTrain` use this release for their 910B jobs.
+uses the hosted release `flagtree==0.7.2+ascend3.5`; both `FlagGems-sglang`
+and `FlagTrain` use this release for their 910B jobs. The previous
+`flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily definition remains
+commented in the backend YAML for reference.
 
 BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261208` from the FlagOS daily
 index with its DTK 26.10 runtime image.
@@ -1245,7 +1246,7 @@ backend YAML file.
 | Backend | Vendor | Runner label | FlagTree package | Default test devices | Output base |
 | --- | --- | --- | --- | --- | --- |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
-| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree-ascend-cann9-2-1` | detected | `/data/github-outputs` |
+| `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | detected | `/data/github-outputs` |
 | `BW1000` | Hygon | `bw1000-flaggems-weekly` | `flagtree-hcu-dtk2610` | detected | `/data/github-outputs` |
 | `MTT-S5000` | MThreads | `s5000-flaggems-weekly` | `flagtree-mthreads-musa5-3-0` | detected | `/data/github-outputs` |

@@ -408,9 +408,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "0.7.1.dev20261208",
         )
         self.assertEqual(
-            self.upgrade_dep(selected_by_name["910B"], "flagtree")[
-                "version"
-            ],
+            self.upgrade_dep(selected_by_name["910B"], "flagtree")["version"],
             "0.7.2+ascend3.5",
         )
         self.assertEqual(
@@ -459,7 +457,10 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         config["container_images"][name],
                     )
                     self.assertEqual(
-                        [dep["package_name"] for dep in self.upgrade_deps(by_name[name])],
+                        [
+                            dep["package_name"]
+                            for dep in self.upgrade_deps(by_name[name])
+                        ],
                         ["flag-gems"],
                     )
             self.assertEqual(

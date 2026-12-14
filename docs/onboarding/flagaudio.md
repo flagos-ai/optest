@@ -54,6 +54,12 @@ gh workflow run ops-test --repo flagos-ai/optest --ref support-flagaudio \
 Evidence retention: the `upload-artifact` step is commented out in
 `ops-test.yaml`, and `upload_log=skip` closes op-monitor, so no downloadable
 `summary.json` exists. Judge the run from the job log and step summary only.
+The scheduler returns normally after printing `accuracy_counts` and
+`performance_counts` even when individual ops fail, so a green workflow is not
+enough. Read the per-op states and aggregate counts in the log; raw JSON and
+latency values need an artifact or other retrieval and are unavailable now. No
+exit-code change is made here. GPU workers are capped by the op count, so two
+ops use at most two workers.
 Stage 2 (all 16 ops, empty `ops`) only after stage 1 passes both ops for
 accuracy and performance.
 

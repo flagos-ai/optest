@@ -170,6 +170,44 @@ def test_performance_report_all_result_shapes(tmp_path):
     assert result["native_baseline_skip_reason"] == ("no native baseline; unsupported")
 
 
+def test_performance_report_skips_unmeasured_speedup(tmp_path):
+    """A shape with speedup=None is excluded from the native dtype average.
+
+    The benchmark reports speedup=None for a shape with no usable on-machine
+    reference, which is a normal outcome rather than an error, so it must not
+    be added to the mean (TypeError) nor counted in its denominator.
+    """
+    payload = {
+        "add": {
+            "result": "passed",
+            "details": [
+                {
+                    "dtype": "torch.float32",
+                    "result": [
+                        {"shape_detail": [1], "latency": 1.0, "speedup": 2.0},
+                        {"shape_detail": [2], "latency": 1.0, "speedup": None},
+                    ],
+                },
+                {
+                    "dtype": "torch.float16",
+                    "result": [
+                        {"shape_detail": [1], "latency": 1.0, "speedup": None},
+                    ],
+                },
+            ],
+        }
+    }
+    result = performance_report.parse_perf_data("add", _write_perf(tmp_path, payload))
+    assert result["status"] == "Passed"
+    # Only the measured shape contributes: the mean stays 2.0 instead of being
+    # halved to 1.0 by counting the unmeasured shape.
+    assert result["data"]["fp32"]["speedup"] == 2.0
+    assert result["data"]["fp32"]["details"]["[2]"]["speedup"] is None
+    # No measurable shape at all: report None rather than dividing by zero.
+    assert result["data"]["fp16"]["speedup"] is None
+    assert result["data"]["fp16"]["result"] == "OK"
+
+
 def test_add_labels_error_and_success_paths(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(add_labels, "ROOT", tmp_path)
     assert add_labels.load_op_labels() == {}

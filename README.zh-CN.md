@@ -743,8 +743,9 @@ deps:
 大多数后端使用完整的默认 daily 版本。不同运行时可能具有不同的
 版本基线：例如 CANN 9.0.0 和 CANN 9.2.1 daily distribution 使用
 `0.7.0.devYYYYMMDD`，而大多数 daily distribution 使用 `0.7.1.devYYYYMMDD`。910B
-使用 CANN 9.2.1 daily distribution `flagtree-ascend-cann9-2-1==0.7.0.dev20261208`；
-此前的 CANN 9.0.0 daily 配置仍保留在 backend YAML 注释中。
+使用 hosted release
+`flagtree-ascend-cann9-2-1==0.7.2+ascend3.5`；`FlagGems-sglang` 和 `FlagTrain`
+的 910B job 都使用此 release。
 
 BW1000 当前在 DTK 26.10 runtime 镜像中使用 FlagOS daily index 的
 `flagtree-hcu-dtk2610==0.7.1.dev20261208`。

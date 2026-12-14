@@ -169,12 +169,10 @@ repos:
       MTT-S5000: harbor.baai.ac.cn/flagos-app/sglang0.5.18-mthreads-musa5.2.0:2.2.0-0.1.dev1_g607b9672c
       P800: harbor.baai.ac.cn/flagos-app/sglang0.5.18-kunlunxin-xre5.37.1:2.1.2-0.1.dev1_g7fb22a0c2
       S60: harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.04:20261208-78d2071b
-    # These app images still use CANN 9.0.0, DTK 26.04, and MUSA 5.2.0.
-    # Keep image-provided FlagTree instead of upgrading to newer backend wheels.
+    # These app images still use DTK 26.04 and MUSA 5.2.0.
+    # Keep image-provided FlagTree for those backends instead of upgrading to
+    # newer backend wheels.
     deps:
-      910B:
-        flagtree-ascend-cann9-2-1:
-          enabled: false
       BW1000:
         flagtree-hcu-dtk2610:
           enabled: false
@@ -219,12 +217,10 @@ repos:
       C550: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-metax-maca3.8.1.3:2.2.0-0.2.3
       MTT-S5000: harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-mthreads-musa5.2.0:2.2.0-0.2.3
       S60: harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b
-    # These app images still use CANN 9.0.0, DTK 26.04, and MUSA 5.2.0.
-    # Keep image-provided FlagTree instead of upgrading to newer backend wheels.
+    # These app images still use DTK 26.04 and MUSA 5.2.0.
+    # Keep image-provided FlagTree for those backends instead of upgrading to
+    # newer backend wheels.
     deps:
-      910B:
-        flagtree-ascend-cann9-2-1:
-          enabled: false
       BW1000:
         flagtree-hcu-dtk2610:
           enabled: false

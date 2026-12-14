@@ -821,9 +821,10 @@ deps:
 
 Most backends use a complete daily version. This matters for runtimes with a different version base; for example,
 the CANN 9.0.0 and CANN 9.2.1 daily distributions use `0.7.0.devYYYYMMDD`,
-while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend uses the CANN 9.2.1
-daily distribution `flagtree-ascend-cann9-2-1==0.7.0.dev20261208`; the previous
-CANN 9.0.0 daily configuration remains commented in the backend YAML.
+while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend
+uses the hosted release
+`flagtree-ascend-cann9-2-1==0.7.2+ascend3.5`; both `FlagGems-sglang` and
+`FlagTrain` use this release for their 910B jobs.
 
 BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261208` from the FlagOS daily
 index with its DTK 26.10 runtime image.

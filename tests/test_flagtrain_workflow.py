@@ -330,8 +330,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "H800": ("flagtree-nvidia", "0.7.1.dev20261208", daily_index),
             "910B": (
                 "flagtree-ascend-cann9-2-1",
-                "0.7.0.dev20261208",
-                daily_index,
+                "0.7.2+ascend3.5",
+                "https://resource.flagos.net/repository/flagos-pypi-hosted/simple",
             ),
             "C550": ("flagtree-metax", "0.7.1.dev20261209", daily_index),
             "BW1000": (
@@ -411,7 +411,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             self.upgrade_dep(selected_by_name["910B"], "flagtree-ascend-cann9-2-1")[
                 "version"
             ],
-            "0.7.0.dev20261208",
+            "0.7.2+ascend3.5",
         )
         self.assertEqual(
             self.upgrade_dep(selected_by_name["BW1000"], "flagtree-hcu-dtk2610")[
@@ -435,9 +435,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn("urlopen", build_matrix["run"])
         self.assertNotIn("flagtree_version", build_matrix["run"])
 
-    def test_older_app_images_skip_flagtree_upgrades(self):
+    def test_older_app_images_skip_incompatible_flagtree_upgrades(self):
         excluded_packages = {
-            "910B": "flagtree-ascend-cann9-2-1",
             "BW1000": "flagtree-hcu-dtk2610",
             "MTT-S5000": "flagtree-mthreads-musa5-3-0",
         }
@@ -460,12 +459,13 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         config["container_images"][name],
                     )
                     self.assertEqual(
-                        [
-                            dep["package_name"]
-                            for dep in self.upgrade_deps(by_name[name])
-                        ],
+                        [dep["package_name"] for dep in self.upgrade_deps(by_name[name])],
                         ["flag-gems"],
                     )
+            self.assertEqual(
+                [dep["package_name"] for dep in self.upgrade_deps(by_name["910B"])],
+                ["flagtree-ascend-cann9-2-1", "flag-gems"],
+            )
             self.assertEqual(
                 [dep["package_name"] for dep in self.upgrade_deps(by_name["H800"])],
                 ["flagtree-nvidia", "flag-gems"],

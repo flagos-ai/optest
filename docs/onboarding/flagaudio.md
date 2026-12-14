@@ -1,0 +1,79 @@
+# FlagAudio onboarding record
+
+Status: registration complete locally. Remote validation (push, ops-test
+dispatch) NOT RUN: pending the approval boundary set by the coordinator.
+
+## Target
+
+- Repository: `flagos-ai/FlagAudio`, default branch `main`.
+- Inspected commit (shallow clone, read-only): `01e634468aab530fa2af8dd9c043efdd533e15b6`.
+- optest base: upstream main `5190f74`.
+- Distribution `flag_audio`, import name `flag_audio` (exports `device`, `vendor_name`).
+
+## Compatibility evidence (static, from the inspected commit)
+
+- `conf/operators.yaml`: 16 ops, all `stages: [{alpha: '0.1.0'}]`. The CI runs
+  `--stages all`, which includes alpha.
+- `tests/conftest.py`, `benchmark/conftest.py` provide `--ref`, `--record json`,
+  `--output`, `--level`. Markers equal op ids; none start with `_`.
+- Accuracy and benchmark markers exist for 15 of 16 ops. `contrast` has a
+  benchmark test but NO accuracy test. `spectrogram` uses its own files
+  (`tests/test_spectrogram.py`, `benchmark/test_spectrogram.py`); the rest share
+  `tests/test_torchaudio.py` and `benchmark/test_torchaudio_perf.py`.
+- `inverse_spectrogram` has accuracy and benchmark tests but is missing from
+  `conf/operators.yaml`, so the scheduler never selects it.
+- `flag_audio` imports `flag_gems` at module import time (`flag_gems.runtime`,
+  `flag_gems.ops.fft`, `flag_gems.ops.randn`). The inherited central `flag-gems`
+  wheel is therefore kept (no `deps` override).
+- Extras: `test`, `nvidia`, `ascend`, `mthreads`, `iluvatar`. No extra for
+  metax, hygon, thead, kunlunxin, enflame, cambricon, so only H800 is enabled.
+- `--quick` and `--base-data` are not registered by FlagAudio's conftests
+  (`--mode` is used instead). optest does not pass them unless `--quick` or
+  `base_data` is configured, which they are not.
+
+## Local validation
+
+Environment: `python3 -m venv --without-pip` plus PyPA `pip.pyz` (no `uv` and no
+`ensurepip` on this host), then
+`pip install -e . "pytest>=9.0,<10" "pytest-cov>=7.0,<8" pyyaml`.
+
+`python -m pytest -q` in the worktree: 391 passed, 100 subtests passed, total
+coverage 100.00% (statement and branch).
+
+## Planned dispatch (NOT RUN)
+
+The `vendors` input is matched against `backend.vendor.lower()`, not the
+hardware name, so H800 is selected with `vendors=nvidia`.
+
+```
+gh workflow run ops-test --repo flagos-ai/optest --ref support-flagaudio \
+  -f repo=FlagAudio -f vendors=nvidia -f ops=gain,convolve \
+  -f upload_log=skip -f send_feishu=skip
+```
+
+Evidence retention: the `upload-artifact` step is commented out in
+`ops-test.yaml`, and `upload_log=skip` closes op-monitor, so no downloadable
+`summary.json` exists. Judge the run from the job log and step summary only.
+Stage 2 (all 16 ops, empty `ops`) only after stage 1 passes both ops for
+accuracy and performance.
+
+## Risks to watch in the first run
+
+- `torchaudio` (nvidia and test extras) from PyPI pins an exact torch and may
+  replace the image's torch. Check the install log for torch changes.
+- `flagtree>=0.6.0` in the `nvidia` extra may install a second FlagTree into
+  the active env; the central one is under `/opt/flagtree` on `PYTHONPATH`.
+- `cupy-cuda12x` in `test` requires a CUDA 12 runtime.
+
+## Upstream issues (FlagAudio)
+
+1. `contrast` has no accuracy test; add `tests/` coverage with `@pytest.mark.contrast`.
+2. `inverse_spectrogram` is tested but not listed in `conf/operators.yaml`.
+3. `cupy-cuda12x` in the common `test` extra breaks non-CUDA and CUDA 13 hosts;
+   move it to the `nvidia` extra or make it optional.
+4. `nvidia`/vendor extras depend on `flag_gems` and `flagtree`, while
+   `flag_audio` also needs `torchaudio` pinned to the image's torch; consider
+   `[tool.uv].exclude-dependencies` or documenting `--no-deps`.
+5. No extras for metax, hygon, thead, kunlunxin, enflame; needed before enabling
+   those backends.
+6. conftests register `--mode` but not `--quick`/`--base-data`, unlike FlagGems.

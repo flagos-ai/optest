@@ -47,6 +47,7 @@ on:
           - FlagTrain
           - FlagAttention
           - FlagRAND
+          - FlagAudio
       ref:
         description: 'Target repository ref. Empty = configured default branch.'
         required: false

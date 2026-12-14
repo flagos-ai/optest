@@ -298,6 +298,30 @@ repos:
       TX8110: {enabled: false}
       S60: {enabled: false}
 
+  # =========================================================================
+  FlagAudio:
+    default_branch: main
+    # Onboarding stage 1: H800 only. Other backends stay disabled until each
+    # is validated against FlagAudio's vendor extras (nvidia, ascend,
+    # mthreads, iluvatar) and its torch/torchaudio requirements.
+    # The inherited central `flag-gems` wheel is intentionally KEPT: flag_audio
+    # ops import flag_gems.runtime / flag_gems.ops at module import time.
+    # FlagAudio is a separate distribution, so no editable-install name clash.
+    # Uses the shared backend images, no override needed.
+    backends:
+      H800: {enabled: true}
+      910B: {enabled: false}
+      C550: {enabled: false}
+      BW1000: {enabled: false}
+      MTT-S5000: {enabled: false}
+      BI-V150: {enabled: false}
+      PPU-ZW810E: {enabled: false}
+      MLU590-M9DE: {enabled: false}
+      P800: {enabled: false}
+      W7900D: {enabled: false}
+      TX8110: {enabled: false}
+      S60: {enabled: false}
+
 # ---------------------------------------------------------------------------
 # Optional shared dependency overrides/additions use the same package map as
 # `defaults.deps`. Target-project dependencies themselves should remain in the

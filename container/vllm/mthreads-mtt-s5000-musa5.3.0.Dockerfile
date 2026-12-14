@@ -24,12 +24,11 @@
 # /opt/flagtree is prepended to PYTHONPATH so the pin wins over any base tree; a
 # direct site-packages install would be shadowed by /opt/flagtree and never apply.
 #
-# One image-prep step mirrors .github/scripts/install/mthreads.sh: apt-install
-# g++-12 / libstdc++-12-dev / intel-mkl (the MUSA toolchain and the MKL the
-# vendor torch links against). That script's ld.so.conf.d MUSA-lib registration,
-# apache-tvm-ffi pin and torchada box patch are intentionally deferred -- the base
-# image already resolves the MUSA runtime libraries (the import verify passes), so
-# the loader-cache step is re-added only if a miss is observed.
+# Image preparation is kept in this vendor image: install g++-12 /
+# libstdc++-12-dev / intel-mkl (the MUSA toolchain and the MKL the vendor torch
+# links against) and pin the MUSA apache-tvm-ffi build below. The base image
+# already resolves MUSA runtime libraries (the import verify passes), so no
+# extra loader-cache registration is needed.
 #
 # Verify goal: `import torch_musa, torch, vllm, vllm_musa, flag_gems` and
 # `torch.musa.is_available()` with no error.
@@ -56,8 +55,7 @@ ENV UV_HTTP_TIMEOUT=600
 
 # System libraries the base image lacks, for the MUSA vendor stack: the C++
 # toolchain target extensions compile with and the MKL the vendor torch was
-# linked against. Mirrors .github/scripts/install/mthreads.sh (its apache-tvm-ffi
-# pin and torchada box patch are intentionally deferred).
+# linked against.
 #
 # Point apt at a China mirror (Tsinghua) first, matching the ascend image: the
 # base ships the official archive/security.ubuntu.com sources, slow and flaky

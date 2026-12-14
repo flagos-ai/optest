@@ -30,7 +30,9 @@
 # CANN + NNAL set_env.sh are sourced at container start (an entrypoint for a plain
 # `docker run ... python3`, and /etc/profile.d for a `bash -lc` login shell) rather
 # than frozen as static ENV: the CANN env is too path/version-dependent to bake.
-# ops-test supplies the same env through .github/scripts/install/ascend.sh.
+# The image sets ASCEND_WORK_PATH before sourcing the CANN/NNAL profiles so the
+# ATB ABI probe is independent of the caller's HOME (including GitHub Actions'
+# /github/home).
 #
 # Verify goal (on a 910B runner, NPU driver mounted): `import torch`,
 # `import torch_npu`, `import vllm`, `import vllm_ascend`, `import flag_gems`, and
@@ -79,13 +81,13 @@ RUN set -eux; \
 # static ENV, so source them at container start instead: an entrypoint covers a
 # plain `docker run ... python3 -c`, and /etc/profile.d covers a `bash -lc` login
 # shell. The $VARS below are written literally (single-quoted echo) so they expand
-# at run time, not build time. (ops-test gets the same env from
-# .github/scripts/install/ascend.sh, which also pins ASCEND_WORK_PATH off
-# HOME=/github/home.)
+# at run time, not build time.
 RUN set -eux; \
     mkdir -p /opt/flagos; \
     { \
       echo '# FlagOS Ascend runtime env; sourced by the entrypoint and /etc/profile.d.'; \
+      echo 'export ASCEND_WORK_PATH="${ASCEND_WORK_PATH:-/tmp/ascend_work}"'; \
+      echo 'mkdir -p "$ASCEND_WORK_PATH" 2>/dev/null || true'; \
       echo 'if [ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then'; \
       echo '    . /usr/local/Ascend/ascend-toolkit/set_env.sh'; \
       echo 'fi'; \
@@ -94,8 +96,6 @@ RUN set -eux; \
       echo 'fi'; \
       echo 'export ASCEND_TOOLKIT_HOME="${ASCEND_TOOLKIT_HOME:-/usr/local/Ascend/ascend-toolkit/latest}"'; \
       echo 'export ASCEND_HOME_PATH="${ASCEND_HOME_PATH:-$ASCEND_TOOLKIT_HOME}"'; \
-      echo 'export ASCEND_WORK_PATH="${ASCEND_WORK_PATH:-/tmp/ascend_work}"'; \
-      echo 'mkdir -p "$ASCEND_WORK_PATH" 2>/dev/null || true'; \
     } > /opt/flagos/ascend-env.sh; \
     { \
       echo '#!/usr/bin/env bash'; \

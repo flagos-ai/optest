@@ -31,11 +31,11 @@
 # /opt/flagtree is prepended to PYTHONPATH so the pin wins over any base tree; a
 # direct site-packages install would be shadowed by /opt/flagtree and never apply.
 #
-# Two image-prep steps mirror .github/scripts/install/hygon.sh: apt-install
-# libgflags-dev / libgoogle-glog-dev (the Hygon torch wheel forces
-# C10_USE_GFLAGS / C10_USE_GLOG, so anything including torch/extension.h needs
-# them), and a persistent ENV AITER_CODE_OBJECT_VERSION=5 (the DTK runtime
-# rejects aicc's default v4 code objects).
+# Image preparation stays in this vendor image: apt-install libgflags-dev /
+# libgoogle-glog-dev (the Hygon torch wheel forces C10_USE_GFLAGS / C10_USE_GLOG,
+# so anything including torch/extension.h needs them), and set the persistent
+# AITER_CODE_OBJECT_VERSION=5 required because the DTK runtime rejects aicc's
+# default v4 code objects.
 #
 # Verify goal: `import torch`, `import vllm` and `import flag_gems` with no error.
 #
@@ -68,8 +68,8 @@ ENV UV_HTTP_TIMEOUT=600
 # System libraries the base image lacks. The Hygon torch wheel forces
 # C10_USE_GFLAGS / C10_USE_GLOG in its CMake macros, so anything that includes
 # torch/extension.h needs the gflags/glog headers; neither ships in the image
-# nor exists on PyPI. Mirrors .github/scripts/install/hygon.sh. DEBIAN_FRONTEND
-# is scoped to this RUN so it does not leak into the final image environment.
+# nor exists on PyPI. DEBIAN_FRONTEND is scoped to this RUN so it does not leak
+# into the final image environment.
 #
 # Point apt at a China mirror (Tsinghua) first, matching the ascend image: the
 # base ships the official archive/security.ubuntu.com sources, slow and flaky
@@ -278,11 +278,9 @@ RUN uv pip install \
         --extra-index-url "${EXTRA_PYPI}" \
         "hcu-vllm-das-plugin==${HCU_VLLM_DAS_PLUGIN_VERSION}"
 
-# aiter code-object version. Per .github/scripts/install/hygon.sh: the DTK
-# runtime only executes code objects older than v4, while aicc emits v4 by
-# default, which fails silently as a kernel that writes nothing. ops-test
-# persists this through GITHUB_ENV; the standalone image carries it as a
-# persistent ENV so the setting survives into any `docker run`.
+# aiter code-object version: the DTK runtime only executes code objects older
+# than v4, while aicc emits v4 by default, which fails silently as a kernel that
+# writes nothing. The standalone image carries this as a persistent ENV.
 ENV AITER_CODE_OBJECT_VERSION=5
 
 WORKDIR /workspace

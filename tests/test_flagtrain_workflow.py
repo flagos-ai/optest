@@ -1002,56 +1002,39 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 completed.stdout,
             )
 
-    def test_vendor_install_script_precedes_target_install(self):
+    def test_vendor_install_scripts_are_not_applied_repo_wide(self):
         steps = self.workflow["jobs"]["test-container"]["steps"]
         names = [step.get("name") for step in steps]
-        self.assertLess(
-            names.index("Run vendor install script"),
-            names.index("Configure package index and install optest"),
-        )
-        self.assertLess(
-            names.index("Run vendor install script"),
-            names.index("Install target repository and dependencies"),
-        )
-
-        run = next(
-            step for step in steps if step.get("name") == "Run vendor install script"
-        )["run"]
-        self.assertIn("VENDOR=$(printf", run)
-        self.assertIn(".github/scripts/install/${VENDOR}.py", run)
-        self.assertIn(".github/scripts/install/${VENDOR}.sh", run)
-        self.assertIn("*.py)", run)
-
-    def test_vendor_specific_work_does_not_use_hardcoded_vendor_branches(self):
-        profile = next(
+        self.assertNotIn("Run vendor install script", names)
+        setup = next(
             step
-            for step in self.workflow["jobs"]["test-container"]["steps"]
+            for step in steps
             if step.get("name") == "Copy root profile to GitHub Actions home"
         )["run"]
-        self.assertNotIn("matrix.vendor", profile)
-        self.assertNotIn("ASCEND_WORK_PATH", profile)
-
-    def test_install_scripts_exist_for_prepared_vendors(self):
+        self.assertNotIn(".github/scripts/install/", setup)
         directory = ROOT / ".github/scripts/install"
-        self.assertEqual(
-            sorted(path.name for path in directory.iterdir()),
-            ["ascend.sh", "hygon.sh", "mthreads.sh"],
+        self.assertEqual(sorted(path.name for path in directory.glob("*.sh")), [])
+
+        mthreads_image = (
+            ROOT / "container/vllm/mthreads-mtt-s5000-musa5.3.0.Dockerfile"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("stable-ABI box header", mthreads_image)
+        self.assertNotIn("cuda_wrappers/new", mthreads_image)
+
+        ascend_image = (
+            ROOT / "container/vllm/ascend-910b-cann9.2.1.Dockerfile"
+        ).read_text(encoding="utf-8")
+        work_path_setup = ascend_image.index(
+            "echo 'export ASCEND_WORK_PATH=\"${ASCEND_WORK_PATH:-/tmp/ascend_work}\"'"
         )
-        for script in directory.iterdir():
-            text = script.read_text(encoding="utf-8")
-            with self.subTest(script=script.name):
-                self.assertNotIn("${{", text)
-                self.assertEqual(script.suffix, ".sh")
-                if script.name == "mthreads.sh":
-                    self.assertNotIn("apache-tvm-ffi", text)
-                self.assertEqual(
-                    subprocess.run(
-                        ["bash", "-n", str(script)],
-                        check=False,
-                        capture_output=True,
-                    ).returncode,
-                    0,
-                )
+        cann_setup = ascend_image.index(
+            "echo '    . /usr/local/Ascend/ascend-toolkit/set_env.sh'"
+        )
+        atb_setup = ascend_image.index(
+            "echo '    . /usr/local/Ascend/nnal/atb/set_env.sh'"
+        )
+        self.assertLess(work_path_setup, cann_setup)
+        self.assertLess(cann_setup, atb_setup)
 
     def test_matrix_resolves_command_timeout_without_dependency_policy(self):
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]

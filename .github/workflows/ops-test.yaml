@@ -496,35 +496,6 @@ jobs:
               | sed 's#\$HOME\/\.local#/root\/\.local#g' >> "$HOME/.bash_profile" || true
           fi
 
-      # Image patches the vendor build needs before the target repository is
-      # installed: system packages, runtime directories the dynamic loader does
-      # not know, patches to the installed vendor stack. A convention, not
-      # configuration: .github/scripts/install/<vendor>.sh (or .py) runs when
-      # that file exists, where <vendor> is the backend's vendor in lower case.
-      - name: Run vendor install script
-        env: ${{ fromJSON(matrix.test_env) }}
-        shell: bash --login -e -o pipefail {0}
-        run: |
-          VENDOR=$(printf '%s' "${{ matrix.vendor }}" | tr '[:upper:]' '[:lower:]')
-          SCRIPT=""
-          for candidate in \
-            ".github/scripts/install/${VENDOR}.sh" \
-            ".github/scripts/install/${VENDOR}.py"; do
-            if [ -f "${candidate}" ]; then
-              SCRIPT="${candidate}"
-              break
-            fi
-          done
-          if [ -z "${SCRIPT}" ]; then
-            echo "[Install script] ${VENDOR}: no patches needed"
-            exit 0
-          fi
-          echo "[Install script] ${VENDOR}: running ${SCRIPT}"
-          case "${SCRIPT}" in
-            *.py) python3 "${SCRIPT}" ;;
-            *) bash "${SCRIPT}" ;;
-          esac
-
       - name: Configure package index and install optest
         env: ${{ fromJSON(matrix.test_env) }}
         shell: bash --login -e -o pipefail {0}

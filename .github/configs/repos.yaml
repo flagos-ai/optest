@@ -307,7 +307,7 @@ repos:
     # The inherited central `flag-gems` wheel is intentionally KEPT: flag_audio
     # ops import flag_gems.runtime / flag_gems.ops at module import time.
     # FlagAudio is a separate distribution, so no editable-install name clash.
-    # Uses the shared backend images, no override needed.
+    # Uses the shared backend image; its compatibility is awaiting validation.
     backends:
       H800: {enabled: true}
       910B: {enabled: false}

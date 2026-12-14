@@ -25,11 +25,15 @@ dispatch) NOT RUN: pending the approval boundary set by the coordinator.
 - `flag_audio` imports `flag_gems` at module import time (`flag_gems.runtime`,
   `flag_gems.ops.fft`, `flag_gems.ops.randn`). The inherited central `flag-gems`
   wheel is therefore kept (no `deps` override).
-- Extras: `test`, `nvidia`, `ascend`, `mthreads`, `iluvatar`. No extra for
-  metax, hygon, thead, kunlunxin, enflame, cambricon, so only H800 is enabled.
-- `--quick` and `--base-data` are not registered by FlagAudio's conftests
-  (`--mode` is used instead). optest does not pass them unless `--quick` or
-  `base_data` is configured, which they are not.
+- Extras: `test`, `nvidia`, `ascend`, `mthreads`, `iluvatar`. There is no extra
+  for metax, hygon, thead, kunlunxin, enflame, cambricon. A missing vendor extra
+  is not a hard failure (the workflow falls back to `test` only), but the
+  vendor dependencies FlagAudio needs must be verified as present in the image
+  before each backend is enabled. Only H800 is enabled for now.
+- `--quick` and `--base-data` are optional optest capabilities. FlagAudio's
+  conftests register `--mode` instead, which only matters if `--quick` or
+  `base_data` is configured. Neither is set, so this is not an onboarding defect.
+
 
 ## Local validation
 
@@ -45,9 +49,15 @@ coverage 100.00% (statement and branch).
 The `vendors` input is matched against `backend.vendor.lower()`, not the
 hardware name, so H800 is selected with `vendors=nvidia`.
 
+The `ref` input pins the target to the inspected FlagAudio commit. It is
+different from `--ref support-flagaudio`, which selects the optest workflow.
+The H800 job uses the shared backend image, whose compatibility with FlagAudio
+is not yet validated; the first run is that validation.
+
 ```
 gh workflow run ops-test --repo flagos-ai/optest --ref support-flagaudio \
-  -f repo=FlagAudio -f vendors=nvidia -f ops=gain,convolve \
+  -f repo=FlagAudio -f ref=01e634468aab530fa2af8dd9c043efdd533e15b6 \
+  -f vendors=nvidia -f ops=gain,convolve \
   -f upload_log=skip -f send_feishu=skip
 ```
 
@@ -63,23 +73,25 @@ ops use at most two workers.
 Stage 2 (all 16 ops, empty `ops`) only after stage 1 passes both ops for
 accuracy and performance.
 
-## Risks to watch in the first run
 
-- `torchaudio` (nvidia and test extras) from PyPI pins an exact torch and may
-  replace the image's torch. Check the install log for torch changes.
-- `flagtree>=0.6.0` in the `nvidia` extra may install a second FlagTree into
-  the active env; the central one is under `/opt/flagtree` on `PYTHONPATH`.
-- `cupy-cuda12x` in `test` requires a CUDA 12 runtime.
+## Compatibility risks for the first run (unconfirmed until image versions are known)
 
-## Upstream issues (FlagAudio)
+- `torchaudio` (nvidia and test extras) may resolve a torch different from the
+  image's. Check the install log for torch changes.
+- `flagtree>=0.6.0` in the `nvidia` extra may install a second FlagTree into the
+  active env, while the central one is under `/opt/flagtree` on `PYTHONPATH`.
+  Which one is imported needs confirming.
+- `cupy-cuda12x` in `test` is only a problem if the image's CUDA runtime is
+  incompatible. Installing it and importing or using it are different steps;
+  FlagAudio's tests may only use it on some paths.
+
+## FlagAudio-side items to raise upstream
 
 1. `contrast` has no accuracy test; add `tests/` coverage with `@pytest.mark.contrast`.
 2. `inverse_spectrogram` is tested but not listed in `conf/operators.yaml`.
-3. `cupy-cuda12x` in the common `test` extra breaks non-CUDA and CUDA 13 hosts;
-   move it to the `nvidia` extra or make it optional.
-4. `nvidia`/vendor extras depend on `flag_gems` and `flagtree`, while
-   `flag_audio` also needs `torchaudio` pinned to the image's torch; consider
-   `[tool.uv].exclude-dependencies` or documenting `--no-deps`.
-5. No extras for metax, hygon, thead, kunlunxin, enflame; needed before enabling
-   those backends.
-6. conftests register `--mode` but not `--quick`/`--base-data`, unlike FlagGems.
+3. Dependency declarations (`cupy-cuda12x`, `torchaudio`, `flag_gems`, `flagtree`)
+   should be reviewed against the images once the first run shows what is
+   installed; options include moving cupy to the `nvidia` extra or
+   `[tool.uv].exclude-dependencies`.
+4. Add vendor extras (or document image-provided dependencies) for metax,
+   hygon, thead, kunlunxin and enflame before those backends are enabled.

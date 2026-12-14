@@ -1147,7 +1147,12 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         for backend in matrix["include"]:
             vendor_key = backend["vendor"].lower()
             cache_base = backend["output_base_dir"].rstrip("/")
-            self.assertEqual(cache_base, "/data/github-outputs")
+            expected_base = (
+                "/home/github-outputs"
+                if backend["name"] == "PPU-ZW810E"
+                else "/data/github-outputs"
+            )
+            self.assertEqual(cache_base, expected_base)
             # test_env is serialized to a JSON string in the matrix payload.
             test_env = json.loads(backend["test_env"])
             self.assertEqual(

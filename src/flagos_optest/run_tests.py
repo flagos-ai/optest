@@ -181,6 +181,7 @@ _KNOWN_LIBS = [
     ("flag_attn", "FlagAttention"),
     ("flag_train", "FlagTrain"),
     ("flagrand", "FlagRAND"),
+    ("flag_blas", "FlagBLAS"),
     ("flag_gems", "FlagGems"),
 ]
 

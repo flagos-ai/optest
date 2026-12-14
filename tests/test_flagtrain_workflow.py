@@ -278,6 +278,47 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         self.assertLessEqual(configured_repos, probed_repos)
 
+    def test_flagblas_registration_is_h800_only(self):
+        config = self.repos["repos"]["FlagBLAS"]
+        self.assertEqual(config["default_branch"], "master")
+        self.assertEqual(
+            {
+                name
+                for name, backend in config["backends"].items()
+                if backend["enabled"]
+            },
+            {"H800"},
+        )
+        self.assertNotIn("deps", config)
+        self.assertNotIn("container_images", config)
+        workflow_on = self.workflow.get("on", self.workflow.get(True))
+        self.assertIn(
+            "FlagBLAS", workflow_on["workflow_dispatch"]["inputs"]["repo"]["options"]
+        )
+        for vendors in ("", "nvidia"):
+            with self.subTest(vendors=vendors):
+                matrix = self.build_matrix("FlagBLAS", vendors=vendors)
+                self.assertEqual(
+                    [backend["name"] for backend in matrix["include"]], ["H800"]
+                )
+                backend = matrix["include"][0]
+                shared = yaml.safe_load(
+                    (ROOT / ".github/configs/backends/H800.yaml").read_text(
+                        encoding="utf-8"
+                    )
+                )
+                self.assertEqual(backend["container_image"], shared["container_image"])
+                self.assertEqual(
+                    [
+                        dependency["package_name"]
+                        for dependency in self.upgrade_deps(backend)
+                    ],
+                    ["flagtree-nvidia", "flag-gems"],
+                )
+        self.assertEqual(
+            self.build_matrix("FlagBLAS", vendors="mthreads")["include"], []
+        )
+
     def test_flagattention_enables_s60_backend(self):
         config = self.repos["repos"]["FlagAttention"]
 

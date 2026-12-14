@@ -1057,6 +1057,12 @@ src/flagos_optest/        Python 软件包、调度器、报告和 GPU 检查
 | `op_cmd_timeout` | 每个精度或性能子进程的超时时间（秒）。继承 `defaults.op_cmd_timeout`。 |
 | `ops_test_timeout_minutes` | 每个仓库的算子测试步骤超时时间。 |
 
+FlagBLAS（`flagos-ai/FlagBLAS`，默认分支 `master`，import 为 `flag_blas`）目前仅注册
+H800。计划先选择真实 float32 算子 `scopy,sdot`，在精度和性能结果均验证通过后，
+再运行 H800 全量清单。GPU 验证尚未执行，注册并不代表运行时兼容性已确认。
+固定的目标提交、vendor extra 命名缺项、结果证据要求及后续硬件候选见
+[FlagBLAS 接入记录](docs/onboarding/flagblas.md)。其余 FlagBLAS 硬件后端均未启用。
+
 不同层级的镜像键有意采用不同形式：
 
 ```yaml

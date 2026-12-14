@@ -88,9 +88,17 @@ def parse_perf_data(op, result_file):
                 details.setdefault(shape, {})
                 record = _case_record(res, default=0.0)
                 details[shape].update(record)
+                # A shape with no usable on-machine reference carries
+                # speedup=None, which is a normal benchmark outcome, not an
+                # error. Skip it on both sides of the mean, exactly as the
+                # native_baseline_skip_reason branch below does: counting it in
+                # the denominator understates the average, and adding it to the
+                # total raised TypeError, which the scheduler turned into a
+                # failed operator.
                 speedup = record["speedup"]
-                count += 1
-                total += speedup
+                if isinstance(speedup, (int, float)):
+                    count += 1
+                    total += speedup
                 compared_speedup = record.get("compared_speedup")
                 if isinstance(compared_speedup, (int, float)):
                     compared_count += 1
@@ -100,7 +108,7 @@ def parse_perf_data(op, result_file):
                 dtype_result = {
                     "result": "OK",
                     "details": details,
-                    "speedup": total / count,
+                    "speedup": total / count if count else None,
                 }
                 if compared_count > 0:
                     dtype_result["compared_speedup"] = compared_total / compared_count

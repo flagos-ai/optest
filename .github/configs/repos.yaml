@@ -275,6 +275,15 @@ repos:
       S60: {enabled: true}
 
   # =========================================================================
+  FlagSparse:
+    default_branch: main
+    # Initial central onboarding: validate gather/spmv_csr on H800 first.
+    # Keep the shared FlagGems package for current vendor/device fallback.
+    # Full-suite and additional-hardware gates: docs/onboarding/flagsparse.md.
+    backends:
+      H800: {enabled: true}
+
+  # =========================================================================
   FlagRAND:
     default_branch: main
     # Only backends FlagRAND supports in CI.

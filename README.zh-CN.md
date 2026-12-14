@@ -1043,6 +1043,12 @@ src/flagos_optest/        Python 软件包、调度器、报告和 GPU 检查
 
 ### 仓库配置
 
+FlagSparse 已注册为仅 H800 的集中手动测试入口，首批选择 `gather,spmv_csr`。
+注册不代表 GPU 验证通过：其普通 benchmark 适配层目前只覆盖三个算子 ID，
+库内 `--delivery` wrapper 使用独立的变体清单。已检查的目标提交、元数据回退、
+本地验证证据，以及全量算子和扩展硬件前的门槛见
+[FlagSparse 接入记录](docs/onboarding/flagsparse.md)。
+
 `.github/configs/repos.yaml` 定义共享工作流可以测试哪些算子仓库。顶层 `org`
 与每个 `repos` 键组合成 GitHub checkout 目标。每个仓库条目可以定义：
 

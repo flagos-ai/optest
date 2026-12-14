@@ -1167,6 +1167,14 @@ src/flagos_optest/        Python package, scheduler, reports, and GPU checks
 
 ### Repository configuration
 
+FlagSparse is registered for initial H800-only central manual testing, starting
+with `gather,spmv_csr`. Registration does not establish GPU success: its plain
+benchmark adapter currently covers three operator IDs, while the library's
+`--delivery` wrapper uses a separate variant registry. See
+[FlagSparse onboarding](docs/onboarding/flagsparse.md) for the inspected target
+commit, metadata fallback, validation evidence, and gates before an all-operator
+run or additional hardware.
+
 `.github/configs/repos.yaml` defines which operator repositories the shared
 workflow can test. Its top-level `org` is combined with each `repos` key to
 form the GitHub checkout target. Each repository entry can define:

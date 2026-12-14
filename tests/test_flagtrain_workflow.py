@@ -92,6 +92,32 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             if dependency["package_name"] == package_name
         )
 
+    def test_flagsparse_h800_registration(self):
+        config = self.repos["repos"]["FlagSparse"]
+        self.assertEqual(config["default_branch"], "main")
+        self.assertEqual(config["backends"], {"H800": {"enabled": True}})
+        self.assertNotIn("base_data", config)
+        self.assertNotIn("container_images", config)
+        dispatch = self.workflow.get("on", self.workflow.get(True))
+        self.assertIn(
+            "FlagSparse", dispatch["workflow_dispatch"]["inputs"]["repo"]["options"]
+        )
+        matrix = self.build_matrix("FlagSparse", vendors="nvidia")
+        self.assertEqual([entry["name"] for entry in matrix["include"]], ["H800"])
+        backend = matrix["include"][0]
+        self.assertEqual(
+            backend["container_image"],
+            yaml.safe_load(
+                (ROOT / ".github/configs/backends/H800.yaml").read_text(
+                    encoding="utf-8"
+                )
+            )["container_image"],
+        )
+        self.assertEqual(
+            [dep["package_name"] for dep in self.upgrade_deps(backend)],
+            ["flagtree-nvidia", "flag-gems"],
+        )
+
     def test_flagtrain_images_and_enabled_backends(self):
         config = self.repos["repos"]["FlagTrain"]
         self.assertEqual(config["default_branch"], "main")
@@ -153,7 +179,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             [
                 repo_name
                 for repo_name, repo_config in self.repos["repos"].items()
-                if repo_config["backends"]["MLU590-M9DE"]["enabled"]
+                if repo_config["backends"].get("MLU590-M9DE", {}).get("enabled", False)
             ],
             ["FlagGems"],
         )

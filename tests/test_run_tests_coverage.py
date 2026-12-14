@@ -322,6 +322,41 @@ def test_probe_gems_success_and_failures(monkeypatch):
             run_tests._probe_gems()
 
 
+def test_probe_flagsparse_records_metadata_and_inherits_device_context(monkeypatch):
+    assert ("flagsparse", "FlagSparse") in run_tests._KNOWN_LIBS
+    names = [name for name, _ in run_tests._KNOWN_LIBS]
+    assert names.index("flagsparse") < names.index("flag_gems")
+    sparse = types.SimpleNamespace(__version__="0.4.0.dev1")
+    gems = types.SimpleNamespace(__version__="5.5.0", vendor_name="nvidia", device="cuda")
+
+    def importer(name):
+        if name == "flagsparse":
+            return sparse
+        if name == "flag_gems":
+            return gems
+        raise ModuleNotFoundError(name=name)
+
+    monkeypatch.setattr(run_tests.importlib, "import_module", importer)
+    monkeypatch.setattr(run_tests, "ENV_INFO", {})
+    monkeypatch.setattr(run_tests, "GEMS_ENV", {})
+    monkeypatch.setattr(run_tests, "GEMS_MODULE", None)
+    run_tests._probe_gems()
+    assert run_tests.GEMS_MODULE is sparse
+    assert run_tests.GEMS_ENV == {
+        "library_name": "FlagSparse",
+        "version": "0.4.0.dev1",
+        "vendor": "nvidia",
+        "device": "cuda",
+    }
+    assert run_tests.ENV_INFO["flagsparse"] == {
+        "library_name": "FlagSparse",
+        "version": "0.4.0.dev1",
+        "vendor": None,
+        "device": None,
+    }
+    assert run_tests.ENV_INFO["flag_gems"]["vendor"] == "nvidia"
+
+
 def test_probe_gems_uses_distribution_version(monkeypatch):
     module = types.SimpleNamespace(vendor_name="nvidia", device="H800")
     monkeypatch.setattr(run_tests, "_KNOWN_LIBS", [("flag_train", "FlagTrain")])

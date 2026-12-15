@@ -27610,6 +27610,7 @@
       "torch": "2.13.0+cu130"
     },
     "native_api": "ops.minimax_m3_sparse_attn",
+    "timing_protocol": "no-graph-device-event-reset-outside-5warmup-25sample-median",
     "shapes": {
       "[1, 128, 4096, 1, 8]": {
         "torch.bfloat16": {
@@ -43460,6 +43461,726 @@
             0.5888959765434265,
             0.5883200168609619,
             0.5886719822883606
+          ]
+        }
+      },
+      "[1, 12288, 16384, 1, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "minimax_m3_sparse_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "prefill",
+            "dims": {
+              "B": 1,
+              "Q": 12288,
+              "S": 16384,
+              "KVH": 1,
+              "H": 8,
+              "phase": "prefill"
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  12288,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "idx_q": {
+                "shape": [
+                  12288,
+                  1,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "kv_cache": {
+                "shape": [
+                  128,
+                  1,
+                  128,
+                  256
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "index_kv_cache": {
+                "shape": [
+                  128,
+                  128,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "block_table": {
+                "shape": [
+                  1,
+                  128
+                ],
+                "dtype": "torch.int32"
+              },
+              "cu_q": {
+                "shape": [
+                  2
+                ],
+                "dtype": "torch.int32"
+              },
+              "seq_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "prefix_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "k_scale": {
+                "scalar": null
+              },
+              "v_scale": {
+                "scalar": null
+              },
+              "sm_scale": {
+                "scalar": 0.08838834764831845
+              },
+              "seq_len": {
+                "scalar": 16384
+              },
+              "kv_heads": {
+                "scalar": 1
+              },
+              "topk": {
+                "scalar": 16
+              },
+              "init_blocks": {
+                "scalar": 1
+              },
+              "local_blocks": {
+                "scalar": 2
+              },
+              "output": {
+                "shape": [
+                  12288,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  12288,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "output",
+            "graph": false
+          },
+          "latency_ms": 1.999135971069336,
+          "U_cuda": 14.759067333333334,
+          "U_tensor": 14.631821333333333,
+          "U_mem": 1.7118953333333335,
+          "U_bottle_neck": 14.759067333333334,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "_index_block_score_kernel",
+              "U_cuda": 0.684326,
+              "U_tensor": 22.327476,
+              "U_mem": 1.119706,
+              "T_us": 186.895584396825
+            },
+            {
+              "name": "_topk_index_kernel",
+              "U_cuda": 24.850771,
+              "U_tensor": 0.0,
+              "U_mem": 3.214529,
+              "T_us": 38.50183276343343
+            },
+            {
+              "name": "_gqa_sparse_fwd_kernel",
+              "U_cuda": 18.742105,
+              "U_tensor": 21.567988,
+              "U_mem": 0.801451,
+              "T_us": 1773.7385539090776
+            }
+          ],
+          "samples_ms": [
+            2.0492160320281982,
+            2.008863925933838,
+            2.006432056427002,
+            2.001215934753418,
+            1.9988160133361816,
+            2.0063040256500244,
+            1.9991999864578247,
+            1.9971519708633423,
+            1.996000051498413,
+            1.988095998764038,
+            2.001024007797241,
+            2.001568078994751,
+            2.0041279792785645,
+            2.001215934753418,
+            1.994047999382019,
+            1.9910720586776733,
+            1.9859520196914673,
+            1.9985920190811157,
+            1.9855999946594238,
+            2.0269761085510254,
+            1.990399956703186,
+            1.9901440143585205,
+            2.002784013748169,
+            1.9965440034866333,
+            1.999135971069336
+          ]
+        },
+        "torch.float8_e4m3fn": {
+          "config": {
+            "op": "minimax_m3_sparse_attn",
+            "dtype": "torch.float8_e4m3fn",
+            "phase": "prefill",
+            "dims": {
+              "B": 1,
+              "Q": 12288,
+              "S": 16384,
+              "KVH": 1,
+              "H": 8,
+              "phase": "prefill"
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  12288,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "idx_q": {
+                "shape": [
+                  12288,
+                  1,
+                  128
+                ],
+                "dtype": "torch.float8_e4m3fn"
+              },
+              "kv_cache": {
+                "shape": [
+                  128,
+                  1,
+                  128,
+                  256
+                ],
+                "dtype": "torch.float8_e4m3fn"
+              },
+              "index_kv_cache": {
+                "shape": [
+                  128,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float8_e4m3fn"
+              },
+              "block_table": {
+                "shape": [
+                  1,
+                  128
+                ],
+                "dtype": "torch.int32"
+              },
+              "cu_q": {
+                "shape": [
+                  2
+                ],
+                "dtype": "torch.int32"
+              },
+              "seq_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "prefix_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "k_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.float32"
+              },
+              "v_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.float32"
+              },
+              "sm_scale": {
+                "scalar": 0.08838834764831845
+              },
+              "seq_len": {
+                "scalar": 16384
+              },
+              "kv_heads": {
+                "scalar": 1
+              },
+              "topk": {
+                "scalar": 16
+              },
+              "init_blocks": {
+                "scalar": 1
+              },
+              "local_blocks": {
+                "scalar": 2
+              },
+              "output": {
+                "shape": [
+                  12288,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  12288,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "output",
+            "graph": false
+          },
+          "latency_ms": 3.027359962463379,
+          "U_cuda": 15.971037333333332,
+          "U_tensor": 8.415497333333333,
+          "U_mem": 1.429823,
+          "U_bottle_neck": 15.971037333333332,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "_index_block_score_kernel",
+              "U_cuda": 1.965239,
+              "U_tensor": 13.961787,
+              "U_mem": 0.691656,
+              "T_us": 128.28386581553104
+            },
+            {
+              "name": "_topk_index_kernel",
+              "U_cuda": 24.789052,
+              "U_tensor": 0.0,
+              "U_mem": 3.232489,
+              "T_us": 32.34177075445836
+            },
+            {
+              "name": "_gqa_sparse_fwd_kernel",
+              "U_cuda": 21.158821,
+              "U_tensor": 11.284705,
+              "U_mem": 0.365324,
+              "T_us": 2866.7343258933893
+            }
+          ],
+          "samples_ms": [
+            3.040191888809204,
+            3.0265920162200928,
+            3.027519941329956,
+            3.0259199142456055,
+            3.0353920459747314,
+            3.0365118980407715,
+            3.0305280685424805,
+            3.027359962463379,
+            3.1124160289764404,
+            3.1783359050750732,
+            3.0370559692382812,
+            3.030400037765503,
+            3.031264066696167,
+            3.029599905014038,
+            3.0269761085510254,
+            3.0256640911102295,
+            3.0229759216308594,
+            3.0196800231933594,
+            3.0237441062927246,
+            3.008863925933838,
+            3.0030720233917236,
+            3.002239942550659,
+            3.0693440437316895,
+            3.010175943374634,
+            3.0035839080810547
+          ]
+        }
+      },
+      "[1, 128, 131072, 1, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "minimax_m3_sparse_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "prefill",
+            "dims": {
+              "B": 1,
+              "Q": 128,
+              "S": 131072,
+              "KVH": 1,
+              "H": 8,
+              "phase": "prefill"
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  128,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "idx_q": {
+                "shape": [
+                  128,
+                  1,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "kv_cache": {
+                "shape": [
+                  1024,
+                  1,
+                  128,
+                  256
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "index_kv_cache": {
+                "shape": [
+                  1024,
+                  128,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "block_table": {
+                "shape": [
+                  1,
+                  1024
+                ],
+                "dtype": "torch.int32"
+              },
+              "cu_q": {
+                "shape": [
+                  2
+                ],
+                "dtype": "torch.int32"
+              },
+              "seq_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "prefix_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "k_scale": {
+                "scalar": null
+              },
+              "v_scale": {
+                "scalar": null
+              },
+              "sm_scale": {
+                "scalar": 0.08838834764831845
+              },
+              "seq_len": {
+                "scalar": 131072
+              },
+              "kv_heads": {
+                "scalar": 1
+              },
+              "topk": {
+                "scalar": 16
+              },
+              "init_blocks": {
+                "scalar": 1
+              },
+              "local_blocks": {
+                "scalar": 2
+              },
+              "output": {
+                "shape": [
+                  128,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  128,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "output",
+            "graph": false
+          },
+          "latency_ms": 1.4881279468536377,
+          "U_cuda": 3.6989986666666668,
+          "U_tensor": 3.2081006666666667,
+          "U_mem": 15.518807,
+          "U_bottle_neck": 15.518807,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "_index_block_score_kernel",
+              "U_cuda": 0.008404,
+              "U_tensor": 0.304457,
+              "U_mem": 0.628189,
+              "T_us": 1418.6230952790604
+            },
+            {
+              "name": "_topk_index_kernel",
+              "U_cuda": 2.989853,
+              "U_tensor": 0.0,
+              "U_mem": 0.453773,
+              "T_us": 30.83009201650549
+            },
+            {
+              "name": "_gqa_sparse_fwd_kernel",
+              "U_cuda": 8.098739,
+              "U_tensor": 9.319845,
+              "U_mem": 45.474459,
+              "T_us": 38.67475955807183
+            }
+          ],
+          "samples_ms": [
+            1.4881279468536377,
+            1.4960639476776123,
+            1.4916479587554932,
+            1.4880000352859497,
+            1.489184021949768,
+            1.4856959581375122,
+            1.4893759489059448,
+            1.4879679679870605,
+            1.4903680086135864,
+            1.4908479452133179,
+            1.4867199659347534,
+            1.487231969833374,
+            1.4893120527267456,
+            1.4881279468536377,
+            1.4780800342559814,
+            1.4881919622421265,
+            1.4869760274887085,
+            1.4895039796829224,
+            1.4941439628601074,
+            1.4928319454193115,
+            1.4905600547790527,
+            1.480064034461975,
+            1.4431040287017822,
+            1.4455039501190186,
+            1.4431359767913818
+          ]
+        },
+        "torch.float8_e4m3fn": {
+          "config": {
+            "op": "minimax_m3_sparse_attn",
+            "dtype": "torch.float8_e4m3fn",
+            "phase": "prefill",
+            "dims": {
+              "B": 1,
+              "Q": 128,
+              "S": 131072,
+              "KVH": 1,
+              "H": 8,
+              "phase": "prefill"
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  128,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "idx_q": {
+                "shape": [
+                  128,
+                  1,
+                  128
+                ],
+                "dtype": "torch.float8_e4m3fn"
+              },
+              "kv_cache": {
+                "shape": [
+                  1024,
+                  1,
+                  128,
+                  256
+                ],
+                "dtype": "torch.float8_e4m3fn"
+              },
+              "index_kv_cache": {
+                "shape": [
+                  1024,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float8_e4m3fn"
+              },
+              "block_table": {
+                "shape": [
+                  1,
+                  1024
+                ],
+                "dtype": "torch.int32"
+              },
+              "cu_q": {
+                "shape": [
+                  2
+                ],
+                "dtype": "torch.int32"
+              },
+              "seq_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "prefix_lens": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.int32"
+              },
+              "k_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.float32"
+              },
+              "v_scale": {
+                "shape": [
+                  1
+                ],
+                "dtype": "torch.float32"
+              },
+              "sm_scale": {
+                "scalar": 0.08838834764831845
+              },
+              "seq_len": {
+                "scalar": 131072
+              },
+              "kv_heads": {
+                "scalar": 1
+              },
+              "topk": {
+                "scalar": 16
+              },
+              "init_blocks": {
+                "scalar": 1
+              },
+              "local_blocks": {
+                "scalar": 2
+              },
+              "output": {
+                "shape": [
+                  128,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  128,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "output",
+            "graph": false
+          },
+          "latency_ms": 1.2513920068740845,
+          "U_cuda": 4.393770333333333,
+          "U_tensor": 1.8732016666666667,
+          "U_mem": 3.91971,
+          "U_bottle_neck": 4.393770333333333,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "_index_block_score_kernel",
+              "U_cuda": 0.026305,
+              "U_tensor": 0.191955,
+              "U_mem": 0.379692,
+              "T_us": 1152.336790605362
+            },
+            {
+              "name": "_topk_index_kernel",
+              "U_cuda": 2.978162,
+              "U_tensor": 0.0,
+              "U_mem": 0.451555,
+              "T_us": 31.072876483847345
+            },
+            {
+              "name": "_gqa_sparse_fwd_kernel",
+              "U_cuda": 10.176844,
+              "U_tensor": 5.42765,
+              "U_mem": 10.927883,
+              "T_us": 67.98233978487531
+            }
+          ],
+          "samples_ms": [
+            1.268928050994873,
+            1.2588800191879272,
+            1.255776047706604,
+            1.252351999282837,
+            1.249824047088623,
+            1.2511359453201294,
+            1.2513920068740845,
+            1.253440022468567,
+            1.2485120296478271,
+            1.249184012413025,
+            1.24726402759552,
+            1.250432014465332,
+            1.2506879568099976,
+            1.261631965637207,
+            1.2569279670715332,
+            1.2553919553756714,
+            1.251039981842041,
+            1.2498559951782227,
+            1.2493760585784912,
+            1.2510080337524414,
+            1.2492799758911133,
+            1.3190399408340454,
+            1.2902400493621826,
+            1.258080005645752,
+            1.2519999742507935
           ]
         }
       }

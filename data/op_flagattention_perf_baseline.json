@@ -44185,5 +44185,1899 @@
         }
       }
     }
+  },
+  "parallel_moba": {
+    "label": {
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
+    },
+    "native_api": "ops.parallel_moba",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
+    "shapes": {
+      "[(4096, 4096), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                4096,
+                4096
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 4096
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 1.8035199642181396,
+          "U_cuda": 1.2773216153846154,
+          "U_tensor": 0.48947934615384614,
+          "U_mem": 5.66741473076923,
+          "U_bottle_neck": 5.66741473076923,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 26,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.004784,
+              "U_tensor": 0.000342,
+              "U_mem": 0.041064,
+              "T_us": 2.674864631639355
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005833,
+              "U_tensor": 0.000707,
+              "U_mem": 0.056664,
+              "T_us": 2.5847006552919614
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005801,
+              "U_tensor": 0.000703,
+              "U_mem": 0.05623,
+              "T_us": 2.5847006552919614
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.006969,
+              "U_tensor": 0.0,
+              "U_mem": 0.132275,
+              "T_us": 3.065575195811396
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.000479,
+              "U_tensor": 0.0,
+              "U_mem": 0.308846,
+              "T_us": 3.065575195811396
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.001101,
+              "U_tensor": 0.0,
+              "U_mem": 0.035475,
+              "T_us": 2.2540994086848496
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.008284,
+              "U_tensor": 0.0,
+              "U_mem": 0.225492,
+              "T_us": 3.185793830941255
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000594,
+              "U_tensor": 0.0,
+              "U_mem": 0.050968,
+              "T_us": 2.284154067467315
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001187,
+              "U_tensor": 0.0,
+              "U_mem": 0.342105,
+              "T_us": 2.7650286079867494
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.159219,
+              "U_tensor": 0.0,
+              "U_mem": 0.045579,
+              "T_us": 2.5546459965094965
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 6.084275,
+              "U_tensor": 1.185248,
+              "U_mem": 41.580611,
+              "T_us": 23.412579191539976
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.00217,
+              "U_tensor": 0.0,
+              "U_mem": 0.050302,
+              "T_us": 2.3142087262497792
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.001616,
+              "U_tensor": 0.0,
+              "U_mem": 0.051975,
+              "T_us": 2.2540994086848496
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.161271,
+              "U_tensor": 0.0,
+              "U_mem": 0.036271,
+              "T_us": 3.215848489723719
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.791314,
+              "U_tensor": 0.0,
+              "U_mem": 0.027996,
+              "T_us": 4.177597570762589
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.766614,
+              "U_tensor": 0.0,
+              "U_mem": 0.027685,
+              "T_us": 4.177597570762589
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 2.556008,
+              "U_tensor": 1.390037,
+              "U_mem": 8.439173,
+              "T_us": 138.07110244664267
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.010134,
+              "U_tensor": 0.0,
+              "U_mem": 0.029092,
+              "T_us": 10.609294550210027
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.539655,
+              "U_tensor": 0.0,
+              "U_mem": 3.999929,
+              "T_us": 60.43991881153645
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.011565,
+              "U_tensor": 0.0,
+              "U_mem": 0.331967,
+              "T_us": 5.289619945713781
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.138306,
+              "U_tensor": 0.0,
+              "U_mem": 0.035486,
+              "T_us": 3.2459031485061836
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.003019,
+              "U_tensor": 0.0,
+              "U_mem": 0.043287,
+              "T_us": 2.1939900911199204
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.018174,
+              "U_tensor": 0.0,
+              "U_mem": 0.350988,
+              "T_us": 6.581970273359762
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 11.550446,
+              "U_tensor": 0.0,
+              "U_mem": 1.032822,
+              "T_us": 104.37982995149979
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.850541,
+              "U_tensor": 0.0,
+              "U_mem": 61.895444,
+              "T_us": 21.30875307676745
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 3.531003,
+              "U_tensor": 10.149426,
+              "U_mem": 28.125057,
+              "T_us": 1384.8285127196243
+            }
+          ]
+        }
+      },
+      "[(8192, 8192), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                8192,
+                8192
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  16384,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  16384,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  16384,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 8192
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  16384,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 3.7048959732055664,
+          "U_cuda": 1.4076327307692307,
+          "U_tensor": 0.5508627307692308,
+          "U_mem": 8.17034073076923,
+          "U_bottle_neck": 8.17034073076923,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 26,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.005165,
+              "U_tensor": 0.000369,
+              "U_mem": 0.047461,
+              "T_us": 2.467362986508808
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005769,
+              "U_tensor": 0.000699,
+              "U_mem": 0.055903,
+              "T_us": 2.5877221565824082
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.00563,
+              "U_tensor": 0.000682,
+              "U_mem": 0.054825,
+              "T_us": 2.6479017416192083
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.007025,
+              "U_tensor": 0.0,
+              "U_mem": 0.132777,
+              "T_us": 3.03906904435841
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.000488,
+              "U_tensor": 0.0,
+              "U_mem": 0.317308,
+              "T_us": 3.03906904435841
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.00111,
+              "U_tensor": 0.0,
+              "U_mem": 0.03564,
+              "T_us": 2.256734438880007
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.008312,
+              "U_tensor": 0.0,
+              "U_mem": 0.227482,
+              "T_us": 3.15942821443201
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000609,
+              "U_tensor": 0.0,
+              "U_mem": 0.052083,
+              "T_us": 2.2266446463616067
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001177,
+              "U_tensor": 0.0,
+              "U_mem": 0.33826,
+              "T_us": 2.7983507042112086
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.334033,
+              "U_tensor": 0.0,
+              "U_mem": 0.047893,
+              "T_us": 2.437273193990408
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 5.344785,
+              "U_tensor": 2.449693,
+              "U_mem": 78.656986,
+              "T_us": 24.763899242643276
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.004089,
+              "U_tensor": 0.0,
+              "U_mem": 0.047438,
+              "T_us": 2.467362986508808
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.003159,
+              "U_tensor": 0.0,
+              "U_mem": 0.05071,
+              "T_us": 2.3169140239168073
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.754168,
+              "U_tensor": 0.0,
+              "U_mem": 0.027412,
+              "T_us": 4.242660745094414
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.38814,
+              "U_tensor": 0.0,
+              "U_mem": 0.091087,
+              "T_us": 6.198497258790419
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.399872,
+              "U_tensor": 0.0,
+              "U_mem": 0.118035,
+              "T_us": 6.168407466272019
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 3.276925,
+              "U_tensor": 1.776007,
+              "U_mem": 7.833527,
+              "T_us": 337.93845977415145
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.010608,
+              "U_tensor": 0.0,
+              "U_mem": 0.026784,
+              "T_us": 15.586512524531248
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.755015,
+              "U_tensor": 0.0,
+              "U_mem": 5.803843,
+              "T_us": 87.01967996321308
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.023007,
+              "U_tensor": 0.0,
+              "U_mem": 0.387754,
+              "T_us": 5.355983068275217
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.728179,
+              "U_tensor": 0.0,
+              "U_mem": 0.027056,
+              "T_us": 4.272750537612814
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.002995,
+              "U_tensor": 0.0,
+              "U_mem": 0.036569,
+              "T_us": 2.1965548538432067
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.022134,
+              "U_tensor": 0.0,
+              "U_mem": 0.547945,
+              "T_us": 6.740113524121621
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 11.977141,
+              "U_tensor": 0.0,
+              "U_mem": 1.121365,
+              "T_us": 201.6617894583174
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.072106,
+              "U_tensor": 0.0,
+              "U_mem": 81.826906,
+              "T_us": 39.08664048140172
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 3.46681,
+              "U_tensor": 10.094981,
+              "U_mem": 34.51581,
+              "T_us": 2932.2201911255706
+            }
+          ]
+        }
+      },
+      "[(16384, 16384), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                16384,
+                16384
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  32768,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  32768,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  32768,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 16384
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  32768,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 8.24563217163086,
+          "U_cuda": 1.5437329999999998,
+          "U_tensor": 0.5621237307692307,
+          "U_mem": 10.842634115384614,
+          "U_bottle_neck": 10.842634115384614,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 26,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.005048,
+              "U_tensor": 0.000361,
+              "U_mem": 0.043403,
+              "T_us": 2.485709834043884
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005475,
+              "U_tensor": 0.000664,
+              "U_mem": 0.053373,
+              "T_us": 2.6928523202142083
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005589,
+              "U_tensor": 0.000677,
+              "U_mem": 0.056744,
+              "T_us": 2.6336687527369724
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.006805,
+              "U_tensor": 0.0,
+              "U_mem": 0.129247,
+              "T_us": 3.0775455088162373
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.000428,
+              "U_tensor": 0.0,
+              "U_mem": 0.276418,
+              "T_us": 3.4030551299410323
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.001099,
+              "U_tensor": 0.0,
+              "U_mem": 0.035456,
+              "T_us": 2.219383780396325
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.007924,
+              "U_tensor": 0.0,
+              "U_mem": 0.217258,
+              "T_us": 3.2846879949865615
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000609,
+              "U_tensor": 0.0,
+              "U_mem": 0.051921,
+              "T_us": 2.219383780396325
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001168,
+              "U_tensor": 0.0,
+              "U_mem": 0.336857,
+              "T_us": 2.7816276714300607
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.576182,
+              "U_tensor": 0.0,
+              "U_mem": 0.041425,
+              "T_us": 2.7816276714300607
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 5.712156,
+              "U_tensor": 2.618072,
+              "U_mem": 82.757942,
+              "T_us": 45.60093874120983
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.008392,
+              "U_tensor": 0.0,
+              "U_mem": 0.048948,
+              "T_us": 2.337750915350796
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.006271,
+              "U_tensor": 0.0,
+              "U_mem": 0.0501,
+              "T_us": 2.2785673478735604
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.330086,
+              "U_tensor": 0.0,
+              "U_mem": 0.112849,
+              "T_us": 6.2438663688483285
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.92514,
+              "U_tensor": 0.0,
+              "U_mem": 29.356169,
+              "T_us": 9.91324755243692
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.947157,
+              "U_tensor": 0.0,
+              "U_mem": 30.319103,
+              "T_us": 9.8836557686983
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 3.678726,
+              "U_tensor": 2.021751,
+              "U_mem": 5.534138,
+              "T_us": 989.1349632470341
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.009801,
+              "U_tensor": 0.0,
+              "U_mem": 0.022669,
+              "T_us": 28.082602767948167
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.597296,
+              "U_tensor": 0.0,
+              "U_mem": 4.835513,
+              "T_us": 216.9373665878061
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.046795,
+              "U_tensor": 0.0,
+              "U_mem": 0.529122,
+              "T_us": 5.148970370519475
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.406227,
+              "U_tensor": 0.0,
+              "U_mem": 0.029348,
+              "T_us": 6.066315666416622
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.002863,
+              "U_tensor": 0.0,
+              "U_mem": 0.038032,
+              "T_us": 2.248975564134943
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.033496,
+              "U_tensor": 0.0,
+              "U_mem": 0.472523,
+              "T_us": 8.285699446812947
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 12.394433,
+              "U_tensor": 0.0,
+              "U_mem": 1.279484,
+              "T_us": 382.8289062264968
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.053605,
+              "U_tensor": 0.0,
+              "U_mem": 89.769663,
+              "T_us": 76.28761847815635
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 3.374287,
+              "U_tensor": 9.973692,
+              "U_mem": 35.510782,
+              "T_us": 6426.773184136724
+            }
+          ]
+        }
+      },
+      "[(32768, 32768), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                32768,
+                32768
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  65536,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  65536,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  65536,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 32768
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  65536,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 18.22502326965332,
+          "U_cuda": 1.7263558076923078,
+          "U_tensor": 0.5705914615384615,
+          "U_mem": 16.056934692307692,
+          "U_bottle_neck": 16.056934692307692,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 26,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.004854,
+              "U_tensor": 0.000347,
+              "U_mem": 0.041815,
+              "T_us": 2.4833587389053267
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005468,
+              "U_tensor": 0.000663,
+              "U_mem": 0.052966,
+              "T_us": 2.6277400609347064
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005546,
+              "U_tensor": 0.000672,
+              "U_mem": 0.053879,
+              "T_us": 2.5988637965288306
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.006732,
+              "U_tensor": 0.0,
+              "U_mem": 0.145243,
+              "T_us": 3.0320077626169684
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.000475,
+              "U_tensor": 0.0,
+              "U_mem": 0.462444,
+              "T_us": 2.9742552338052164
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.001096,
+              "U_tensor": 0.0,
+              "U_mem": 0.035077,
+              "T_us": 2.1945960948465677
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.00781,
+              "U_tensor": 0.0,
+              "U_mem": 0.212629,
+              "T_us": 3.2341416134580996
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000595,
+              "U_tensor": 0.0,
+              "U_mem": 0.047492,
+              "T_us": 2.1945960948465677
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001187,
+              "U_tensor": 0.0,
+              "U_mem": 0.342001,
+              "T_us": 2.656616325340582
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.136886,
+              "U_tensor": 0.0,
+              "U_mem": 0.040833,
+              "T_us": 2.74324511855821
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 8.151352,
+              "U_tensor": 2.489576,
+              "U_mem": 83.087432,
+              "T_us": 88.30361655316847
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.016637,
+              "U_tensor": 0.0,
+              "U_mem": 0.04529,
+              "T_us": 2.3101011524700716
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.012338,
+              "U_tensor": 0.0,
+              "U_mem": 0.04931,
+              "T_us": 2.2523486236583197
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.940208,
+              "U_tensor": 0.0,
+              "U_mem": 30.613626,
+              "T_us": 9.615796047156671
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.962566,
+              "U_tensor": 0.0,
+              "U_mem": 63.107252,
+              "T_us": 19.08721077228396
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.959004,
+              "U_tensor": 0.0,
+              "U_mem": 63.250868,
+              "T_us": 19.08721077228396
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 4.006752,
+              "U_tensor": 2.349933,
+              "U_mem": 3.619381,
+              "T_us": 3011.909882590479
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.009912,
+              "U_tensor": 0.0,
+              "U_mem": 0.021733,
+              "T_us": 48.858639374742
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.637432,
+              "U_tensor": 0.0,
+              "U_mem": 6.176635,
+              "T_us": 393.5546075876825
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.089531,
+              "U_tensor": 0.0,
+              "U_mem": 0.764762,
+              "T_us": 5.226603857463536
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.877278,
+              "U_tensor": 0.0,
+              "U_mem": 30.159057,
+              "T_us": 9.731301104780174
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.00273,
+              "U_tensor": 0.0,
+              "U_mem": 0.042271,
+              "T_us": 2.3101011524700716
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.052831,
+              "U_tensor": 0.0,
+              "U_mem": 0.631377,
+              "T_us": 8.807260643792146
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 12.63696,
+              "U_tensor": 0.0,
+              "U_mem": 1.898056,
+              "T_us": 732.648580505883
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.053473,
+              "U_tensor": 0.0,
+              "U_mem": 93.742841,
+              "T_us": 148.2507414597668
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 3.305598,
+              "U_tensor": 9.994187,
+              "U_mem": 38.836032,
+              "T_us": 13696.329846615397
+            }
+          ]
+        }
+      },
+      "[(65536, 65536), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                65536,
+                65536
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  131072,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  131072,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  131072,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 65536
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  131072,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 47.465152740478516,
+          "U_cuda": 1.8861395384615385,
+          "U_tensor": 0.6681853461538462,
+          "U_mem": 20.367471884615384,
+          "U_bottle_neck": 20.367471884615384,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 26,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.005044,
+              "U_tensor": 0.00036,
+              "U_mem": 0.043403,
+              "T_us": 2.373589657005709
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005596,
+              "U_tensor": 0.000678,
+              "U_mem": 0.054206,
+              "T_us": 2.5431317753632596
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005354,
+              "U_tensor": 0.000649,
+              "U_mem": 0.051824,
+              "T_us": 2.5996458148157764
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.006382,
+              "U_tensor": 0.0,
+              "U_mem": 0.121107,
+              "T_us": 3.1647862093409453
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.00047,
+              "U_tensor": 0.0,
+              "U_mem": 0.302345,
+              "T_us": 2.938730051530878
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.001093,
+              "U_tensor": 0.0,
+              "U_mem": 0.035041,
+              "T_us": 2.1475334991956414
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.007992,
+              "U_tensor": 0.0,
+              "U_mem": 0.218485,
+              "T_us": 3.08001515016217
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000592,
+              "U_tensor": 0.0,
+              "U_mem": 0.050916,
+              "T_us": 2.1757905189219
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001181,
+              "U_tensor": 0.0,
+              "U_mem": 0.338542,
+              "T_us": 2.6279028345420348
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.849396,
+              "U_tensor": 0.0,
+              "U_mem": 0.032938,
+              "T_us": 3.3060713079722377
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 10.746042,
+              "U_tensor": 2.626324,
+              "U_mem": 90.36965,
+              "T_us": 158.18279642759475
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.032901,
+              "U_tensor": 0.0,
+              "U_mem": 0.054035,
+              "T_us": 2.260561578100676
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.025267,
+              "U_tensor": 0.0,
+              "U_mem": 0.050891,
+              "T_us": 2.1757905189219
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.008366,
+              "U_tensor": 0.0,
+              "U_mem": 63.91651,
+              "T_us": 18.367062822067986
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.05493,
+              "U_tensor": 0.0,
+              "U_mem": 81.493727,
+              "T_us": 36.19724226933707
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.035853,
+              "U_tensor": 0.0,
+              "U_mem": 80.82351,
+              "T_us": 36.42329842714713
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 4.131617,
+              "U_tensor": 2.785515,
+              "U_mem": 2.320126,
+              "T_us": 9286.386962837574
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.009826,
+              "U_tensor": 0.0,
+              "U_mem": 0.021526,
+              "T_us": 88.35970068401015
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.446992,
+              "U_tensor": 0.0,
+              "U_mem": 4.676498,
+              "T_us": 1110.0205059066104
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.177701,
+              "U_tensor": 0.0,
+              "U_mem": 1.254973,
+              "T_us": 5.199291629631553
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.977755,
+              "U_tensor": 0.0,
+              "U_mem": 63.444975,
+              "T_us": 18.564861960151795
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.002943,
+              "U_tensor": 0.0,
+              "U_mem": 0.039062,
+              "T_us": 2.0910194597431246
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.097836,
+              "U_tensor": 0.0,
+              "U_mem": 1.053686,
+              "T_us": 8.448848898151274
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 12.785043,
+              "U_tensor": 0.0,
+              "U_mem": 2.203816,
+              "T_us": 1417.4851375480284
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.061374,
+              "U_tensor": 0.0,
+              "U_mem": 95.98302,
+              "T_us": 288.9845407404451
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 3.562082,
+              "U_tensor": 11.959293,
+              "U_mem": 40.599457,
+              "T_us": 34959.04792195215
+            }
+          ]
+        }
+      },
+      "[(131072, 131072), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                131072,
+                131072
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  262144,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  262144,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  262144,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 131072
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  262144,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 141.3618927001953,
+          "U_cuda": 1.8199693333333333,
+          "U_tensor": 0.7654997407407408,
+          "U_mem": 24.982771037037036,
+          "U_bottle_neck": 24.982771037037036,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 27,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.004682,
+              "U_tensor": 0.000334,
+              "U_mem": 0.040202,
+              "T_us": 2.490397238530794
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005745,
+              "U_tensor": 0.000696,
+              "U_mem": 0.055804,
+              "T_us": 2.4073839972464337
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005526,
+              "U_tensor": 0.00067,
+              "U_mem": 0.050857,
+              "T_us": 2.490397238530794
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.006457,
+              "U_tensor": 0.0,
+              "U_mem": 0.125176,
+              "T_us": 3.0714899275213123
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.000485,
+              "U_tensor": 0.0,
+              "U_mem": 0.321621,
+              "T_us": 2.767108042811993
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.001123,
+              "U_tensor": 0.0,
+              "U_mem": 0.036222,
+              "T_us": 2.047659951680875
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.007996,
+              "U_tensor": 0.0,
+              "U_mem": 0.21787,
+              "T_us": 3.016147766665073
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000588,
+              "U_tensor": 0.0,
+              "U_mem": 0.053338,
+              "T_us": 2.1583442733933547
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001167,
+              "U_tensor": 0.0,
+              "U_mem": 0.337557,
+              "T_us": 2.6010815602432733
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.806935,
+              "U_tensor": 0.0,
+              "U_mem": 0.02505,
+              "T_us": 4.2336753055023495
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 6.375938,
+              "U_tensor": 2.922305,
+              "U_mem": 91.472691,
+              "T_us": 305.5994122481565
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.066003,
+              "U_tensor": 0.0,
+              "U_mem": 0.048077,
+              "T_us": 2.2413575146777145
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.047013,
+              "U_tensor": 0.0,
+              "U_mem": 0.04717,
+              "T_us": 2.2690285951058344
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.987966,
+              "U_tensor": 0.0,
+              "U_mem": 79.687317,
+              "T_us": 36.19377319998087
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.037043,
+              "U_tensor": 0.0,
+              "U_mem": 89.188481,
+              "T_us": 71.14234778069634
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.029876,
+              "U_tensor": 0.0,
+              "U_mem": 89.26727,
+              "T_us": 71.39138750454943
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 3.916128,
+              "U_tensor": 3.231769,
+              "U_mem": 1.386396,
+              "T_us": 30587.75066064591
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.009589,
+              "U_tensor": 0.0,
+              "U_mem": 0.020763,
+              "T_us": 171.14563244792177
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.361365,
+              "U_tensor": 0.0,
+              "U_mem": 5.343551,
+              "T_us": 2688.9372406025545
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.357051,
+              "U_tensor": 0.0,
+              "U_mem": 2.272847,
+              "T_us": 5.063807718345948
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.037129,
+              "U_tensor": 0.0,
+              "U_mem": 81.108351,
+              "T_us": 35.58500943056223
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.00298,
+              "U_tensor": 0.0,
+              "U_mem": 0.039226,
+              "T_us": 2.019988871252755
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.179898,
+              "U_tensor": 0.0,
+              "U_mem": 1.807033,
+              "T_us": 8.578034932717179
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 12.8418,
+              "U_tensor": 0.0,
+              "U_mem": 2.371589,
+              "T_us": 2767.3017403749895
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.064089,
+              "U_tensor": 0.0,
+              "U_mem": 96.149311,
+              "T_us": 282.27269144725136
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.06514,
+              "U_tensor": 0.0,
+              "U_mem": 96.16739,
+              "T_us": 282.1896782059671
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 3.91946,
+              "U_tensor": 14.512719,
+              "U_mem": 36.893658,
+              "T_us": 104014.92722337255
+            }
+          ]
+        }
+      },
+      "[(262144, 262144), 16, 128, 128, 8]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_moba",
+            "dtype": "torch.bfloat16",
+            "dims": {
+              "seq_lens": [
+                262144,
+                262144
+              ],
+              "num_heads": 16,
+              "head_dim": 128,
+              "chunk_size": 128,
+              "topk": 8
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  524288,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  524288,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  524288,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "cu_seqlens": {
+                "shape": [
+                  3
+                ],
+                "dtype": "torch.int32"
+              },
+              "max_seqlen": {
+                "scalar": 262144
+              },
+              "chunk_size": {
+                "scalar": 128
+              },
+              "topk": {
+                "scalar": 8
+              },
+              "causal": {
+                "scalar": true
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  524288,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 443.8622131347656,
+          "U_cuda": 1.960110965517241,
+          "U_tensor": 0.8033287586206895,
+          "U_mem": 30.689263275862068,
+          "U_bottle_neck": 30.689263275862068,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 29,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<int>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithoutCast, memory::StoreWithoutCast>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.004194,
+              "U_tensor": 0.0003,
+              "U_mem": 0.189031,
+              "T_us": 2.832830844965664
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.00561,
+              "U_tensor": 0.00068,
+              "U_mem": 0.054538,
+              "T_us": 2.496256883187565
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::CUDAFunctorOnSelf_add<int>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.005562,
+              "U_tensor": 0.000674,
+              "U_mem": 0.054113,
+              "T_us": 2.496256883187565
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::BUnaryFunctor<int, int, int, binary_internal::div_floor_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int, int) (instance 1)]>, std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.006739,
+              "U_tensor": 0.0,
+              "U_mem": 0.135024,
+              "T_us": 2.9450221655583633
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 4)]::operator ()() const::[lambda(long) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.000468,
+              "U_tensor": 0.0,
+              "U_mem": 0.301676,
+              "T_us": 2.9450221655583633
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<long, 1>>(T1, int)",
+              "U_cuda": 0.001093,
+              "U_tensor": 0.0,
+              "U_mem": 0.034969,
+              "T_us": 2.1316350912612916
+            },
+            {
+              "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<long, long, long, unsigned int, std::plus<long>>::Policy1000, const long *, long *, at_cuda_detail::ScanTileState<long, 1>, std::plus<long>, at_cuda_detail::NullType, unsigned int, long, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
+              "U_cuda": 0.007806,
+              "U_tensor": 0.0,
+              "U_mem": 0.213952,
+              "T_us": 3.113309146447413
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.000569,
+              "U_tensor": 0.0,
+              "U_mem": 0.048685,
+              "T_us": 2.215778581705816
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 3)]::operator ()() const::[lambda(int) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.001165,
+              "U_tensor": 0.0,
+              "U_mem": 0.337212,
+              "T_us": 2.6364960339284393
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::BFloat16>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.692461,
+              "U_tensor": 0.0,
+              "U_mem": 0.049432,
+              "T_us": 6.507096594376574
+            },
+            {
+              "name": "mean_pool_kernel",
+              "U_cuda": 6.37723,
+              "U_tensor": 2.922897,
+              "U_mem": 91.433651,
+              "T_us": 619.2960896717016
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.128928,
+              "U_tensor": 0.0,
+              "U_mem": 0.046664,
+              "T_us": 2.327969902298516
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.097266,
+              "U_tensor": 0.0,
+              "U_mem": 0.045687,
+              "T_us": 2.2438264118539912
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.036603,
+              "U_tensor": 0.0,
+              "U_mem": 89.081696,
+              "T_us": 72.19511480140217
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.046399,
+              "U_tensor": 0.0,
+              "U_mem": 93.46901,
+              "T_us": 143.88536866013717
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.056064,
+              "U_tensor": 0.0,
+              "U_mem": 93.76083,
+              "T_us": 143.38050771747004
+            },
+            {
+              "name": "void flash::fused_topk_kernel<Fused_topk_kernel_traits<128, 128, 32, 4, 16, 1, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 1, 0, 1>(flash::Fused_topk_params)",
+              "U_cuda": 3.609156,
+              "U_tensor": 3.774182,
+              "U_mem": 0.8774,
+              "T_us": 98709.76641018738
+            },
+            {
+              "name": "void flash::topk_epilogue_offset_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>>(flash::Fused_topk_params)",
+              "U_cuda": 0.009648,
+              "U_tensor": 0.0,
+              "U_mem": 0.02029,
+              "T_us": 346.3907023299599
+            },
+            {
+              "name": "void flash::topk_epilogue_kernel<Topk_epilogue_kernel_traits<128, 4, 16, cutlass::bfloat16_t, Base_kernel_traits<4, cutlass::bfloat16_t>>, 0, 0>(flash::Fused_topk_params)",
+              "U_cuda": 0.330744,
+              "U_tensor": 0.0,
+              "U_mem": 5.881349,
+              "T_us": 5958.789562809903
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::CUDAFunctor_add<long>, std::array<char *, 3>, 4, TrivialOffsetCalculator<2, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<2>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 0.667387,
+              "U_tensor": 0.0,
+              "U_mem": 4.016277,
+              "T_us": 5.469326878894104
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<int>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.045573,
+              "U_tensor": 0.0,
+              "U_mem": 89.381975,
+              "T_us": 71.99877999036494
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionInitKernel<CUB_300001_SM_900::ScanTileState<unsigned long, 1>, unsigned int *>(T1, int, T2)",
+              "U_cuda": 0.003017,
+              "U_tensor": 0.0,
+              "U_mem": 0.039915,
+              "T_us": 2.047491600816767
+            },
+            {
+              "name": "void three_way_partition::DeviceThreeWayPartitionKernel<three_way_partition::policy_hub<unsigned int, int>::Policy1000, thrust::counting_iterator<unsigned int, thrust::use_default, thrust::use_default, thrust::use_default>, unsigned int *, unsigned int *, thrust::reverse_iterator<unsigned int *>, unsigned int *, CUB_300001_SM_900::ScanTileState<unsigned long, 1>, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::LargeSegmentsSelectorT, CUB_300001_SM_900::DispatchSegmentedSort<0, int, CUB_300001_SM_900::NullType, long, const long *, const long *, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>>::SmallSegmentsSelectorT, int, three_way_partition::streaming_context_t<long>>(T2, T3, T4, T5, T6, T7, T8, T9, T10, int, T11)",
+              "U_cuda": 0.371513,
+              "U_tensor": 0.0,
+              "U_mem": 3.495952,
+              "T_us": 8.442396874600641
+            },
+            {
+              "name": "void segmented_sort::DeviceSegmentedSortKernelLarge<0, segmented_sort::policy_hub<int, CUB_300001_SM_900::NullType>::Policy860, int, CUB_300001_SM_900::NullType, const long *, const long *, long>(const unsigned int *, const T3 *, T3 *, CUB_300001_SM_900::device_double_buffer<T3>, const T4 *, T4 *, CUB_300001_SM_900::device_double_buffer<T4>, T5, T6)",
+              "U_cuda": 12.849954,
+              "U_tensor": 0.0,
+              "U_mem": 2.456217,
+              "T_us": 5619.438865847135
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.05522,
+              "U_tensor": 0.0,
+              "U_mem": 95.805014,
+              "T_us": 286.9573502459773
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.063967,
+              "U_tensor": 0.0,
+              "U_mem": 96.087259,
+              "T_us": 286.1720110018284
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.068232,
+              "U_tensor": 0.0,
+              "U_mem": 96.275562,
+              "T_us": 285.61105439886484
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 3.068507,
+              "U_tensor": 0.0,
+              "U_mem": 96.243215,
+              "T_us": 285.7232457194576
+            },
+            {
+              "name": "void flash::flash_moba_fwd_kernel<Flash_moba_fwd_kernel_traits<128, 64, 64, 4, 1024, 0, 0, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t>>, 0, 1, 0, 0, 1, 0, 0>(flash::Flash_moba_fwd_params)",
+              "U_cuda": 4.232143,
+              "U_tensor": 16.597801,
+              "U_mem": 30.15204,
+              "T_us": 330981.7573553254
+            }
+          ]
+        }
+      }
+    }
   }
 }

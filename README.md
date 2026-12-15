@@ -1191,6 +1191,12 @@ registration does not establish runtime compatibility. See
 target revision, vendor-extra naming gaps, evidence requirements, and later
 hardware candidates. No other FlagBLAS hardware backend is enabled.
 
+`repos.<repo>.backends.<backend>.test_env` can override individual shared
+backend environment variables for that repository/backend only. Other shared
+variables are retained, and the derived persistent cache paths are applied last.
+FlagBLAS/H800 sets `BLAS_VENDOR=nvidia` through this mapping to avoid relying on
+its automatic management-command detection. This does not bypass GPU checks.
+
 The image keys intentionally differ by level:
 
 ```yaml

@@ -308,6 +308,12 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     )
                 )
                 self.assertEqual(backend["container_image"], shared["container_image"])
+                test_env = json.loads(backend["test_env"])
+                self.assertEqual(test_env["BLAS_VENDOR"], "nvidia")
+                self.assertIn("UV_CACHE_DIR", test_env)
+                self.assertEqual(
+                    json.loads(backend["upgrade_env"])["BLAS_VENDOR"], "nvidia"
+                )
                 self.assertEqual(
                     [
                         dependency["package_name"]

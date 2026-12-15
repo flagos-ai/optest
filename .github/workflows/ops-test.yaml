@@ -334,6 +334,8 @@ jobs:
               # the cache live on different filesystems, so uv must copy instead
               # of hardlink.
               cache_env = dict(backend.get('test_env') or {})
+              # Repository/backend overrides must not affect other repositories.
+              cache_env.update(cfg.get('test_env') or {})
               vendor_key = str(backend.get('vendor', '')).strip().lower()
               cache_base = str(backend.get('output_base_dir', '')).rstrip('/')
               if cache_base and vendor_key:

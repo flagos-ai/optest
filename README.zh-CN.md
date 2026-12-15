@@ -1063,6 +1063,10 @@ H800。计划先选择真实 float32 算子 `scopy,sdot`，在精度和性能结
 固定的目标提交、vendor extra 命名缺项、结果证据要求及后续硬件候选见
 [FlagBLAS 接入记录](docs/onboarding/flagblas.md)。其余 FlagBLAS 硬件后端均未启用。
 
+`repos.<repo>.backends.<backend>.test_env` 可仅为指定仓库/后端覆盖共享环境变量，
+其余共享变量保留，持久缓存路径最后派生并写入。FlagBLAS/H800 通过此映射设置
+`BLAS_VENDOR=nvidia`，避免依赖库内管理命令自动探测；GPU 可用性检查仍正常执行。
+
 不同层级的镜像键有意采用不同形式：
 
 ```yaml

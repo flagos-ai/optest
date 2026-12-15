@@ -304,7 +304,11 @@ repos:
     # H800 registration only; target dependency and GPU validation are pending.
     # See docs/onboarding/flagblas.md before expanding the hardware matrix.
     backends:
-      H800: {enabled: true}
+      H800:
+        enabled: true
+        # Select the known backend without relying on the library's SMI probe.
+        test_env:
+          BLAS_VENDOR: nvidia
       910B: {enabled: false}
       C550: {enabled: false}
       BW1000: {enabled: false}

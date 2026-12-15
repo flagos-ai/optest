@@ -135,7 +135,7 @@ RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
 RUN uv pip install --python /flagos/bin/python --no-cache \
       --index-url "${EXTRA_PYPI}" --index-strategy unsafe-best-match \
       --excludes /etc/flagos-uv-excludes.txt \
-      "pytest>=7.1.0" "distro>=1.9.0"
+      "pytest>=7.1.0" "distro>=1.9.0" "sympy>=1.13"
 
 # Build-time import and ABI tripwire.  Device availability is checked only by
 # the runner verify job because Docker builds do not receive /dev/mxcd.

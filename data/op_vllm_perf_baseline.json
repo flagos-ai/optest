@@ -374760,5 +374760,583 @@
         }
       }
     }
+  },
+  "recompute_w_u_fwd": {
+    "label": {
+      "vllm": "0.32.0",
+      "torch": "2.13.0"
+    },
+    "native_api": "ops.recompute_w_u_fwd",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
+    "shapes": {
+      "(1, 23, 64, 128, 128, 64, 4, 19)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              23,
+              64,
+              128
+            ],
+            "v_shape": [
+              1,
+              23,
+              64,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              4,
+              19
+            ]
+          },
+          "latency_ms": 0.010879999957978725,
+          "U_cuda": 3.773513,
+          "U_tensor": 3.4874339999999995,
+          "U_mem": 6.538086,
+          "U_bottle_neck": 6.538086,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 3.773513,
+              "U_tensor": 3.487434,
+              "U_mem": 6.538086,
+              "T_us": 10.879999957978725
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              23,
+              64,
+              128
+            ],
+            "v_shape": [
+              1,
+              23,
+              64,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              4,
+              19
+            ]
+          },
+          "latency_ms": 0.010751999914646149,
+          "U_cuda": 3.551236,
+          "U_tensor": 3.4436229999999997,
+          "U_mem": 6.428681,
+          "U_bottle_neck": 6.428681,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 3.551236,
+              "U_tensor": 3.443623,
+              "U_mem": 6.428681,
+              "T_us": 10.751999914646149
+            }
+          ]
+        }
+      },
+      "(1, 448, 32, 128, 128, 64, 64, 127, 257)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              448,
+              32,
+              128
+            ],
+            "v_shape": [
+              1,
+              448,
+              32,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              64,
+              127,
+              257
+            ]
+          },
+          "latency_ms": 0.019888,
+          "U_cuda": 4.274331,
+          "U_tensor": 3.950284,
+          "U_mem": 36.923094,
+          "U_bottle_neck": 36.923094,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 4.274331,
+              "U_tensor": 3.950284,
+              "U_mem": 36.923094,
+              "T_us": 19.888
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              448,
+              32,
+              128
+            ],
+            "v_shape": [
+              1,
+              448,
+              32,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              64,
+              127,
+              257
+            ]
+          },
+          "latency_ms": 0.018624000251293182,
+          "U_cuda": 3.9623209999999998,
+          "U_tensor": 3.931605,
+          "U_mem": 36.936566,
+          "U_bottle_neck": 36.936566,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 3.962321,
+              "U_tensor": 3.931605,
+              "U_mem": 36.936566,
+              "T_us": 18.624000251293182
+            }
+          ]
+        }
+      },
+      "(1, 4096, 32, 128, 128, 64, 1024, 1024, 1024, 1024)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              4096,
+              32,
+              128
+            ],
+            "v_shape": [
+              1,
+              4096,
+              32,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              1024,
+              1024,
+              1024,
+              1024
+            ]
+          },
+          "latency_ms": 0.10275200009346008,
+          "U_cuda": 4.981051,
+          "U_tensor": 4.603426,
+          "U_mem": 73.89672,
+          "U_bottle_neck": 73.89672,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 4.981051,
+              "U_tensor": 4.603426,
+              "U_mem": 73.89672,
+              "T_us": 102.75200009346008
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              4096,
+              32,
+              128
+            ],
+            "v_shape": [
+              1,
+              4096,
+              32,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              1024,
+              1024,
+              1024,
+              1024
+            ]
+          },
+          "latency_ms": 0.09875199943780899,
+          "U_cuda": 4.880774,
+          "U_tensor": 4.842939,
+          "U_mem": 77.23892,
+          "U_bottle_neck": 77.23892,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 4.880774,
+              "U_tensor": 4.842939,
+              "U_mem": 77.23892,
+              "T_us": 98.75199943780899
+            }
+          ]
+        }
+      },
+      "(1, 8192, 32, 128, 128, 64)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              8192,
+              32,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              32,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              8192
+            ]
+          },
+          "latency_ms": 0.19571200013160706,
+          "U_cuda": 5.02179,
+          "U_tensor": 4.641077,
+          "U_mem": 77.574426,
+          "U_bottle_neck": 77.574426,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.02179,
+              "U_tensor": 4.641077,
+              "U_mem": 77.574426,
+              "T_us": 195.71200013160706
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              8192,
+              32,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              32,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              8192
+            ]
+          },
+          "latency_ms": 0.18777599930763245,
+          "U_cuda": 4.904771,
+          "U_tensor": 4.86675,
+          "U_mem": 80.581618,
+          "U_bottle_neck": 80.581618,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 4.904771,
+              "U_tensor": 4.86675,
+              "U_mem": 80.581618,
+              "T_us": 187.77599930763245
+            }
+          ]
+        }
+      },
+      "(1, 8192, 64, 128, 128, 64)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              8192
+            ]
+          },
+          "latency_ms": 0.3802559971809387,
+          "U_cuda": 5.11179,
+          "U_tensor": 4.724254,
+          "U_mem": 79.959433,
+          "U_bottle_neck": 79.959433,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.11179,
+              "U_tensor": 4.724254,
+              "U_mem": 79.959433,
+              "T_us": 380.2559971809387
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              8192
+            ]
+          },
+          "latency_ms": 0.3661760091781616,
+          "U_cuda": 5.03885,
+          "U_tensor": 4.886158,
+          "U_mem": 82.837961,
+          "U_bottle_neck": 82.837961,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.03885,
+              "U_tensor": 4.886158,
+              "U_mem": 82.837961,
+              "T_us": 366.1760091781616
+            }
+          ]
+        }
+      },
+      "(1, 8192, 64, 128, 128, 64, 1300, 547, 2048, 963, 271, 3063)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              1300,
+              547,
+              2048,
+              963,
+              271,
+              3063
+            ]
+          },
+          "latency_ms": 0.3811199963092804,
+          "U_cuda": 5.190333,
+          "U_tensor": 4.796842,
+          "U_mem": 79.791803,
+          "U_bottle_neck": 79.791803,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.190333,
+              "U_tensor": 4.796842,
+              "U_mem": 79.791803,
+              "T_us": 381.1199963092804
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              64,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              1300,
+              547,
+              2048,
+              963,
+              271,
+              3063
+            ]
+          },
+          "latency_ms": 0.3663040101528168,
+          "U_cuda": 5.150022,
+          "U_tensor": 4.993961,
+          "U_mem": 82.965578,
+          "U_bottle_neck": 82.965578,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.150022,
+              "U_tensor": 4.993961,
+              "U_mem": 82.965578,
+              "T_us": 366.3040101528168
+            }
+          ]
+        }
+      },
+      "(1, 8192, 96, 128, 128, 64)": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.bfloat16",
+            "k_shape": [
+              1,
+              8192,
+              96,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              96,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              8192
+            ]
+          },
+          "latency_ms": 0.5487200021743774,
+          "U_cuda": 5.078446,
+          "U_tensor": 4.878357,
+          "U_mem": 83.433609,
+          "U_bottle_neck": 83.433609,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.078446,
+              "U_tensor": 4.878357,
+              "U_mem": 83.433609,
+              "T_us": 548.7200021743774
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "recompute_w_u_fwd",
+            "dtype": "torch.float16",
+            "k_shape": [
+              1,
+              8192,
+              96,
+              128
+            ],
+            "v_shape": [
+              1,
+              8192,
+              96,
+              128
+            ],
+            "chunk_size": 64,
+            "lengths": [
+              8192
+            ]
+          },
+          "latency_ms": 0.5489919781684875,
+          "U_cuda": 5.636806,
+          "U_tensor": 4.883324,
+          "U_mem": 83.447378,
+          "U_bottle_neck": 83.447378,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "recompute_w_u_fwd_kernel",
+              "U_cuda": 5.636806,
+              "U_tensor": 4.883324,
+              "U_mem": 83.447378,
+              "T_us": 548.9919781684875
+            }
+          ]
+        }
+      }
+    }
   }
 }

@@ -75,6 +75,7 @@ RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
 RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
       --index-url "${MACA_PYPI}" \
       --index-strategy unsafe-best-match \
+      "numpy==1.26.4" \
       "torch==2.10.0+metax3.10.3.3" \
       "torchvision==0.25.0+metax3.10.3.3torch2.10" \
       "torchaudio==2.4.1+metax3.10.3.3torch2.10" \
@@ -103,11 +104,13 @@ RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
       "mooncake-transfer-engine==0.3.12+g8a49a3.d20261201.maca3.10.1.6" \
       "maca-python==0.0.1"
 
-# flagcx is published by FlagOS with the exact C550 SDK label.
+# The C550-labeled flagcx wheel is built against torch 2.13 and cannot load
+# after the torch-2.10 transition.  This published 2.10 build is ABI-compatible
+# with torch 2.10; its MACA sonames are supplied by the 3.10.1 SDK at runtime.
 RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
       --index-url "${FLAGOS_METAX_INDEX_URL}" \
       --allow-insecure-host resource.flagos.net \
-      "flagcx==0.14.1+maca3.10.1.11"
+      "flagcx==0.14.1+maca3.8.1.3"
 
 # Protect the ABI-owned packages while the empty FlagOS vLLM wheel resolves its
 # pure-Python server/runtime closure.  The plugin is installed separately with
@@ -132,7 +135,7 @@ RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
 RUN uv pip install --python /flagos/bin/python --no-cache \
       --index-url "${EXTRA_PYPI}" --index-strategy unsafe-best-match \
       --excludes /etc/flagos-uv-excludes.txt \
-      "pytest>=7.1.0" "distro>=1.9.0" "numpy==1.26.4"
+      "pytest>=7.1.0" "distro>=1.9.0"
 
 # Build-time import and ABI tripwire.  Device availability is checked only by
 # the runner verify job because Docker builds do not receive /dev/mxcd.

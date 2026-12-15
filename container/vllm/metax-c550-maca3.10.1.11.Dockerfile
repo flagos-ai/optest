@@ -30,9 +30,22 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LD_LIBRARY_PATH=/opt/maca/lib:/opt/maca/mxgpu_llvm/lib:/opt/maca/ompi/lib
 
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
+ARG APT_MIRROR=mirrors.tuna.tsinghua.edu.cn
 ARG MACA_PYPI=https://repos.metax-tech.com/r/maca-pypi/simple
 ARG FLAGOS_METAX_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-metax/simple
 ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
+
+# torchcodec loads the system FFmpeg shared libraries at import time.  The
+# Python-free base carries the MACA SDK but not FFmpeg, so install its runtime
+# libraries from the configured China apt mirror.
+RUN set -eux; \
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do \
+        [ -f "$f" ] || continue; \
+        sed -i -E "s#(archive|security|ports)\\.ubuntu\\.com#${APT_MIRROR}#g" "$f" || true; \
+    done; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ffmpeg; \
+    rm -rf /var/lib/apt/lists/*
 
 # The base image is intentionally Python-free.  Recreate the same relocatable
 # /flagos Python layout used by build-infra runtime images.

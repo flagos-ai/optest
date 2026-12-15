@@ -24,6 +24,7 @@ ARG UV_VERSION=0.11.30
 ENV DEBIAN_FRONTEND=noninteractive \
     MACA_DIRECT_DISPATCH=1 \
     FLAGTREE_BACKEND=metax \
+    USE_FLAGTUNE_COST_MODEL=0 \
     UV_HTTP_TIMEOUT=600 \
     MACA_PATH=/opt/maca \
     PATH=/opt/maca/mxgpu_llvm/bin:/opt/maca/bin:${PATH} \
@@ -71,7 +72,7 @@ RUN set -eux; \
       --allow-insecure-host resource.flagos.net \
       --target /opt/flagtree.new "flagtree-metax==${FLAGTREE_PIN}"; \
     rm -fr /opt/flagtree; mv /opt/flagtree.new /opt/flagtree
-ENV PYTHONPATH=/opt/flagtree
+ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
 
 # Keep the runtime's known compatible FlagGems release.  It is a pure Python
 # overlay and must not resolve a different torch or Triton.
@@ -125,10 +126,17 @@ RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
       --allow-insecure-host resource.flagos.net \
       "flagcx==0.14.1+maca3.8.1.3"
 
-# Protect the ABI-owned packages while the empty FlagOS vLLM wheel resolves its
-# pure-Python server/runtime closure.  The plugin is installed separately with
-# --no-deps because its metadata names unavailable 3.10.1.2 wheels.
-ARG UV_EXCLUDE_PKGS="numpy torch torchvision torchaudio torchcodec triton flagtree flagtree-metax flagcx apex flash_attn flash_attn_3 flash_linear_attention flash_mla flashinfer block_sparse_attn causal_conv1d dropout_layer_norm fused_dense_lib mamba_ssm mctlassex rotary_emb xentropy_cuda_lib deep_ep deep_gemm mcoplib apache-tvm-ffi tilelang lmcache mixl mooncake-transfer-engine maca-python"
+# Protect the ABI-owned packages while vLLM and the MetaX plugin resolve their
+# pure-Python closures.  The plugin metadata requires exact 3.10.1.2 wheels;
+# those artifacts are not present in the public index, so the published
+# 3.10.3.3 torch-2.10 wheels above remain the source of truth for the compiled
+# stack.  Excluding those names lets uv install the plugin's generic runtime
+# dependencies (including numba and torch-c-dlpack-ext) without replacing the
+# working ABI or the FlagOS xgrammar/compressed-tensors wheels installed by
+# the empty vLLM step above.  torch-c-dlpack-ext is also excluded: its public
+# 0.1.5 wheel contains torch 2.4-2.9 add-ons but no torch-2.10 binary, so the
+# metadata requirement cannot be satisfied safely on this image.
+ARG UV_EXCLUDE_PKGS="numpy torch torchvision torchaudio torchcodec triton flagtree flagtree-metax flagcx apex flash_attn flash_attn_3 flash_linear_attention flash_mla flashinfer block_sparse_attn causal_conv1d dropout_layer_norm fused_dense_lib mamba_ssm mctlassEx rotary_emb xentropy_cuda_lib deep_ep deep_gemm mcoplib apache-tvm-ffi tilelang lmcache mixl mooncake-transfer-engine maca-python torch-c-dlpack-ext"
 RUN printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt
 
 ARG VLLM_VERSION=0.32.0+flagos
@@ -141,8 +149,27 @@ RUN uv pip install --python /flagos/bin/python --no-cache \
       --index-strategy unsafe-best-match \
       --excludes /etc/flagos-uv-excludes.txt "vllm==${VLLM_VERSION}"
 
-RUN uv pip install --python /flagos/bin/python --no-cache --no-deps \
+RUN uv pip install --python /flagos/bin/python --no-cache \
+      --index-url "${FLAGOS_METAX_INDEX_URL}" \
+      --extra-index-url "${MACA_PYPI}" \
+      --extra-index-url "${EXTRA_PYPI}" \
+      --allow-insecure-host resource.flagos.net \
+      --index-strategy unsafe-best-match \
+      --excludes /etc/flagos-uv-excludes.txt \
       "${VLLM_METAX_WHEEL}"
+
+# These packages are optest's metax-group test extras.  They are not part of
+# either vLLM wheel's dependency closure, so deps-on vLLM cannot install them.
+# Keep NumPy on the 1.x ABI required by the MetaX torch and compiled extensions.
+# ml_dtypes 0.7+ is built against the NumPy 2 C API; flashinfer/tvm_ffi on this
+# image still requires the NumPy 1.26 C API.
+RUN uv pip install --python /flagos/bin/python --no-cache \
+      --index-url "${EXTRA_PYPI}" \
+      --index-strategy unsafe-best-match \
+      "scikit-learn>=1.4,<2.0" \
+      "xgboost==3.3.0" \
+      "ml_dtypes<0.7" \
+      "numpy<2"
 
 # Keep the optest runtime tools available in the application image.
 RUN uv pip install --python /flagos/bin/python --no-cache \
@@ -157,7 +184,19 @@ import importlib.metadata as md
 import torch
 
 assert torch.__version__.startswith("2.10"), torch.__version__
-for name in ("vllm", "vllm-metax", "torchvision", "torchaudio", "torchcodec", "flagcx"):
+for name in (
+    "vllm",
+    "vllm-metax",
+    "flagtree-metax",
+    "flag-gems",
+    "torchvision",
+    "torchaudio",
+    "torchcodec",
+    "flagcx",
+    "scikit-learn",
+    "xgboost",
+    "ml_dtypes",
+):
     print(name, md.version(name))
 print("torch", torch.__version__)
 PY

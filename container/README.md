@@ -116,7 +116,7 @@ commands and download sources.
 
 With `verify=true`, a single `docker run` imports what each family provides — no
 server, no fastapi. For example metax asserts the vLLM 0.32 empty wheel,
-`vllm_metax`, the torch-2.10 compiled extensions, and `flagcx`; the FlagOS plugin-FL images assert `import torch, flag_gems,
+`vllm_metax`, FlagTree, FlagGems, the torch-2.10 compiled extensions, and `flagcx`; the FlagOS plugin-FL images assert `import torch, flag_gems,
 vllm`; the hygon sglang/megatron images assert `import torch, sglang` and
 `import megatron.core`.
 
@@ -130,6 +130,17 @@ login shells. A non-login run without the mounts would fail to load those libs
 even though the image itself is correct.
 
 ## The vLLM image families
+
+The MetaX image installs `vllm==0.32.0+flagos` and the vendor
+`vllm-metax==0.32.0` with dependencies enabled. Its `--excludes` file protects
+the explicitly pinned torch-2.10/MetaX ABI wheels and the `/opt/flagtree`
+overlay, while allowing the plugin's pure-Python closure to resolve normally.
+The plugin metadata names a few 3.10.1.2 or torch-2.10 artifacts that are not
+published in the current public index; those known ABI-owned names are excluded
+and supplied by the image's published compatible wheel pins. The
+`torch-c-dlpack-ext` metadata requirement is excluded because its available
+wheel has no torch-2.10 binary. `torchcodec` is retained and the image installs
+the system `ffmpeg` runtime required when `torchcodec` is imported.
 
 The MThreads vLLM image keeps TVM FFI compatible with the runtime's NumPy 1.26
 ABI by excluding `ml-dtypes` from every dependency-resolving install (so none of

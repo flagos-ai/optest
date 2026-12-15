@@ -1182,21 +1182,6 @@ form the GitHub checkout target. Each repository entry can define:
 | `op_cmd_timeout` | Timeout in seconds for each accuracy or performance subprocess. Inherits `defaults.op_cmd_timeout`. |
 | `ops_test_timeout_minutes` | Per-repository timeout for the operator-test step. |
 
-FlagBLAS (`flagos-ai/FlagBLAS`, default branch `master`, import `flag_blas`) is
-registered for H800 only. Its planned first check selects the real float32
-operators `scopy,sdot`, followed by the full H800 inventory only after both
-accuracy and performance results are validated. GPU validation is pending;
-registration does not establish runtime compatibility. See
-[the FlagBLAS onboarding record](docs/onboarding/flagblas.md) for the pinned
-target revision, vendor-extra naming gaps, evidence requirements, and later
-hardware candidates. No other FlagBLAS hardware backend is enabled.
-
-`repos.<repo>.backends.<backend>.test_env` can override individual shared
-backend environment variables for that repository/backend only. Other shared
-variables are retained, and the derived persistent cache paths are applied last.
-FlagBLAS/H800 sets `BLAS_VENDOR=nvidia` through this mapping to avoid relying on
-its automatic management-command detection. This does not bypass GPU checks.
-
 The image keys intentionally differ by level:
 
 ```yaml

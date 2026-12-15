@@ -155,7 +155,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 for repo_name, repo_config in self.repos["repos"].items()
                 if repo_config["backends"]["MLU590-M9DE"]["enabled"]
             ],
-            ["FlagGems"],
+            ["FlagGems", "FlagBLAS"],
         )
 
         flaggems = self.build_matrix(
@@ -278,51 +278,37 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         self.assertLessEqual(configured_repos, probed_repos)
 
-    def test_flagblas_registration_is_h800_only(self):
+    def test_flagblas_all_hardware_diagnostic_matrix(self):
         config = self.repos["repos"]["FlagBLAS"]
         self.assertEqual(config["default_branch"], "master")
+        matrix = self.build_matrix("FlagBLAS")
         self.assertEqual(
-            {
-                name
-                for name, backend in config["backends"].items()
-                if backend["enabled"]
-            },
-            {"H800"},
+            {backend["name"] for backend in matrix["include"]},
+            set(config["backends"]),
         )
-        self.assertNotIn("deps", config)
-        self.assertNotIn("container_images", config)
-        workflow_on = self.workflow.get("on", self.workflow.get(True))
-        self.assertIn(
-            "FlagBLAS", workflow_on["workflow_dispatch"]["inputs"]["repo"]["options"]
-        )
-        for vendors in ("", "nvidia"):
-            with self.subTest(vendors=vendors):
-                matrix = self.build_matrix("FlagBLAS", vendors=vendors)
+        self.assertEqual(len(matrix["include"]), 12)
+        expected_vendors = {
+            "H800": "nvidia",
+            "910B": "ascend",
+            "BW1000": "hygon",
+            "MTT-S5000": "mthreads",
+            "BI-V150": "iluvatar",
+            "PPU-ZW810E": "thead",
+        }
+        for backend in matrix["include"]:
+            with self.subTest(backend=backend["name"]):
+                env = json.loads(backend["test_env"])
+                self.assertIn("UV_CACHE_DIR", env)
                 self.assertEqual(
-                    [backend["name"] for backend in matrix["include"]], ["H800"]
-                )
-                backend = matrix["include"][0]
-                shared = yaml.safe_load(
-                    (ROOT / ".github/configs/backends/H800.yaml").read_text(
-                        encoding="utf-8"
-                    )
-                )
-                self.assertEqual(backend["container_image"], shared["container_image"])
-                test_env = json.loads(backend["test_env"])
-                self.assertEqual(test_env["BLAS_VENDOR"], "nvidia")
-                self.assertIn("UV_CACHE_DIR", test_env)
-                self.assertEqual(
-                    json.loads(backend["upgrade_env"])["BLAS_VENDOR"], "nvidia"
-                )
-                self.assertEqual(
-                    [
-                        dependency["package_name"]
-                        for dependency in self.upgrade_deps(backend)
-                    ],
-                    ["flagtree-nvidia", "flag-gems"],
+                    env.get("BLAS_VENDOR"), expected_vendors.get(backend["name"])
                 )
         self.assertEqual(
-            self.build_matrix("FlagBLAS", vendors="mthreads")["include"], []
+            [b["name"] for b in self.build_matrix("FlagBLAS", vendors="nvidia")["include"]],
+            ["H800"],
+        )
+        self.assertEqual(
+            [b["name"] for b in self.build_matrix("FlagBLAS", vendors="mthreads")["include"]],
+            ["MTT-S5000"],
         )
 
     def test_flagattention_enables_s60_backend(self):

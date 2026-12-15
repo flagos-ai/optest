@@ -71,7 +71,7 @@ RUN set -eux; \
       --allow-insecure-host resource.flagos.net \
       --target /opt/flagtree.new "flagtree-metax==${FLAGTREE_PIN}"; \
     rm -fr /opt/flagtree; mv /opt/flagtree.new /opt/flagtree
-ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
+ENV PYTHONPATH=/opt/flagtree
 
 # Keep the runtime's known compatible FlagGems release.  It is a pure Python
 # overlay and must not resolve a different torch or Triton.

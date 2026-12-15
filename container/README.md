@@ -364,14 +364,14 @@ images re-pin `flag-gems`. See `AGENTS.md` ("FlagGems overlay").
 `harbor.baai.ac.cn/flaggems/<image-tag>:<YYYYMMDD>-<sha8>`
 
 Example:
-`harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e`
+`harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:<YYYYMMDD>-<sha8>`
 
 After publishing a new image, point the relevant backend YAML's
 `container_image` at it:
 
 ```yaml
 # .github/configs/backends/C550.yaml
-container_image: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261210-0045980e
+container_image: harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:<YYYYMMDD>-<sha8>
 ```
 
 For repos that override per-backend images in `repos.yaml`

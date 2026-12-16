@@ -180,11 +180,20 @@ not only vLLM:
    `--no-deps` exception is unavoidable, explain next to the install why it is
    required, identify exactly where every dependency comes from, and repeat the
    exception plus its import/metadata validation in the PR description.
-5. Verify the final image on vendor hardware. Assert the torch version, exact
-   FlagTree and FlagGems pins, vendor platform registration, compiled-extension
-   imports, and device availability. Do not merely print
-   `torch.cuda.is_available()` (or the vendor equivalent); assert that it is true.
-6. For every Dockerfile addition or update, export `importlib.metadata` package/version
+5. Keep runtime verification out of standalone Dockerfile build layers. Do not
+   add `RUN python ...` import, package-version, custom-op, platform, or device
+   probes to `container/<app>/*.Dockerfile`; `docker build` has no vendor device
+   and those checks duplicate the hardware-aware verification path. Add or update
+   the matching `app/vendor` case in `.github/workflows/container-build.yaml`'s
+   `Verify image (import-only)` step instead. That workflow supplies the
+   backend's device options and host mounts, runs under the image's login-shell
+   environment, and gates an optional push when `verify=true`.
+6. Verify the final image on vendor hardware through that workflow step. Assert
+   the torch version, exact FlagTree and FlagGems pins, vendor platform or custom-op
+   registration, compiled-extension imports, and device availability. Do not merely
+   print `torch.cuda.is_available()` (or the vendor equivalent); assert that it is
+   true.
+7. For every Dockerfile addition or update, export `importlib.metadata` package/version
    snapshots from the old and new images, generate the complete added/removed/
    changed package diff, and include it in the PR description. Call out intentional
    metadata exceptions, dependency-policy changes, and the exact runner validation
@@ -272,7 +281,7 @@ that installs FlagGems must enable dependency resolution and exclude only its
 image-owned ABI stack:
 
 ```dockerfile
-ARG FLAGGEMS_PIN=5.5.0.dev20261206
+ARG FLAGGEMS_PIN=5.6.0.dev20261216
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages \

@@ -139,13 +139,20 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             {
                 "display_name": "FlagGems",
                 "priority": 200,
-                "version": "5.5.0.dev20261206",
+                "version": "5.6.0.dev20261216",
                 "index_url": (
                     "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
                 ),
                 "no_deps": True,
             },
         )
+        version_overrides = []
+        for repo_name, repo_config in self.repos["repos"].items():
+            for scope, dependencies in repo_config.get("deps", {}).items():
+                flag_gems = dependencies.get("flag-gems", {})
+                if "version" in flag_gems:
+                    version_overrides.append((repo_name, scope, flag_gems["version"]))
+        self.assertEqual(version_overrides, [])
         self.assertEqual(set(config["container_images"]), {"C550"})
         self.assertFalse(config["deps"]["default"]["flag-gems"]["enabled"])
         self.assertNotIn("910B", config["deps"])

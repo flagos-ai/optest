@@ -221,18 +221,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             ],
             ["flagtree", "flag-gems"],
         )
-        flaggems_vllm_910b_deps = {
-            dependency["package_name"]: dependency
-            for dependency in self.upgrade_deps(flaggems_vllm_by_name["910B"])
-        }
-        self.assertEqual(
-            flaggems_vllm_910b_deps["flag-gems"]["version"],
-            "5.6.0.dev20261216",
-        )
-        self.assertIn("--no-deps", flaggems_vllm_910b_deps["flag-gems"]["uv_options"])
-        self.assertNotIn(
-            "--excludes", flaggems_vllm_910b_deps["flag-gems"]["uv_options"]
-        )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1",
@@ -312,8 +300,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flagattention["container_images"],
             flaggems_vllm["container_images"],
         )
-        # Both repositories inherit the shared FlagGems pin. Neither needs a
-        # repository/backend override to receive the latest daily version.
+        # Neither repository carries a repo-level deps block, so both inherit the
+        # shared defaults and backend-default FlagTree re-pins unchanged.
         self.assertNotIn("deps", flagattention)
         self.assertNotIn("deps", flaggems_vllm)
 

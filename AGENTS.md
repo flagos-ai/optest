@@ -125,6 +125,76 @@ lists are desired, and that its backend `output_base_dir` is durable. Run the
 full test suite after onboarding; this repository requires 100% statement and
 branch coverage.
 
+## Container Dockerfile dependency and ABI policy
+
+Treat dependency metadata as the default source of the Python closure for every
+Dockerfile below `container/`, including new files and any later modification to
+an existing file. Do not use `--no-deps` on an application, vendor adapter,
+FlagGems, vendor kernel wheel, or test extra merely to preserve the base
+environment. Install with dependencies enabled and pass a reviewed `--excludes`
+file containing only packages that the image deliberately owns elsewhere. These
+rules also apply when the Dockerfile change is made as part of related workflow,
+backend configuration, or documentation work.
+
+Apply these checks whenever a `container/` Dockerfile is added or changed. The
+torch and FlagTree-specific checks apply to every image that uses those stacks,
+not only vLLM:
+
+1. Inspect `Requires-Dist` for both vLLM and its vendor adapter before selecting
+   torch. The adapter's exact torch build and local ABI tag take precedence over
+   an unrelated runtime image or upstream vLLM default. Pin torchvision,
+   torchaudio, torchcodec, flash-attn, and every compiled extension to builds
+   made for that same torch major/minor and vendor ABI. Import them on the target
+   runner; version-name similarity alone is not an ABI check.
+   A FlagOS requirement with a `+flagos` local version (for example
+   `vllm==0.32.0+flagos`) is the FlagOS empty wheel: it supplies the vLLM Python
+   package and generic dependency metadata while the vendor adapter supplies the
+   hardware implementation. Keep dependency resolution enabled for that empty
+   wheel so its generic runtime closure is installed. A vLLM wheel from a public
+   mirror without `+flagos` must not be assumed empty. Inspect its metadata and
+   wheel contents, perform a clean resolver dry run, and confirm that it neither
+   embeds nor pulls an incompatible CUDA or vendor stack before using it.
+2. FlagTree replaces Triton. Install FlagTree into `/opt/flagtree`, prepend that
+   directory to `PYTHONPATH`, exclude the `triton` distribution from dependency
+   resolution, and verify that `import triton` resolves below `/opt/flagtree`. A
+   metadata checker may report Triton missing because the providing distribution
+   is named FlagTree; record that as the intentional exception.
+3. Keep excludes minimal and auditable. Every excluded package must be installed
+   explicitly elsewhere in the Dockerfile, supplied by a documented base path,
+   or rejected for a stated incompatibility. Never exclude an absent package:
+   `uv` skips it silently and the image then loses its transitive closure.
+   Group the excludes in the Dockerfile or PR description by ownership: (a) the
+   torch ABI family (`torch`, torchvision, torchaudio, torchcodec, NumPy, and
+   compiled torch extensions), (b) the FlagTree overlay (`triton`, `flagtree`,
+   and the exact backend distribution such as `flagtree-metax`), (c) explicit
+   vendor kernels and communication libraries, (d) known incompatible metadata
+   requirements for which no usable wheel exists, and (e) foreign-vendor wheels
+   that must never enter the image (for example NVIDIA NCCL in a MACA image).
+   Record the installed version or the stated exception for every name.
+4. A Python-free base supplies no Python closure. Enable dependency resolution
+   for exact vendor pins so packages such as networkx, z3-solver, pybind11,
+   msgpack, storage clients, and FlagGems' PyYAML/SQLAlchemy requirements are
+   reconstructed from package metadata. `--no-deps` is reserved for the
+   `/opt/flagtree` staging exception and another explicitly documented leaf-wheel
+   exception whose complete closure is already verified. When any other
+   `--no-deps` exception is unavoidable, explain next to the install why it is
+   required, identify exactly where every dependency comes from, and repeat the
+   exception plus its import/metadata validation in the PR description.
+5. Verify the final image on vendor hardware. Assert the torch version, exact
+   FlagTree and FlagGems pins, vendor platform registration, compiled-extension
+   imports, and device availability. Do not merely print
+   `torch.cuda.is_available()` (or the vendor equivalent); assert that it is true.
+6. For every Dockerfile addition or update, export `importlib.metadata` package/version
+   snapshots from the old and new images, generate the complete added/removed/
+   changed package diff, and include it in the PR description. Call out intentional
+   metadata exceptions, dependency-policy changes, and the exact runner validation
+   performed so reviewers can distinguish explicit pins from resolver changes.
+   The PR description must also list the complete protected ABI/excludes matrix,
+   including packages whose versions did not change, and identify which FlagTree
+   distribution provides the `triton` import. Reviewers must be able to map every
+   exclude to an explicit package/version or documented exception without reading
+   resolver logs.
+
 ## FlagTree Install Convention (`/opt/flagtree`)
 
 FlagTree is the Triton fork the FlagOS runtime base images ship and activate from
@@ -196,22 +266,32 @@ container image built `FROM` a FlagOS base can replace the base image's bundled
 (`priority: 200`, `no_deps: true`).
 
 Unlike FlagTree, `flag_gems` is NOT a `/opt/flagtree` tree. It is an ordinary
-`py3-none-any` site-packages distribution, so a plain `--no-deps` install lands
-directly over the base copy and takes effect with no `PYTHONPATH` juggling:
+`py3-none-any` site-packages distribution, so it installs directly into the
+active environment with no `PYTHONPATH` juggling. Any standalone Dockerfile
+that installs FlagGems must enable dependency resolution and exclude only its
+image-owned ABI stack:
 
 ```dockerfile
 ARG FLAGGEMS_PIN=5.5.0.dev20261206
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
-        --no-cache --break-system-packages --no-deps \
+        --no-cache --break-system-packages \
         --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-abi-excludes.txt \
         "flag-gems==${FLAGGEMS_PIN}"
 ```
 
-- Install `--no-deps`: the base stack and the pinned `/opt/flagtree` FlagTree
-  already satisfy `flag_gems`'s torch/triton requirements, and `--no-deps` keeps
-  the install from touching that matrix.
+- Keep torch, NumPy, Triton/FlagTree, and vendor compiled wheels in the reviewed
+  excludes file. Let FlagGems metadata install generic dependencies such as
+  packaging, PyYAML, and SQLAlchemy. This is required on Python-free bases and
+  also prevents a runtime image from hiding undeclared Dockerfile assumptions.
+- The central configured-package overlay may retain `no_deps: true` only when it
+  overlays a complete runtime image whose FlagGems closure has already been
+  verified. That workflow exception does not apply to a standalone image being
+  reconstructed from a lower-level or Python-free base.
 - `flag-gems` is a FlagOS package, so it comes from `flagos-pypi-daily` on
   `resource.flagos.net` (`FLAGOS_DAILY_INDEX_URL`), reached directly with
   `--allow-insecure-host resource.flagos.net`. Bump `FLAGGEMS_PIN` for a newer

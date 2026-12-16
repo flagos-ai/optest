@@ -303,6 +303,13 @@ repos:
     default_branch: master
     # Diagnostic branch: attempt every configured hardware backend, including
     # vendors without a FlagBLAS implementation. Enablement is not support.
+    # The shared H800 image runs CUDA 13.0 without CuPy, while FlagBLAS only
+    # declares an `nvidia-cuda128` extra (`cupy-cuda12x`), so pytest collection
+    # otherwise fails on top-level `import cupy` and reports NotFound.
+    deps:
+      H800:
+        cupy-cuda13x:
+          display_name: CuPy (CUDA 13)
     backends:
       H800:
         enabled: true

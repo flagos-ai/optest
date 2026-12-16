@@ -47,6 +47,7 @@ on:
           - FlagTrain
           - FlagAttention
           - FlagRAND
+          - FlagDNN
       ref:
         description: 'Target repository ref. Empty = configured default branch.'
         required: false
@@ -197,7 +198,7 @@ jobs:
 
               backend['base_data'] = base_data
               backend['ops_test_timeout'] = repo_timeout
-              backend['op_cmd_timeout'] = op_cmd_timeout
+              backend['op_cmd_timeout'] = cfg.get('op_cmd_timeout', op_cmd_timeout)
 
               # Merge package settings from least to most specific:
               # global defaults, hardware backend, repository defaults, then
@@ -403,6 +404,7 @@ jobs:
       # repo/library name (instead of a fixed "target") keeps each repo's
       # working directory distinct and makes logs self-descriptive.
       TARGET_DIR: ${{ needs.prepare.outputs.library_name }}
+      FLAGDNN_PLATFORM: ${{ matrix.vendor }}
       TEST_OPS: ${{ needs.prepare.outputs.ops }}
       TEST_EXCLUDE_OPS: ${{ needs.prepare.outputs.exclude_ops }}
       OUTPUT_DIR: ${{ matrix.output_base_dir }}/${{ needs.prepare.outputs.library_name }}/${{ needs.prepare.outputs.date }}${{ needs.prepare.outputs.time_suffix }}/logs_results_${{ needs.prepare.outputs.date }}${{ needs.prepare.outputs.time_suffix }}
@@ -898,6 +900,15 @@ jobs:
             echo "[GPU check] Metadata unavailable; GPU environment variables were not exported."
           fi
 
+      - name: Checkout Triton JIT for FlagDNN
+        if: needs.prepare.outputs.library_name == 'FlagDNN'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: flagos-ai/libtriton_jit
+          ref: 474a70b8093648c006fa8f28436b70a35c31bda0
+          path: libtriton_jit
+          persist-credentials: false
+
       - name: Install target repository and dependencies
         env: ${{ fromJSON(matrix.test_env) }}
         shell: bash --login -e -o pipefail {0}
@@ -988,6 +999,26 @@ jobs:
           ACTIVE_PYTHON=$(command -v python3)
           echo "[Install dependencies] Active Python: ${ACTIVE_PYTHON}"
           echo "[Install dependencies] uv version: $(uv --version)"
+
+          # FlagDNN builds native CTest binaries against the vendor SDK in the image.
+          if [ "${TARGET_DIR}" = FlagDNN ]; then
+            platform="${FLAGDNN_PLATFORM,,}"
+            run_uv_with_index_fallback "FlagDNN build tools" \
+              uv pip install --python "${ACTIVE_PYTHON}" ninja pybind11 numpy packaging pyyaml
+            # CoreX ships a compiler-aware CMake. Preserve the SDK's copy when possible.
+            if ! cmake --version | "${ACTIVE_PYTHON}" -c 'import re, sys; v = re.search(r"version (\d+)\.(\d+)", sys.stdin.read()); sys.exit(not v or tuple(map(int, v.groups())) < (3, 25))'; then
+              run_uv_with_index_fallback "FlagDNN CMake" \
+                uv pip install --python "${ACTIVE_PYTHON}" 'cmake>=3.25,<4'
+            fi
+            if [ "$platform" = nvidia ]; then
+              CUDA_MAJOR=$("${ACTIVE_PYTHON}" -c 'import torch; print(torch.version.cuda.split(".")[0])')
+              run_uv_with_index_fallback "FlagDNN cuDNN" \
+                uv pip install --python "${ACTIVE_PYTHON}" --no-deps --target "${TARGET_DIR}/build/optest-deps" \
+                  "nvidia-cudnn-cu${CUDA_MAJOR}==9.24.0.43" nvidia-cudnn-frontend==1.28.0
+            fi
+            bash "${TARGET_DIR}/tools/build_optest.sh" "$platform"
+            exit 0
+          fi
 
           TARGET_METADATA=$("${ACTIVE_PYTHON}" - "${FLAGOS_GPU_VENDOR:-}" "${TARGET_DIR}" <<'PY'
           import json
@@ -1082,8 +1113,13 @@ jobs:
           echo "[Run ops tests] Test ops: ${TEST_OPS}"
           echo "[Run ops tests] Excluded ops: ${TEST_EXCLUDE_OPS:-<none>}"
           mkdir -p "${OUTPUT_DIR}"
-          # remove cache to avoid potential issues with stale files
-          rm -rf ~/.triton/cache && rm -rf ~/.flaggems
+          # Give native CI runs their own cold caches without touching the image.
+          if [ "${TARGET_DIR}" = FlagDNN ]; then
+            export TRITON_CACHE_DIR="$PWD/build/optest-triton-cache"
+            export FLAGDNN_BENCHMARK_FRESH_CACHE=1
+          else
+            rm -rf ~/.triton/cache && rm -rf ~/.flaggems
+          fi
           # run tests with specified GPUs and output directory
           # Print env for debugging; drop proxy vars (http(s)_proxy/all_proxy,
           # any case) since they may embed user:password that GitHub Actions
@@ -1155,24 +1191,37 @@ jobs:
           echo "[Run ops tests] Exclusion arguments: ${EXCLUDE_OPS_ARG:-<none>}"
           echo "[Run ops tests] Base data: ${BASE_DATA:-<none>}"
           echo "[Run ops tests] Base-data arguments: ${BASE_DATA_ARG:-<none>}"
-          # Run from the target checkout so the installed scheduler discovers
-          # its conf/operators.yaml, tests/ and benchmark/ from the cwd.
-          echo "[Run ops tests] Command: flagos-optest --gpus \"${AVAILABLE_GPUS}\" ${OP_ARGS} ${EXCLUDE_OPS_ARG} ${BASE_DATA_ARG} --timeout \"${{ matrix.op_cmd_timeout }}\" --dump-output --output-dir \"${OUTPUT_DIR}\""
-          flagos-optest \
+          RUNNER_ARGS=()
+          if [ "${TARGET_DIR}" = FlagDNN ]; then
+            RUNNER_ARGS=(--runner flagdnn --flagdnn-platform "${FLAGDNN_PLATFORM,,}")
+          fi
+          echo "[Run ops tests] Command: flagos-optest ${RUNNER_ARGS[*]} --gpus \"${AVAILABLE_GPUS}\" ${OP_ARGS} ${EXCLUDE_OPS_ARG} ${BASE_DATA_ARG} --timeout \"${{ matrix.op_cmd_timeout }}\" --dump-output --output-dir \"${OUTPUT_DIR}\""
+          test_rc=0
+          flagos-optest "${RUNNER_ARGS[@]}" \
             --gpus "${AVAILABLE_GPUS}" \
             ${OP_ARGS} \
             ${EXCLUDE_OPS_ARG} \
             ${BASE_DATA_ARG} \
             --timeout "${{ matrix.op_cmd_timeout }}" \
             --dump-output \
-            --output-dir "${OUTPUT_DIR}"
+            --output-dir "${OUTPUT_DIR}" || test_rc=$?
+          # Preserve native failure diagnostics and still fail the job after reporting.
+          if [ "$test_rc" -ne 0 ] && { [ "${TARGET_DIR}" != FlagDNN ] || [ ! -s "${OUTPUT_DIR}/summary.json" ]; }; then
+            exit "$test_rc"
+          fi
           # process the test results to generate summary files
-          echo "[Run ops tests] Command: flagos-add-labels \"${OUTPUT_DIR}\""
-          flagos-add-labels "${OUTPUT_DIR}"
+          if [ "${TARGET_DIR}" = FlagDNN ]; then
+            echo "[Run ops tests] Command: flagos-add-labels build/${FLAGDNN_PLATFORM,,} \"${OUTPUT_DIR}\""
+            flagos-add-labels build/${FLAGDNN_PLATFORM,,} "${OUTPUT_DIR}"
+          else
+            echo "[Run ops tests] Command: flagos-add-labels \"${OUTPUT_DIR}\""
+            flagos-add-labels "${OUTPUT_DIR}"
+          fi
           echo "[Run ops tests] Command: flagos-psum-text -o \"${OUTPUT_DIR}/result.csv\" \"${OUTPUT_DIR}\""
           flagos-psum-text -o "${OUTPUT_DIR}/result.csv" "${OUTPUT_DIR}"
           echo "[Run ops tests] Command: flagos-psum-html -o \"${OUTPUT_DIR}/result.html\" \"${OUTPUT_DIR}\""
           flagos-psum-html -o "${OUTPUT_DIR}/result.html" "${OUTPUT_DIR}"
+          exit "$test_rc"
 
       - name: Collect test summary
         id: test-summary

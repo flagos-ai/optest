@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T07:05:07Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/49739644273",
+  "generated_at": "2026-12-16T07:24:40Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/49739245961",
   "images": [
     {
       "app": "vllm",
@@ -14,6 +14,20 @@
       "image_tag_stem": "vllm0.30.0-metax-c550-maca3.10.1.11",
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/48778498638",
       "tag": "20261211-a26adef1",
+      "vendor": "metax"
+    },
+    {
+      "app": "vllm",
+      "backend": "C550",
+      "base_image": "harbor.baai.ac.cn/flagos-base/flagos-base-metax-maca3.10.1.11:2.3.0",
+      "built_at": "2026-12-16T07:24:03Z",
+      "commit": "92a8fadd3541ffdb995602fbccba3165ad79b1e4",
+      "digest": "sha256:9da79394a1afaa80cbd8897c41bdfad7c4de59421b0255449cd2851390c339b1",
+      "dockerfile": "container/vllm/metax-c550-maca3.10.1.11.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:20261216-92a8fadd",
+      "image_tag_stem": "vllm0.32.0-metax-c550-maca3.10.1.11",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/49739245961",
+      "tag": "20261216-92a8fadd",
       "vendor": "metax"
     },
     {

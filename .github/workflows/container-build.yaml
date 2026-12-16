@@ -272,17 +272,16 @@ jobs:
             "${proxy_args[@]}" \
             container
 
-      # -- Verify gate (opt-in, runtime/import) --------------------------------
-      # A single `docker run ... python3 -c` that checks the modules each family
-      # provides and any backend-specific ABI/device invariants. Device/privilege
-      # flags and host bind-mounts come from the
+      # -- Verify gate (opt-in, import-only) -----------------------------------
+      # A single `docker run ... python3 -c` that imports the modules each family
+      # provides. Device/privilege flags and host bind-mounts come from the
       # backend YAML's container_options and container_volumes, and the body runs
       # under a login shell, so the image is exercised exactly as ops-test runs
       # it. No serve launcher / fastapi stack is involved. The
       # per-family version asserts stay minimal (strict only where proven, e.g.
       # metax 0.30.0); tighten them per backend as each is validated on its
       # runner.
-      - name: Verify image (runtime/import)
+      - name: Verify image (import-only)
         id: verify
         if: ${{ inputs.verify }}
         run: |
@@ -300,6 +299,10 @@ jobs:
               checks='import torch, torchvision, torchaudio, flash_attn, flashinfer, apex, flagcx, mctlassEx, vllm, vllm_metax; from vllm.platforms import current_platform; assert torch.__version__.startswith("2.10"), torch.__version__; assert vllm.__version__.split("+")[0] == "0.30.0"; assert vllm_metax.__version__.startswith("0.30.0"); assert type(current_platform).__module__.startswith("vllm_metax"); print("[metax] torch", torch.__version__, "cuda.is_available()=", torch.cuda.is_available())' ;;
             vllm/hygon)
               checks='import torch, vllm, flash_attn, lightop, flash_mla' ;;
+            vllm/mthreads)
+              checks='import os; import torch_musa, torch, vllm, vllm_musa, torchada, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
+            vllm/thead)
+              checks='import torch, vllm, vllm_sail, flash_mla, pla, acext, flash_attn, flash_attn_3' ;;
             vllm/ascend)
               # vllm-ascend 0.32 native ops are built for Torch 2.10. Import the
               # complete ABI family, assert the FlagTree and FlagGems pins, and
@@ -307,10 +310,6 @@ jobs:
               # the Torch 2.13 undefined-symbol failure that enable_custom_op()
               # otherwise converts into False.
               checks='import importlib.metadata as md; import torch, torch_npu, torchvision, torchaudio, triton, flagcx, flag_gems, vllm, vllm_ascend; from vllm_ascend.utils import enable_custom_op; assert md.version("torch").startswith("2.10.0"), md.version("torch"); assert md.version("torch-npu") == "2.10.0.post7"; assert md.version("torchvision").startswith("0.25.0"), md.version("torchvision"); assert md.version("torchaudio").startswith("2.10.0"), md.version("torchaudio"); assert md.version("numpy") == "1.26.4"; assert md.version("pandas") == "2.3.2"; assert md.version("pandas-stubs") == "3.1.0.261029"; assert md.version("vllm") == "0.32.0+flagos"; assert md.version("vllm-ascend") == "0.32.0rc1"; assert md.version("flagtree") == "0.7.2+ascend3.5"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert md.version("flagcx") == "0.14.1+cann9.2.1"; assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; assert enable_custom_op(), "vllm-ascend custom ops failed to load"; assert hasattr(torch.ops._C_ascend, "compressor"); assert hasattr(torch.ops._C_ascend, "npu_sparse_flash_attention"); assert torch.npu.is_available(), "Ascend NPU is not available"; print("[ascend] torch", torch.__version__, "triton", triton.__file__, "npu.is_available()=", torch.npu.is_available())' ;;
-            vllm/mthreads)
-              checks='import os; import torch_musa, torch, vllm, vllm_musa, torchada, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
-            vllm/thead)
-              checks='import torch, vllm, vllm_sail, flash_mla, pla, acext, flash_attn, flash_attn_3' ;;
             vllm/nvidia | vllm/iluvatar)
               checks='import torch, flag_gems, vllm' ;;
             sglang/hygon)
@@ -328,7 +327,7 @@ jobs:
               # (CI run 47082388273 confirmed te.pytorch.distributed binds with it).
               checks='import megatron.core' ;;
             *)
-              echo "No runtime-check mapping for ${app}/${vendor}; nothing to verify."
+              echo "No import-check mapping for ${app}/${vendor}; nothing to verify."
               exit 0 ;;
           esac
           # Run like ops-test: mount the backend's container_volumes (Hygon's
@@ -337,7 +336,7 @@ jobs:
           # LD_LIBRARY_PATH resolves the mounted driver libs. The Python body is
           # passed as an argv element (not spliced into the shell string) so its
           # embedded single/double quotes survive intact.
-          py="${checks}; print('[runtime-verify] OK for ${app}/${vendor}')"
+          py="${checks}; print('[import-verify] OK for ${app}/${vendor}')"
           docker run --rm \
             ${{ matrix.container_options }} \
             ${{ matrix.container_volumes }} \

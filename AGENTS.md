@@ -185,7 +185,7 @@ not only vLLM:
    probes to `container/<app>/*.Dockerfile`; `docker build` has no vendor device
    and those checks duplicate the hardware-aware verification path. Add or update
    the matching `app/vendor` case in `.github/workflows/container-build.yaml`'s
-   `Verify image (runtime/import)` step instead. That workflow supplies the
+   `Verify image (import-only)` step instead. That workflow supplies the
    backend's device options and host mounts, runs under the image's login-shell
    environment, and gates an optional push when `verify=true`.
 6. Verify the final image on vendor hardware through that workflow step. Assert

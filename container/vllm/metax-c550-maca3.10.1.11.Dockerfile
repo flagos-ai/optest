@@ -120,7 +120,9 @@ RUN uv pip install --python /flagos/bin/python --no-cache \
 # them.  Only FlagTree's out-of-environment triton distribution, the unusable
 # torch-c-dlpack-ext, and the foreign NVIDIA NCCL wheel are excluded.  Direct
 # exact pins keep the resolver on the tested MetaX ABI while package metadata
-# reconstructs the generic closure.
+# reconstructs the generic closure.  The pinned mixl distribution provides the
+# nixl Python package imported by both verification stages; lmcache's optional
+# nixl extra is not used.
 ARG STACK_EXCLUDE_PKGS="triton flagtree flagtree-metax torch-c-dlpack-ext nvidia-nccl-cu12"
 RUN printf '%s\n' ${STACK_EXCLUDE_PKGS} > /etc/flagos-stack-excludes.txt
 RUN uv pip install --python /flagos/bin/python --no-cache \
@@ -209,6 +211,7 @@ RUN uv pip install --python /flagos/bin/python --no-cache \
 RUN python - <<'PY'
 import importlib.metadata as md
 
+import nixl
 import packaging
 import sqlalchemy
 import torch
@@ -216,6 +219,7 @@ import triton
 import yaml
 
 assert torch.__version__.startswith("2.10"), torch.__version__
+assert md.version("mixl") == "1.0.0+metax3.10.1.1"
 assert md.version("flagtree-metax") == "0.7.1.dev20261215"
 assert md.version("flag-gems") == "5.6.0.dev20261216"
 for name in (

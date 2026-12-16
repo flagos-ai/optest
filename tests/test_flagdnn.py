@@ -21,6 +21,7 @@ from unittest import mock
 import pytest
 
 from flagos_optest import run_tests
+from flagos_optest.result_details import hydrate_operator_details
 
 
 @pytest.fixture
@@ -228,3 +229,37 @@ def test_missing_and_incomplete_reports_cannot_succeed(native):
     entry["performance"]["data_file"] = "add/performance_result.log"
     native.side_effect = report({"add": entry})
     assert invoke("--ops", "add") == 2
+
+
+def test_hydration_preserves_native_baseline_and_gate(tmp_path):
+    metadata = {
+        "equivalent_baseline": {"equivalent_time_us": 6.0},
+        "performance_gate": {"enabled": True, "passed": True},
+        "timing_mode": "hip_graph",
+        "timing_reason": "capture",
+        "benchmark_config": {"iterations": 100},
+    }
+    row = {
+        "shape_detail": "add_bf16",
+        "latency_base": 0.006,
+        "latency": 0.004,
+        "speedup": 1.5,
+        **metadata,
+    }
+    path = tmp_path / "add/performance_result.json"
+    path.parent.mkdir()
+    path.write_text(
+        json.dumps(
+            {
+                "add": {
+                    "result": "passed",
+                    "details": [{"dtype": "torch.bfloat16", "result": [row]}],
+                }
+            }
+        )
+    )
+    entry = record("add")
+    entry["performance"]["details_mode"] = "external"
+    assert not hydrate_operator_details(tmp_path, "add", entry)
+    case = entry["performance"]["data"]["bf16"]["details"]["add_bf16"]
+    assert case == {"base": 0.006, "gems": 0.004, "speedup": 1.5, **metadata}

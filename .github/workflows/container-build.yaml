@@ -290,10 +290,10 @@ jobs:
           case "${app}/${vendor}" in
             vllm/metax)
               # The image is built directly from the Python-free MetaX base and
-              # owns a complete torch-2.10 ABI stack.  Import every compiled
-              # extension that vllm-metax 0.32 declares, then assert the empty
-              # FlagOS vLLM and vendor platform versions.
-              checks='import importlib.metadata as md; import torch, torchvision, torchaudio, torchcodec, flash_attn, flash_attn_3, flashinfer, flash_mla, apex, flagcx, mctlassEx, flag_gems, triton, sklearn, xgboost, ml_dtypes, vllm, vllm_metax; from vllm.platforms import current_platform; assert torch.__version__.startswith("2.10"), torch.__version__; assert vllm.__version__.split("+")[0] == "0.32.0"; assert vllm_metax.__version__.startswith("0.32.0"); assert md.version("flagtree-metax").startswith("0.7.1"); assert md.version("flag-gems") == "5.4.0"; assert type(current_platform).__module__.startswith("vllm_metax"); print("[metax] torch", torch.__version__, "cuda.is_available()=", torch.cuda.is_available())' ;;
+              # owns a complete torch-2.10 ABI stack. Import the compiled vendor
+              # stack and the generic dependencies restored from package metadata,
+              # then assert the empty FlagOS vLLM, platform, and real C550 device.
+              checks='import importlib.metadata as md; import torch, torchvision, torchaudio, torchcodec, flash_attn, flash_attn_3, flashinfer, flash_mla, apex, flagcx, mctlassEx, fla, selective_scan_cuda, deep_gemm, deep_ep, tilelang, mcoplib, nixl, lmcache, networkx, z3, pybind11, msgpack, flag_gems, triton, yaml, sqlalchemy, packaging, sklearn, scipy, xgboost, ml_dtypes, vllm, vllm_metax; from vllm.platforms import current_platform; assert torch.__version__.startswith("2.10"), torch.__version__; assert torch.cuda.is_available(); assert vllm.__version__.split("+")[0] == "0.32.0"; assert md.version("vllm") == "0.32.0+flagos"; assert vllm_metax.__version__.startswith("0.32.0"); assert md.version("mamba-ssm") == "2.2.4+metax3.10.3.3torch2.10"; assert md.version("mctlassex") == "0.1.1+metax3.10.3.3torch2.10"; assert md.version("deep-ep") == "1.0.0+metax3.10.1.1torch2.10"; assert md.version("deep-gemm") == "0.5.0+maca3.10.1.1torch2.10"; assert md.version("mcoplib") == "0.4.16+g5610668.maca3.10.0.27.torch2.10"; assert md.version("mixl") == "1.0.0+metax3.10.1.1"; assert md.version("scipy") == "1.16.3"; assert md.version("flagtree-metax") == "0.7.1.dev20261215"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert type(current_platform).__module__.startswith("vllm_metax"); assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; print("[metax] torch", torch.__version__, "cuda.is_available()=", torch.cuda.is_available())' ;;
             vllm/hygon)
               checks='import torch, vllm, flash_attn, lightop, flash_mla' ;;
             vllm/mthreads)

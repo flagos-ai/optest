@@ -225,7 +225,9 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn(
             "--no-deps", flaggems_vllm_910b_deps["flag-gems"]["uv_options"]
         )
-        self.assertIn("--excludes", flaggems_vllm_910b_deps["flag-gems"]["uv_options"])
+        self.assertIn(
+            "--excludes", flaggems_vllm_910b_deps["flag-gems"]["uv_options"]
+        )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1",

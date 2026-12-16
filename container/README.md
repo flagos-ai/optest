@@ -453,8 +453,3 @@ python container/scripts/image_manifest.py render \
   `resource.flagos.net`: FlagTree `0.7.1.dev20261207` (ascend's
   `flagtree-ascend-cann9-2-1` is `0.7.0.dev20261207`) and FlagGems
   `5.5.0.dev20261206`.
-
-This standalone system supersedes the earlier shared build-infra app-image
-approach (one ARG-driven `Dockerfile` per app assembled from `configs.yaml` by
-`gen_matrix.py`, with a serve/op verify); the import-only verify removes that
-serve/fastapi stack entirely.

@@ -1005,6 +1005,11 @@ jobs:
             platform="${FLAGDNN_PLATFORM,,}"
             run_uv_with_index_fallback "FlagDNN build tools" \
               uv pip install --python "${ACTIVE_PYTHON}" ninja pybind11 numpy packaging pyyaml
+            # MThreads relocates the private JIT library during its build.
+            if [ "$platform" = mthreads ] && ! command -v patchelf >/dev/null; then
+              run_uv_with_index_fallback "FlagDNN MUSA build tools" \
+                uv pip install --python "${ACTIVE_PYTHON}" patchelf
+            fi
             # CoreX ships a compiler-aware CMake. Preserve the SDK's copy when possible.
             if ! cmake --version | "${ACTIVE_PYTHON}" -c 'import re, sys; v = re.search(r"version (\d+)\.(\d+)", sys.stdin.read()); sys.exit(not v or tuple(map(int, v.groups())) < (3, 25))'; then
               run_uv_with_index_fallback "FlagDNN CMake" \

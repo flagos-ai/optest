@@ -307,6 +307,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(jit["with"]["repository"], "flagos-ai/libtriton_jit")
         self.assertRegex(jit["with"]["ref"], r"^[a-f0-9]{40}$")
         install = steps["Install target repository and dependencies"]["run"]
+        self.assertIn('if [ "$platform" = mthreads ] && ! command -v patchelf', install)
+        self.assertLess(
+            install.index('"${ACTIVE_PYTHON}" patchelf'),
+            install.index("build_optest.sh"),
+        )
         self.assertLess(
             install.index("build_optest.sh"), install.index("TARGET_METADATA=")
         )

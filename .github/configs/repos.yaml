@@ -298,6 +298,12 @@ repos:
       TX8110: {enabled: false}
       S60: {enabled: false}
 
+  # H800-only trial of the existing operator test workflow.
+  FlagDNN:
+    default_branch: master
+    backends:
+      H800: {enabled: true}
+
 # ---------------------------------------------------------------------------
 # Optional shared dependency overrides/additions use the same package map as
 # `defaults.deps`. Target-project dependencies themselves should remain in the

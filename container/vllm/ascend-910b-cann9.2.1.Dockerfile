@@ -181,58 +181,6 @@ RUN uv pip install --python /flagos/bin/python \
         "pytest>=7.1.0" \
         "distro>=1.9.0"
 
-# Version and import tripwire. This remains intentionally unvalidated while
-# FLAGCX_PIN is the Torch 2.13 placeholder. After replacement, this probe must
-# pass before publication. vllm-ascend custom-op loading and FlagTree kernels
-# remain NPU-runner checks because Docker build has no driver or devices.
-RUN set -eux; \
-    set +u; . /opt/flagos/ascend-env.sh; set -u; \
-    /flagos/bin/python - <<'PY'
-import importlib.metadata as md
-import os
-
-expected = {
-    "torch-npu": "2.10.0.post7",
-    "numpy": "1.26.4",
-    "pandas": "2.3.2",
-    "pandas-stubs": "3.1.0.261029",
-    "vllm": os.environ["VLLM_VERSION"],
-    "vllm-ascend": os.environ["VLLM_ASCEND_VERSION"],
-    "flagtree": os.environ["FLAGTREE_PIN"],
-    "flag-gems": os.environ["FLAGGEMS_PIN"],
-    "flagcx": os.environ["FLAGCX_PIN"],
-}
-for name, version in expected.items():
-    actual = md.version(name)
-    assert actual == version, f"{name}: expected {version}, found {actual}"
-    print(name, actual)
-
-for name, version_prefix in {
-    "torch": os.environ["TORCH_VERSION"],
-    "torchvision": os.environ["TORCHVISION_VERSION"],
-    "torchaudio": os.environ["TORCHAUDIO_VERSION"],
-}.items():
-    actual = md.version(name)
-    assert actual.startswith(version_prefix), (
-        f"{name}: expected {version_prefix} ABI family, found {actual}"
-    )
-    print(name, actual)
-
-import torch
-import torch_npu
-import torchvision
-import torchaudio
-import triton
-import flagcx
-import flag_gems
-import vllm
-
-assert torch.__version__.startswith("2.10.0"), torch.__version__
-assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__
-print("torch", torch.__version__)
-print("triton", triton.__file__)
-PY
-
 ENV ASCEND_TOOLKIT_HOME=/usr/local/Ascend/ascend-toolkit/latest \
     ASCEND_HOME_PATH=/usr/local/Ascend/ascend-toolkit/latest \
     ASCEND_WORK_PATH=/tmp/ascend_work

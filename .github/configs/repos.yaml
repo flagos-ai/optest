@@ -71,13 +71,13 @@ defaults:
   # control workflow behavior; every other key is converted from snake_case to
   # a `uv pip install --kebab-case` option. Enabled packages are installed by
   # ascending `priority` (default 1000), then package name.
-  # Artifact: packages/flag-gems/5.5.0.dev20261206/
-  #           flag_gems-5.5.0.dev20261206-py3-none-any.whl
+  # Artifact: packages/flag-gems/5.6.0.dev20261216/
+  #           flag_gems-5.6.0.dev20261216-py3-none-any.whl
   deps:
     flag-gems:
       display_name: FlagGems
       priority: 200
-      version: 5.5.0.dev20261206
+      version: 5.6.0.dev20261216
       index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
       no_deps: true
 
@@ -137,16 +137,6 @@ repos:
       MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1
       S60: harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
-    # The Ascend image needs the TensorView-disable fix in this FlagGems build.
-    # Keep deps enabled so CI checks its Python requirements against Torch 2.10
-    # instead of downgrading the image to the global --no-deps pin.
-    deps:
-      910B:
-        flag-gems:
-          version: 5.6.0.dev20261216
-          no_deps: false
-          excludes: /etc/flagos-uv-excludes.txt
-          extra_index_url: https://mirrors.aliyun.com/pypi/simple
     backends:
       H800: {enabled: true}
       910B: {enabled: true}
@@ -270,15 +260,6 @@ repos:
       MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1
       S60: harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
-    # Match FlagGems-vllm's Ascend override because both repositories use the
-    # same 910B vLLM image and must not downgrade its working FlagGems build.
-    deps:
-      910B:
-        flag-gems:
-          version: 5.6.0.dev20261216
-          no_deps: false
-          excludes: /etc/flagos-uv-excludes.txt
-          extra_index_url: https://mirrors.aliyun.com/pypi/simple
     backends:
       H800: {enabled: true}
       910B: {enabled: true}

@@ -139,13 +139,20 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             {
                 "display_name": "FlagGems",
                 "priority": 200,
-                "version": "5.5.0.dev20261206",
+                "version": "5.6.0.dev20261216",
                 "index_url": (
                     "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
                 ),
                 "no_deps": True,
             },
         )
+        version_overrides = []
+        for repo_name, repo_config in self.repos["repos"].items():
+            for scope, dependencies in repo_config.get("deps", {}).items():
+                flag_gems = dependencies.get("flag-gems", {})
+                if "version" in flag_gems:
+                    version_overrides.append((repo_name, scope, flag_gems["version"]))
+        self.assertEqual(version_overrides, [])
         self.assertEqual(set(config["container_images"]), {"C550"})
         self.assertFalse(config["deps"]["default"]["flag-gems"]["enabled"])
         self.assertNotIn("910B", config["deps"])
@@ -222,10 +229,10 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flaggems_vllm_910b_deps["flag-gems"]["version"],
             "5.6.0.dev20261216",
         )
+        self.assertIn("--no-deps", flaggems_vllm_910b_deps["flag-gems"]["uv_options"])
         self.assertNotIn(
-            "--no-deps", flaggems_vllm_910b_deps["flag-gems"]["uv_options"]
+            "--excludes", flaggems_vllm_910b_deps["flag-gems"]["uv_options"]
         )
-        self.assertIn("--excludes", flaggems_vllm_910b_deps["flag-gems"]["uv_options"])
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
             "harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1",
@@ -305,18 +312,30 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             flagattention["container_images"],
             flaggems_vllm["container_images"],
         )
-        # Both repositories use the same 910B image and therefore carry the
-        # same deps-on FlagGems override for its Torch 2.10 environment.
-        self.assertEqual(flagattention["deps"], flaggems_vllm["deps"])
-        self.assertEqual(
-            flagattention["deps"]["910B"]["flag-gems"],
-            {
-                "version": "5.6.0.dev20261216",
-                "no_deps": False,
-                "excludes": "/etc/flagos-uv-excludes.txt",
-                "extra_index_url": "https://mirrors.aliyun.com/pypi/simple",
-            },
+        # Both repositories inherit the shared FlagGems pin. Neither needs a
+        # repository/backend override to receive the latest daily version.
+        self.assertNotIn("deps", flagattention)
+        self.assertNotIn("deps", flaggems_vllm)
+
+    def test_ascend_container_verification_is_workflow_owned(self):
+        dockerfile = (
+            ROOT / "container/vllm/ascend-910b-cann9.2.1.Dockerfile"
+        ).read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/container-build.yaml").read_text(
+            encoding="utf-8"
         )
+
+        self.assertNotIn("Version and import tripwire", dockerfile)
+        self.assertNotIn("import importlib.metadata as md", dockerfile)
+        self.assertIn("vllm/ascend)", workflow)
+        self.assertIn('md.version("torch-npu") == "2.10.0.post7"', workflow)
+        self.assertIn("assert enable_custom_op()", workflow)
+        self.assertIn('hasattr(torch.ops._C_ascend, "compressor")', workflow)
+        self.assertIn(
+            'hasattr(torch.ops._C_ascend, "npu_sparse_flash_attention")',
+            workflow,
+        )
+        self.assertIn("assert torch.npu.is_available()", workflow)
 
     def test_backend_gpu_configuration_uses_dynamic_detection_by_default(self):
         self.assertNotIn("server", self.repos)

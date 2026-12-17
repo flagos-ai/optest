@@ -335,6 +335,10 @@ torch.cuda.nvtx.range_pop()"""
             sys.executable,
             script_path,
         ]
+        # Autograd can launch backward kernels from a worker thread while
+        # the profiling range is pushed on the caller thread.
+        if op_name.endswith("_backward"):
+            export_cmd[1:1] = ["--nvtx-push-pop-scope", "process"]
         try:
             proc = run_with_cleanup(
                 export_cmd, capture_output=True, text=True, timeout=600

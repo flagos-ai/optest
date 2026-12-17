@@ -1072,6 +1072,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertLess(work_path_setup, cann_setup)
         self.assertLess(cann_setup, atb_setup)
         self.assertLess(atb_setup, flagtree_pythonpath_setup)
+        self.assertIn("/etc/profile.d/zz-flagos-ascend.sh", ascend_image)
+        self.assertNotIn("/etc/profile.d/flagos-ascend.sh", ascend_image)
 
     def test_matrix_resolves_command_timeout_without_dependency_policy(self):
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]

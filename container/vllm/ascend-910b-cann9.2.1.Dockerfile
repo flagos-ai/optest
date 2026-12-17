@@ -61,7 +61,9 @@ ENV VIRTUAL_ENV=/flagos \
     PATH="/flagos/bin:${PATH}"
 
 # Source the SDK-specific CANN and NNAL paths at container start. Reassert
-# /flagos/bin because the vendor scripts may replace PATH.
+# /flagos/bin because the vendor scripts may replace PATH. The profile hook
+# sorts after the base image's vendor.sh, whose static PATH would otherwise
+# hide /flagos/bin from the workflow's login shell.
 RUN set -eux; \
     mkdir -p /opt/flagos; \
     { \
@@ -86,7 +88,7 @@ RUN set -eux; \
       echo 'exec "$@"'; \
     } > /opt/flagos/ascend-entrypoint.sh; \
     chmod +x /opt/flagos/ascend-entrypoint.sh; \
-    printf '%s\n' '. /opt/flagos/ascend-env.sh' > /etc/profile.d/flagos-ascend.sh; \
+    printf '%s\n' '. /opt/flagos/ascend-env.sh' > /etc/profile.d/zz-flagos-ascend.sh; \
     test -f /usr/local/Ascend/ascend-toolkit/set_env.sh
 
 # FlagTree replaces Triton. This is an intentional --no-deps exception: the

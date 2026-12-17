@@ -1791,6 +1791,29 @@ def test_var_timeout_op_second():
     assert run_tests.get_op_timeout_from_tests("var_timeout_op") == 5500
 
 
+def test_split_accuracy_timeout(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    op = "attention_w8a8"
+
+    def add(name, marker, seconds):
+        (tests / f"test_{name}.py").write_text(
+            f"@pytest.mark.{marker}\n@pytest.mark.op_timeout({seconds})\n"
+            "def test_accuracy(): pass\n",
+            encoding="utf-8",
+        )
+
+    add(op + "_other", op + "_other", 7200)
+    assert run_tests.get_op_timeout_from_tests(op) is None
+    add(op + "_fp8", op, 2400)
+    add(op + "_int8", op, 1800)
+    assert run_tests.get_op_timeout_from_tests(op) == 2400
+    assert run_tests.get_op_timeout_from_benchmark(op) is None
+    add(op, op, 900)
+    assert run_tests.get_op_timeout_from_tests(op) == 900
+
+
 def test_get_op_timeout_from_benchmark(tmp_path, monkeypatch):
     """Test reading op_timeout marker from benchmark files."""
     monkeypatch.setattr(run_tests, "ROOT", tmp_path)

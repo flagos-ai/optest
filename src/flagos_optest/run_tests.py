@@ -929,10 +929,18 @@ def get_op_timeout_from_tests(op):
     Read op_timeout marker from the operator's test file.
     Returns timeout in seconds, or None if no marker is found.
     """
-    test_file = ROOT / "tests" / f"test_{op}.py"
-    if not test_file.exists():
-        return None
+    tests = ROOT / "tests"
+    test_file = tests / f"test_{op}.py"
+    if test_file.exists():
+        return _read_test_timeout(test_file)
 
+    # Split suites share one pytest -m invocation. A name prefix alone
+    # cannot distinguish another operator from a variant of this one.
+    values = (_read_test_timeout(path, op) for path in tests.glob(f"test_{op}_*.py"))
+    return max((v for v in values if v is not None), default=None)
+
+
+def _read_test_timeout(test_file, required_mark=None):
     try:
         import ast
 
@@ -942,6 +950,14 @@ def get_op_timeout_from_tests(op):
         # Look for @pytest.mark.op_timeout(N) decorators
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef):
+                if required_mark and not any(
+                    isinstance(mark, ast.Attribute)
+                    and mark.attr == required_mark
+                    and isinstance(mark.value, ast.Attribute)
+                    and mark.value.attr == "mark"
+                    for mark in node.decorator_list
+                ):
+                    continue
                 for decorator in node.decorator_list:
                     if (
                         isinstance(decorator, ast.Call)

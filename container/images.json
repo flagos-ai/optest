@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T07:24:40Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/49739245961",
+  "generated_at": "2026-12-17T06:18:59Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/49989930972",
   "images": [
     {
       "app": "vllm",
@@ -15,6 +15,20 @@
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/48778498638",
       "tag": "20261211-a26adef1",
       "vendor": "metax"
+    },
+    {
+      "app": "vllm",
+      "backend": "910B",
+      "base_image": "harbor.baai.ac.cn/flagos-base/flagos-base-ascend-cann9.2.1:2.3.0",
+      "built_at": "2026-12-17T06:18:31Z",
+      "commit": "a4aee3c2070ed18677ef82acf6cc325f51ced0de",
+      "digest": "sha256:2d986ec1f053da34d931cba4c5a1c40257351406ba0cf65103d622fe4ac2c20e",
+      "dockerfile": "container/vllm/ascend-910b-cann9.2.1.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2",
+      "image_tag_stem": "vllm0.32.0-ascend-910b-cann9.2.1",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/49989930972",
+      "tag": "20261217-a4aee3c2",
+      "vendor": "ascend"
     },
     {
       "app": "vllm",

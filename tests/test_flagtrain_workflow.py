@@ -317,6 +317,10 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn("import importlib.metadata as md", dockerfile)
         self.assertIn("vllm/ascend)", workflow)
         self.assertIn('md.version("torch-npu") == "2.10.0.post7"', workflow)
+        self.assertIn(
+            'md.version("flagcx") == "0.14.1+cann9.2.1.torch210"',
+            workflow,
+        )
         self.assertIn("assert enable_custom_op()", workflow)
         self.assertIn('hasattr(torch.ops._C_ascend, "compressor")', workflow)
         self.assertIn(
@@ -1062,8 +1066,12 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         atb_setup = ascend_image.index(
             "echo '    . /usr/local/Ascend/nnal/atb/set_env.sh'"
         )
+        flagtree_pythonpath_setup = ascend_image.index(
+            "echo 'export PYTHONPATH=\"/opt/flagtree${PYTHONPATH:+:$PYTHONPATH}\"'"
+        )
         self.assertLess(work_path_setup, cann_setup)
         self.assertLess(cann_setup, atb_setup)
+        self.assertLess(atb_setup, flagtree_pythonpath_setup)
 
     def test_matrix_resolves_command_timeout_without_dependency_policy(self):
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]

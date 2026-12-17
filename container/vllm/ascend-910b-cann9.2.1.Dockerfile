@@ -11,9 +11,8 @@
 # are excluded because /opt/flagtree supplies their implementation. Torch,
 # torch-npu, torchvision, torchaudio and NumPy remain resolver-owned.
 #
-# BLOCKER: flagcx==0.14.1+cann9.2.1 is a temporary wheel built against the
-# Torch 2.13 runtime. Replace FLAGCX_PIN with a CANN 9.2.1 wheel built against
-# Torch 2.10 before building, publishing or validating this image.
+# flagcx==0.14.1+cann9.2.1.torch210 is built against the same CANN 9.2.1,
+# Python 3.12 and Torch 2.10 ABI matrix as vllm-ascend.
 
 ARG BASE_IMAGE=harbor.baai.ac.cn/flagos-base/flagos-base-ascend-cann9.2.1:2.3.0
 FROM ${BASE_IMAGE}
@@ -78,6 +77,7 @@ RUN set -eux; \
       echo 'export ASCEND_TOOLKIT_HOME="${ASCEND_TOOLKIT_HOME:-/usr/local/Ascend/ascend-toolkit/latest}"'; \
       echo 'export ASCEND_HOME_PATH="${ASCEND_HOME_PATH:-$ASCEND_TOOLKIT_HOME}"'; \
       echo 'export PATH="/flagos/bin:$PATH"'; \
+      echo 'export PYTHONPATH="/opt/flagtree${PYTHONPATH:+:$PYTHONPATH}"'; \
     } > /opt/flagos/ascend-env.sh; \
     { \
       echo '#!/usr/bin/env bash'; \
@@ -97,7 +97,7 @@ RUN set -eux; \
     rm -fr /opt/flagtree.new; \
     uv pip install --python /flagos/bin/python \
         --no-cache --no-deps \
-        --index-url "${FLAGOS_HOSTED_INDEX_URL}" \
+        --default-index "${FLAGOS_HOSTED_INDEX_URL}" \
         --allow-insecure-host resource.flagos.net \
         --target /opt/flagtree.new \
         "flagtree==${FLAGTREE_PIN}"; \
@@ -128,7 +128,7 @@ RUN uv pip install --python /flagos/bin/python \
         --index-strategy unsafe-best-match \
         --prerelease allow \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${FLAGOS_VENDOR_INDEX_URL}" \
+        --default-index "${FLAGOS_VENDOR_INDEX_URL}" \
         --extra-index-url "${ASCEND_VARIANT_INDEX_URL}" \
         --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
@@ -157,18 +157,17 @@ RUN uv pip install --python /flagos/bin/python \
         --no-cache \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --default-index "${FLAGOS_DAILY_INDEX_URL}" \
         --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
         "flag-gems==${FLAGGEMS_PIN}"
 
-# Temporary compatibility placeholder. --no-deps keeps this known
-# Torch-2.13-built wheel from re-resolving the Torch-2.10 matrix. Replace this
-# pin with the forthcoming Torch 2.10 build before any image build.
-ARG FLAGCX_PIN=0.14.1+cann9.2.1
+# FlagCX publishes no Python dependencies. --no-deps documents that the
+# already-resolved Torch 2.10 ABI matrix remains authoritative.
+ARG FLAGCX_PIN=0.14.1+cann9.2.1.torch210
 RUN uv pip install --python /flagos/bin/python \
         --no-cache --no-deps \
-        --index-url "${FLAGOS_VENDOR_INDEX_URL}" \
+        --default-index "${FLAGOS_VENDOR_INDEX_URL}" \
         --allow-insecure-host resource.flagos.net \
         "flagcx==${FLAGCX_PIN}"
 
@@ -177,7 +176,7 @@ RUN uv pip install --python /flagos/bin/python \
         --no-cache \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
-        --index-url "${EXTRA_PYPI}" \
+        --default-index "${EXTRA_PYPI}" \
         "pytest>=7.1.0" \
         "distro>=1.9.0"
 

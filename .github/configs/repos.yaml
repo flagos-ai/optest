@@ -253,7 +253,7 @@ repos:
     # on the same runtime stack. Backends without an entry here (H800, P800)
     # keep the shared backend defaults, which FlagGems-vllm also uses.
     container_images:
-      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c
+      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2
       C550: harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:20261216-92a8fadd
       PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1
       BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261216-f0f86dd0

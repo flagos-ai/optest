@@ -294,8 +294,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         flagattention = self.repos["repos"]["FlagAttention"]
         flaggems_vllm = self.repos["repos"]["FlagGems-vllm"]
 
-        # FlagAttention keeps the shared vllm images in sync. Ascend is allowed
-        # to lag while the rebuilt vLLM-Ascend image completes operator testing.
+        # FlagAttention keeps the shared vllm images in sync. The 910B image is
+        # pinned independently so it can follow the latest validated rebuild.
         self.assertEqual(
             {
                 backend: image
@@ -310,7 +310,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flagattention["container_images"]["910B"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2",
         )
         self.assertEqual(
             flaggems_vllm["container_images"]["910B"],

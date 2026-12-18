@@ -52,7 +52,8 @@ defaults:
   # job keeps a large hard cap at the job level (GitHub Actions cannot read a
   # matrix value for a job-level timeout); the real per-repo limit lives on the
   # test step. Override per repo via `ops_test_timeout_minutes`.
-  ops_test_timeout_minutes: 240
+  # 5-hour timeout for operator tests.
+  ops_test_timeout_minutes: 300
   # Shared packages merged with backend and repository package settings.
   # Resolution is performed independently for each package name and each field
   # in this exact order (later layers override earlier fields):

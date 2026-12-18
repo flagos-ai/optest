@@ -135192,10 +135192,12 @@
   },
   "parallel_forgetting_attn": {
     "label": {
-      "vllm": "0.24.0",
-      "torch": "2.11.0+cu130"
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
     },
     "native_api": "ops.parallel_forgetting_attn",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
     "shapes": {
       "[[1, 63, 63, 1, 1, 64], {'scale': 1.0, 'threshold': -10.0}]": {
         "torch.float16": {
@@ -135270,70 +135272,50 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 152.8960019350052,
-          "latency_ms": 0.1528960019350052,
-          "F_cuda": 86975.0,
-          "F_tensor": 2097152.0,
-          "B_mem": 92672.0,
-          "U_cuda": 0.014692,
-          "U_tensor": 0.0054914,
-          "U_mem": 0.110527,
-          "U_bottle_neck": 0.110527,
+          "latency_ms": 0.1703519970178604,
+          "U_cuda": 0.0150822,
+          "U_tensor": 0.007511199999999999,
+          "U_mem": 0.10392980000000002,
+          "U_bottle_neck": 0.10392980000000002,
           "bottle_neck_unit": "mem",
           "num_kernels": 5,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000491,
+              "U_cuda": 0.000593,
               "U_tensor": 0.0,
-              "U_mem": 0.052966,
-              "T_us": 19.64288913748331
+              "U_mem": 0.057107,
+              "T_us": 22.615696155819403
             },
             {
               "name": "void at_cuda_detail::DeviceScanInitKernel<at_cuda_detail::ScanTileState<float, 1>>(T1, int)",
-              "F_cuda": 256.0,
-              "F_tensor": 0.0,
-              "B_mem": 2816.0,
-              "U_cuda": 0.000597,
-              "U_tensor": 0.000682,
-              "U_mem": 0.037609,
-              "T_us": 18.84655579407182
+              "U_cuda": 0.000669,
+              "U_tensor": 0.000765,
+              "U_mem": 0.042892,
+              "T_us": 23.203116835191334
             },
             {
               "name": "void at_cuda_detail::DeviceScanKernel<at_cuda_detail::policy_hub<float, float, float, unsigned int, std::plus<float>>::Policy1000, const float *, float *, at_cuda_detail::ScanTileState<float, 1>, std::plus<float>, at_cuda_detail::NullType, unsigned int, float, 0, at_cuda_detail::NullType>(T2, T3, T4, int, T5, T6, T7)",
-              "F_cuda": 4511.0,
-              "F_tensor": 0.0,
-              "B_mem": 20992.0,
-              "U_cuda": 0.007909,
+              "U_cuda": 0.009197,
               "U_tensor": 0.0,
-              "U_mem": 0.171519,
-              "T_us": 30.526111497440272
+              "U_mem": 0.174852,
+              "T_us": 36.420082121059814
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 32.0,
-              "F_tensor": 0.0,
-              "B_mem": 3840.0,
-              "U_cuda": 0.00035,
+              "U_cuda": 0.000423,
               "U_tensor": 0.0,
-              "U_mem": 0.042459,
-              "T_us": 22.828222511129248
+              "U_mem": 0.035326,
+              "T_us": 26.140220232050993
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 82176.0,
-              "F_tensor": 2097152.0,
-              "B_mem": 60928.0,
-              "U_cuda": 0.064113,
-              "U_tensor": 0.026775,
-              "U_mem": 0.248082,
-              "T_us": 61.052222994880545
+              "U_cuda": 0.064529,
+              "U_tensor": 0.036791,
+              "U_mem": 0.209472,
+              "T_us": 61.972881673738875
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         },
         "torch.bfloat16": {
           "status": "unsupported",
@@ -135484,160 +135466,113 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 231.04000091552734,
-          "latency_ms": 0.23104000091552734,
-          "F_cuda": 67246976.0,
-          "F_tensor": 1619001344.0,
-          "B_mem": 19133440.0,
-          "U_cuda": 3.8433977857142856,
-          "U_tensor": 1.1530622142857143,
-          "U_mem": 4.218336642857143,
-          "U_bottle_neck": 4.218336642857143,
-          "bottle_neck_unit": "mem",
+          "latency_ms": 0.2584640085697174,
+          "U_cuda": 4.184341428571428,
+          "U_tensor": 1.2815482142857142,
+          "U_mem": 3.776318571428571,
+          "U_bottle_neck": 4.184341428571428,
+          "bottle_neck_unit": "cuda",
           "num_kernels": 14,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::Half>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 1.457236,
+              "U_cuda": 1.520044,
               "U_tensor": 0.0,
-              "U_mem": 0.037879,
-              "T_us": 8.339023387609267
+              "U_mem": 0.036219,
+              "T_us": 8.813144970350466
             },
             {
               "name": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 2949120.0,
-              "F_tensor": 0.0,
-              "B_mem": 2972672.0,
-              "U_cuda": 6.55489,
-              "U_tensor": 1.24855,
-              "U_mem": 12.538874,
-              "T_us": 18.149639137737815
+              "U_cuda": 7.442263,
+              "U_tensor": 1.417574,
+              "U_mem": 11.374138,
+              "T_us": 20.179631006877237
             },
             {
               "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::Half>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 3840.0,
-              "U_cuda": 0.467806,
+              "U_cuda": 0.473671,
               "U_tensor": 0.0,
-              "U_mem": 0.045312,
-              "T_us": 6.5404105000857
+              "U_mem": 0.045045,
+              "T_us": 7.083462312618131
             },
             {
               "name": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 737280.0,
-              "F_tensor": 0.0,
-              "B_mem": 760064.0,
-              "U_cuda": 2.410822,
-              "U_tensor": 0.459204,
-              "U_mem": 4.7121,
-              "T_us": 12.345024818911758
+              "U_cuda": 2.740764,
+              "U_tensor": 0.52205,
+              "U_mem": 4.355927,
+              "T_us": 13.507997898481088
             },
             {
               "name": "void at::vectorized_elementwise_kernel<8, at::FillFunctor<c10::Half>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.466525,
+              "U_cuda": 0.44857,
               "U_tensor": 0.0,
-              "U_mem": 0.04878,
-              "T_us": 6.5404105000857
+              "U_mem": 0.045797,
+              "T_us": 7.3305598351513215
             },
             {
               "name": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 737280.0,
-              "F_tensor": 0.0,
-              "B_mem": 760064.0,
-              "U_cuda": 2.317767,
-              "U_tensor": 0.441479,
-              "U_mem": 4.545872,
-              "T_us": 12.835555606418184
+              "U_cuda": 2.689272,
+              "U_tensor": 0.512242,
+              "U_mem": 4.281553,
+              "T_us": 13.75509542101428
             },
             {
               "name": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 4718592.0,
-              "F_tensor": 0.0,
-              "B_mem": 809216.0,
-              "U_cuda": 11.791744,
-              "U_tensor": 2.246046,
-              "U_mem": 3.831701,
-              "T_us": 16.187515987712107
+              "U_cuda": 12.252386,
+              "U_tensor": 2.333788,
+              "U_mem": 3.221702,
+              "T_us": 19.355972598433265
             },
             {
               "name": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 4718592.0,
-              "F_tensor": 0.0,
-              "B_mem": 809216.0,
-              "U_cuda": 11.759616,
-              "U_tensor": 2.239927,
-              "U_mem": 3.825765,
-              "T_us": 16.187515987712107
+              "U_cuda": 12.99941,
+              "U_tensor": 2.476078,
+              "U_mem": 3.38292,
+              "T_us": 18.4499483491449
             },
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000503,
+              "U_cuda": 0.000588,
               "U_tensor": 0.0,
-              "U_mem": 0.053305,
-              "T_us": 5.9681245813282
+              "U_mem": 0.054099,
+              "T_us": 6.259803904174163
             },
             {
               "name": "void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 98304.0,
-              "F_tensor": 0.0,
-              "B_mem": 111104.0,
-              "U_cuda": 0.322315,
-              "U_tensor": 0.083178,
-              "U_mem": 0.940534,
-              "T_us": 9.074819568868907
+              "U_cuda": 0.370703,
+              "U_tensor": 0.095665,
+              "U_mem": 0.875565,
+              "T_us": 9.883900901327626
             },
             {
               "name": "void at::tensor_kernel_scan_innermost_dim<float, std::plus<float>>(T1 *, const T1 *, unsigned int, unsigned int, unsigned int, T1, T2)",
-              "F_cuda": 98400.0,
-              "F_tensor": 0.0,
-              "B_mem": 113152.0,
-              "U_cuda": 0.141598,
+              "U_cuda": 0.151362,
               "U_tensor": 0.0,
-              "U_mem": 0.413548,
-              "T_us": 21.01106873152531
+              "U_mem": 0.358022,
+              "T_us": 24.29792304909708
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 15136.0,
-              "F_tensor": 0.0,
-              "B_mem": 54528.0,
-              "U_cuda": 0.013529,
+              "U_cuda": 0.015637,
               "U_tensor": 0.0,
-              "U_mem": 0.146404,
-              "T_us": 28.532540806623864
+              "U_mem": 0.08831,
+              "T_us": 30.64009279411564
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 50225152.0,
-              "F_tensor": 1619001344.0,
-              "B_mem": 9558784.0,
-              "U_cuda": 9.313076,
-              "U_tensor": 8.131127,
-              "U_mem": 14.063442,
-              "T_us": 51.83275321317917
+              "U_cuda": 10.045605,
+              "U_tensor": 9.168944,
+              "U_mem": 12.501339,
+              "T_us": 58.89157620374377
             },
             {
               "name": "void at::elementwise_kernel<128, 4, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 2949120.0,
-              "F_tensor": 0.0,
-              "B_mem": 3168512.0,
-              "U_cuda": 6.790142,
-              "U_tensor": 1.29336,
-              "U_mem": 13.853197,
-              "T_us": 17.495598087729245
+              "U_cuda": 7.430505,
+              "U_tensor": 1.415334,
+              "U_mem": 12.247824,
+              "T_us": 20.014899325188445
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         },
         "torch.bfloat16": {
           "status": "unsupported",
@@ -135863,70 +135798,50 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 403.7120044231415,
-          "latency_ms": 0.4037120044231415,
-          "F_cuda": 1137967744.0,
-          "F_tensor": 36725325824.0,
-          "B_mem": 271266048.0,
-          "U_cuda": 4.0494482,
-          "U_tensor": 2.9857413999999998,
-          "U_mem": 8.2829838,
-          "U_bottle_neck": 8.2829838,
+          "latency_ms": 0.3893440067768097,
+          "U_cuda": 4.4437706,
+          "U_tensor": 3.390173,
+          "U_mem": 7.4417254,
+          "U_bottle_neck": 7.4417254,
           "bottle_neck_unit": "mem",
           "num_kernels": 5,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.0005,
+              "U_cuda": 0.000607,
               "U_tensor": 0.0,
-              "U_mem": 0.053248,
-              "T_us": 2.7137768946378658
+              "U_mem": 0.051653,
+              "T_us": 2.4550866410173806
             },
             {
               "name": "void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 2097152.0,
-              "F_tensor": 0.0,
-              "B_mem": 2109952.0,
-              "U_cuda": 3.287214,
-              "U_tensor": 0.848313,
-              "U_mem": 8.478028,
-              "T_us": 8.819774907573066
+              "U_cuda": 3.853755,
+              "U_tensor": 0.994518,
+              "U_mem": 8.008784,
+              "T_us": 8.085418671083907
             },
             {
               "name": "void at::tensor_kernel_scan_innermost_dim<float, std::plus<float>>(T1 *, const T1 *, unsigned int, unsigned int, unsigned int, T1, T2)",
-              "F_cuda": 2099200.0,
-              "F_tensor": 0.0,
-              "B_mem": 2112000.0,
-              "U_cuda": 0.924475,
+              "U_cuda": 0.973651,
               "U_tensor": 0.0,
-              "U_mem": 2.568109,
-              "T_us": 28.909262197045045
+              "U_mem": 2.174348,
+              "T_us": 29.657446623489964
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 375424.0,
-              "F_tensor": 0.0,
-              "B_mem": 1142016.0,
-              "U_cuda": 0.088727,
+              "U_cuda": 0.103621,
               "U_tensor": 0.0,
-              "U_mem": 0.875612,
-              "T_us": 45.870367788531716
+              "U_mem": 0.548414,
+              "T_us": 42.42389715678034
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 1133395968.0,
-              "F_tensor": 36725325824.0,
-              "B_mem": 265897984.0,
-              "U_cuda": 15.946325,
-              "U_tensor": 14.080394,
-              "U_mem": 29.439922,
-              "T_us": 317.3988226353537
+              "U_cuda": 17.287219,
+              "U_tensor": 15.956347,
+              "U_mem": 26.425428,
+              "T_us": 306.72215768443806
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "[[4, 4096, 4096, 32, 32, 128], {'scale': 1.3, 'threshold': -10.0}]": {
@@ -136077,70 +135992,50 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 531.0400128364563,
-          "latency_ms": 0.5310400128364563,
-          "F_cuda": 1239968032.0,
-          "F_tensor": 79666610176.0,
-          "B_mem": 538340096.0,
-          "U_cuda": 3.5859935999999997,
-          "U_tensor": 4.359692,
-          "U_mem": 10.4198706,
-          "U_bottle_neck": 10.4198706,
+          "latency_ms": 0.504175990819931,
+          "U_cuda": 3.9843624000000006,
+          "U_tensor": 4.989534,
+          "U_mem": 9.486245199999999,
+          "U_bottle_neck": 9.486245199999999,
           "bottle_neck_unit": "mem",
           "num_kernels": 5,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000509,
+              "U_cuda": 0.000607,
               "U_tensor": 0.0,
-              "U_mem": 0.053996,
-              "T_us": 2.6382926954998522
+              "U_mem": 0.052083,
+              "T_us": 2.38061659779702
             },
             {
               "name": "void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 2097152.0,
-              "F_tensor": 0.0,
-              "B_mem": 2109952.0,
-              "U_cuda": 3.233291,
-              "U_tensor": 0.834398,
-              "U_mem": 8.356992,
-              "T_us": 8.769536283633313
+              "U_cuda": 3.839789,
+              "U_tensor": 0.990913,
+              "U_mem": 7.947007,
+              "T_us": 8.010453146641323
             },
             {
               "name": "void at::tensor_kernel_scan_innermost_dim<float, std::plus<float>>(T1 *, const T1 *, unsigned int, unsigned int, unsigned int, T1, T2)",
-              "F_cuda": 2099200.0,
-              "F_tensor": 0.0,
-              "B_mem": 2112256.0,
-              "U_cuda": 0.918704,
+              "U_cuda": 0.977228,
               "U_tensor": 0.0,
-              "U_mem": 2.552656,
-              "T_us": 28.72394723410403
+              "U_mem": 2.184852,
+              "T_us": 29.017786097471788
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 252192.0,
-              "F_tensor": 0.0,
-              "B_mem": 772864.0,
-              "U_cuda": 0.096636,
+              "U_cuda": 0.116242,
               "U_tensor": 0.0,
-              "U_mem": 0.822957,
-              "T_us": 32.551329595181286
+              "U_mem": 0.529715,
+              "T_us": 29.17863857029591
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 1235519488.0,
-              "F_tensor": 79666610176.0,
-              "B_mem": 533340927.99999994,
-              "U_cuda": 13.680828,
-              "U_tensor": 20.964062,
-              "U_mem": 40.312752,
-              "T_us": 458.3569070280378
+              "U_cuda": 14.987946,
+              "U_tensor": 23.956757,
+              "U_mem": 36.717569,
+              "T_us": 435.58849640772496
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "[[2, 1, 1, 8, 8, 64], {'scale': 1.3, 'threshold': -10.0}]": {
@@ -136291,60 +136186,43 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 143.39199662208557,
-          "latency_ms": 0.14339199662208557,
-          "F_cuda": 249616.0,
-          "F_tensor": 0.0,
-          "B_mem": 37888.0,
-          "U_cuda": 0.050825,
-          "U_tensor": 0.00299875,
-          "U_mem": 0.0841905,
-          "U_bottle_neck": 0.0841905,
+          "latency_ms": 0.12969599664211273,
+          "U_cuda": 0.06008925,
+          "U_tensor": 0.00261825,
+          "U_mem": 0.07809375,
+          "U_bottle_neck": 0.07809375,
           "bottle_neck_unit": "mem",
           "num_kernels": 4,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 3840.0,
-              "U_cuda": 0.00051,
+              "U_cuda": 0.000604,
               "U_tensor": 0.0,
-              "U_mem": 0.051062,
-              "T_us": 26.37521181390693
+              "U_mem": 0.051467,
+              "T_us": 23.238507872920923
             },
             {
               "name": "void at::tensor_kernel_scan_innermost_dim<float, std::plus<float>>(T1 *, const T1 *, unsigned int, unsigned int, unsigned int, T1, T2)",
-              "F_cuda": 1296.0,
-              "F_tensor": 0.0,
-              "B_mem": 15104.0,
-              "U_cuda": 0.011781,
+              "U_cuda": 0.014054,
               "U_tensor": 0.0,
-              "U_mem": 0.131696,
-              "T_us": 40.120040505661244
+              "U_mem": 0.123048,
+              "T_us": 35.799863479905206
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 512.0,
-              "F_tensor": 0.0,
-              "B_mem": 3328.0,
-              "U_cuda": 0.003593,
+              "U_cuda": 0.004012,
               "U_tensor": 0.0,
-              "U_mem": 0.0391,
-              "T_us": 29.718548522712034
+              "U_mem": 0.035574,
+              "T_us": 27.949016225540028
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 247808.0,
-              "F_tensor": 0.0,
-              "B_mem": 15616.0,
-              "U_cuda": 0.187416,
-              "U_tensor": 0.011995,
-              "U_mem": 0.114904,
-              "T_us": 47.17819577980536
+              "U_cuda": 0.221687,
+              "U_tensor": 0.010473,
+              "U_mem": 0.102286,
+              "T_us": 42.708609063746565
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "[[2, 65, 65, 8, 8, 64], {'scale': 1.3, 'threshold': -10.0}]": {
@@ -136495,70 +136373,50 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 161.0880047082901,
-          "latency_ms": 0.1610880047082901,
-          "F_cuda": 2276944.0,
-          "F_tensor": 67108864.0,
-          "B_mem": 485632.0,
-          "U_cuda": 0.26798299999999997,
-          "U_tensor": 0.1416058,
-          "U_mem": 0.3549852,
-          "U_bottle_neck": 0.3549852,
+          "latency_ms": 0.14614400267601013,
+          "U_cuda": 0.2868732,
+          "U_tensor": 0.20529140000000004,
+          "U_mem": 0.3731982,
+          "U_bottle_neck": 0.3731982,
           "bottle_neck_unit": "mem",
           "num_kernels": 5,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000507,
+              "U_cuda": 0.000593,
               "U_tensor": 0.0,
-              "U_mem": 0.054054,
-              "T_us": 17.20821415281437
+              "U_mem": 0.04788,
+              "T_us": 16.727325607495136
             },
             {
               "name": "void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 4160.0,
-              "F_tensor": 0.0,
-              "B_mem": 16896.0,
-              "U_cuda": 0.01603,
-              "U_tensor": 0.004133,
-              "U_mem": 0.165929,
-              "T_us": 22.944285537085833
+              "U_cuda": 0.018881,
+              "U_tensor": 0.004868,
+              "U_mem": 0.156606,
+              "T_us": 22.229735346802748
             },
             {
               "name": "void at::tensor_kernel_scan_innermost_dim<float, std::plus<float>>(T1 *, const T1 *, unsigned int, unsigned int, unsigned int, T1, T2)",
-              "F_cuda": 7184.0,
-              "F_tensor": 0.0,
-              "B_mem": 19200.0,
-              "U_cuda": 0.032892,
+              "U_cuda": 0.036682,
               "U_tensor": 0.0,
-              "U_mem": 0.158148,
-              "T_us": 27.24633907528942
+              "U_mem": 0.142304,
+              "T_us": 27.95224147568266
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 512.0,
-              "F_tensor": 0.0,
-              "B_mem": 5376.0,
-              "U_cuda": 0.006425,
+              "U_cuda": 0.007445,
               "U_tensor": 0.0,
-              "U_mem": 0.061504,
-              "T_us": 19.83724687060546
+              "U_mem": 0.054825,
+              "T_us": 19.368482282362788
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 2265088.0,
-              "F_tensor": 67108864.0,
-              "B_mem": 440064.0,
-              "U_cuda": 1.284061,
-              "U_tensor": 0.703896,
-              "U_mem": 1.335291,
-              "T_us": 73.85191907249501
+              "U_cuda": 1.370765,
+              "U_tensor": 1.021589,
+              "U_mem": 1.464376,
+              "T_us": 59.8662179636668
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "[[4, 1020, 2098, 2, 2, 64], {'scale': 1.3, 'threshold': -10.0}]": {
@@ -136709,70 +136567,50 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 165.12000560760498,
-          "latency_ms": 0.16512000560760498,
-          "F_cuda": 19593944.0,
-          "F_tensor": 633339904.0,
-          "B_mem": 3743488.0,
-          "U_cuda": 1.2226148000000001,
-          "U_tensor": 0.7632238,
-          "U_mem": 1.440234,
-          "U_bottle_neck": 1.440234,
+          "latency_ms": 0.14764800667762756,
+          "U_cuda": 1.3108996000000002,
+          "U_tensor": 1.1186208,
+          "U_mem": 1.579208,
+          "U_bottle_neck": 1.579208,
           "bottle_neck_unit": "mem",
           "num_kernels": 5,
           "per_kernel": [
             {
               "name": "void at::vectorized_elementwise_kernel<2, at::FillFunctor<long>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000514,
+              "U_cuda": 0.000608,
               "U_tensor": 0.0,
-              "U_mem": 0.054945,
-              "T_us": 7.9603308488514815
+              "U_mem": 0.052356,
+              "T_us": 7.402406838851245
             },
             {
               "name": "void at::elementwise_kernel<128, 2, void at::gpu_kernel_impl_nocast<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 67136.0,
-              "F_tensor": 0.0,
-              "B_mem": 79872.0,
-              "U_cuda": 0.218451,
-              "U_tensor": 0.056364,
-              "U_mem": 0.669183,
-              "T_us": 12.736529358162368
+              "U_cuda": 0.255176,
+              "U_tensor": 0.06584,
+              "U_mem": 0.637175,
+              "T_us": 11.903870457071598
             },
             {
               "name": "void at::tensor_kernel_scan_innermost_dim<float, std::plus<float>>(T1 *, const T1 *, unsigned int, unsigned int, unsigned int, T1, T2)",
-              "F_cuda": 122904.0,
-              "F_tensor": 0.0,
-              "B_mem": 82176.0,
-              "U_cuda": 0.196338,
+              "U_cuda": 0.20115,
               "U_tensor": 0.0,
-              "U_mem": 0.357493,
-              "T_us": 24.449587607186686
+              "U_mem": 0.295858,
+              "T_us": 26.008456460828707
             },
             {
               "name": "_find_start_index_kernel",
-              "F_cuda": 9344.0,
-              "F_tensor": 0.0,
-              "B_mem": 28160.0,
-              "U_cuda": 0.00513,
+              "U_cuda": 0.005934,
               "U_tensor": 0.0,
-              "U_mem": 0.051622,
-              "T_us": 57.88297717236291
+              "U_mem": 0.035651,
+              "T_us": 54.317660993192256
             },
             {
               "name": "_fwd_kernel",
-              "F_cuda": 19394560.0,
-              "F_tensor": 633339904.0,
-              "B_mem": 3549184.0,
-              "U_cuda": 5.692641,
-              "U_tensor": 3.759755,
-              "U_mem": 6.067927,
-              "T_us": 62.090580621041546
+              "U_cuda": 6.09163,
+              "U_tensor": 5.527264,
+              "U_mem": 6.875,
+              "T_us": 48.01561192768376
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       }
     }
@@ -138673,10 +138511,12 @@
   },
   "parallel_parallax": {
     "label": {
-      "vllm": "0.24.0",
-      "torch": "2.11.0+cu130"
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
     },
     "native_api": "ops.parallel_parallax",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
     "shapes": {
       "['prefill', 1, 15, 2, 2, 64]": {
         "torch.bfloat16": {
@@ -138782,30 +138622,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 24.927999824285507,
-          "latency_ms": 0.024927999824285507,
-          "F_cuda": 632832.0,
-          "F_tensor": 16777216.0,
-          "B_mem": 127488.0,
-          "U_cuda": 0.067391,
-          "U_tensor": 0.050042,
-          "U_mem": 0.12187700000000001,
-          "U_bottle_neck": 0.12187700000000001,
+          "latency_ms": 0.011504000052809715,
+          "U_cuda": 0.136484,
+          "U_tensor": 0.193572,
+          "U_mem": 0.19561400000000004,
+          "U_bottle_neck": 0.19561400000000004,
           "bottle_neck_unit": "mem",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 632832.0,
-              "F_tensor": 16777216.0,
-              "B_mem": 127488.0,
-              "U_cuda": 0.067391,
-              "U_tensor": 0.050042,
-              "U_mem": 0.121877,
-              "T_us": 24.927999824285507
+              "U_cuda": 0.136484,
+              "U_tensor": 0.193572,
+              "U_mem": 0.195614,
+              "T_us": 11.504000052809715
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 1, 63, 1, 1, 64]": {
@@ -138912,30 +138744,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 10.71999967098236,
-          "latency_ms": 0.01071999967098236,
-          "F_cuda": 161032.0,
-          "F_tensor": 8388608.0,
-          "B_mem": 83456.0,
-          "U_cuda": 0.069206,
-          "U_tensor": 0.093492,
-          "U_mem": 0.296234,
-          "U_bottle_neck": 0.296234,
+          "latency_ms": 0.01152000017464161,
+          "U_cuda": 0.064759,
+          "U_tensor": 0.094599,
+          "U_mem": 0.24207700000000001,
+          "U_bottle_neck": 0.24207700000000001,
           "bottle_neck_unit": "mem",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 161032.0,
-              "F_tensor": 8388608.0,
-              "B_mem": 83456.0,
-              "U_cuda": 0.069206,
-              "U_tensor": 0.093492,
-              "U_mem": 0.296234,
-              "T_us": 10.71999967098236
+              "U_cuda": 0.064759,
+              "U_tensor": 0.094599,
+              "U_mem": 0.242077,
+              "T_us": 11.52000017464161
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 1, 111, 2, 2, 64]": {
@@ -139042,30 +138866,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 25.887999683618546,
-          "latency_ms": 0.025887999683618546,
-          "F_cuda": 583680.0,
-          "F_tensor": 16777216.0,
-          "B_mem": 226048.0,
-          "U_cuda": 0.064565,
-          "U_tensor": 0.047944,
-          "U_mem": 0.205594,
-          "U_bottle_neck": 0.205594,
+          "latency_ms": 0.011935999616980553,
+          "U_cuda": 0.128464,
+          "U_tensor": 0.182199,
+          "U_mem": 0.453426,
+          "U_bottle_neck": 0.453426,
           "bottle_neck_unit": "mem",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 583680.0,
-              "F_tensor": 16777216.0,
-              "B_mem": 226048.0,
-              "U_cuda": 0.064565,
-              "U_tensor": 0.047944,
-              "U_mem": 0.205594,
-              "T_us": 25.887999683618546
+              "U_cuda": 0.128464,
+              "U_tensor": 0.182199,
+              "U_mem": 0.453426,
+              "T_us": 11.935999616980553
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 200, 2, 8, 64]": {
@@ -139172,30 +138988,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 38.27200084924698,
-          "latency_ms": 0.03827200084924698,
-          "F_cuda": 12615680.0,
-          "F_tensor": 402653184.0,
-          "B_mem": 1199616.0,
-          "U_cuda": 1.219243,
-          "U_tensor": 1.085342,
-          "U_mem": 0.9837260000000001,
-          "U_bottle_neck": 1.219243,
-          "bottle_neck_unit": "cuda",
+          "latency_ms": 0.015039999969303608,
+          "U_cuda": 2.202679,
+          "U_tensor": 3.6775169999999995,
+          "U_mem": 2.289852,
+          "U_bottle_neck": 3.6775169999999995,
+          "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 12615680.0,
-              "F_tensor": 402653184.0,
-              "B_mem": 1199616.0,
-              "U_cuda": 1.219243,
-              "U_tensor": 1.085342,
-              "U_mem": 0.983726,
-              "T_us": 38.27200084924698
+              "U_cuda": 2.202679,
+              "U_tensor": 3.677517,
+              "U_mem": 2.289852,
+              "T_us": 15.039999969303608
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 256, 2, 8, 64]": {
@@ -139302,30 +139110,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 39.51999917626381,
-          "latency_ms": 0.03951999917626381,
-          "F_cuda": 12615680.0,
-          "F_tensor": 402653184.0,
-          "B_mem": 1485568.0,
-          "U_cuda": 1.190272,
-          "U_tensor": 1.059552,
-          "U_mem": 1.189803,
-          "U_bottle_neck": 1.190272,
-          "bottle_neck_unit": "cuda",
+          "latency_ms": 0.01548799965530634,
+          "U_cuda": 2.106437,
+          "U_tensor": 3.5168329999999997,
+          "U_mem": 2.820975,
+          "U_bottle_neck": 3.5168329999999997,
+          "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 12615680.0,
-              "F_tensor": 402653184.0,
-              "B_mem": 1485568.0,
-              "U_cuda": 1.190272,
-              "U_tensor": 1.059552,
-              "U_mem": 1.189803,
-              "T_us": 39.51999917626381
+              "U_cuda": 2.106437,
+              "U_tensor": 3.516833,
+              "U_mem": 2.820975,
+              "T_us": 15.48799965530634
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 512, 2, 8, 64]": {
@@ -139432,30 +139232,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 57.69599974155426,
-          "latency_ms": 0.05769599974155426,
-          "F_cuda": 38895616.0,
-          "F_tensor": 1342177280.0,
-          "B_mem": 6462464.0,
-          "U_cuda": 2.263865,
-          "U_tensor": 2.429977,
-          "U_mem": 3.4385619999999997,
-          "U_bottle_neck": 3.4385619999999997,
-          "bottle_neck_unit": "mem",
+          "latency_ms": 0.021503999829292297,
+          "U_cuda": 4.165262,
+          "U_tensor": 8.030932,
+          "U_mem": 3.7795999999999994,
+          "U_bottle_neck": 8.030932,
+          "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 38895616.0,
-              "F_tensor": 1342177280.0,
-              "B_mem": 6462464.0,
-              "U_cuda": 2.263865,
-              "U_tensor": 2.429977,
-              "U_mem": 3.438562,
-              "T_us": 57.69599974155426
+              "U_cuda": 4.165262,
+              "U_tensor": 8.030932,
+              "U_mem": 3.7796,
+              "T_us": 21.503999829292297
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 1024, 2, 2, 64]": {
@@ -139562,30 +139354,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 90.01599997282028,
-          "latency_ms": 0.09001599997282028,
-          "F_cuda": 33112064.0,
-          "F_tensor": 1207959552.0,
-          "B_mem": 2433280.0,
-          "U_cuda": 1.098222,
-          "U_tensor": 1.374091,
-          "U_mem": 0.8240799999999999,
-          "U_bottle_neck": 1.374091,
+          "latency_ms": 0.03270399942994118,
+          "U_cuda": 2.068031,
+          "U_tensor": 4.434124,
+          "U_mem": 1.842262,
+          "U_bottle_neck": 4.434124,
           "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 33112064.0,
-              "F_tensor": 1207959552.0,
-              "B_mem": 2433280.0,
-              "U_cuda": 1.098222,
-              "U_tensor": 1.374091,
-              "U_mem": 0.82408,
-              "T_us": 90.01599997282028
+              "U_cuda": 2.068031,
+              "U_tensor": 4.434124,
+              "U_mem": 1.842262,
+              "T_us": 32.70399942994118
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 2048, 2, 8, 64]": {
@@ -139692,30 +139476,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 341.8239951133728,
-          "latency_ms": 0.3418239951133728,
-          "F_cuda": 483524608.0,
-          "F_tensor": 18253611008.0,
-          "B_mem": 366995200.0,
-          "U_cuda": 4.010491,
-          "U_tensor": 5.543153,
-          "U_mem": 32.132563,
-          "U_bottle_neck": 32.132563,
-          "bottle_neck_unit": "mem",
+          "latency_ms": 0.08755200356245041,
+          "U_cuda": 10.018184,
+          "U_tensor": 23.192188,
+          "U_mem": 3.123486,
+          "U_bottle_neck": 23.192188,
+          "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 483524608.0,
-              "F_tensor": 18253611008.0,
-              "B_mem": 366995200.0,
-              "U_cuda": 4.010491,
-              "U_tensor": 5.543153,
-              "U_mem": 32.132563,
-              "T_us": 341.8239951133728
+              "U_cuda": 10.018184,
+              "U_tensor": 23.192188,
+              "U_mem": 3.123486,
+              "T_us": 87.55200356245041
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 4096, 2, 2, 64]": {
@@ -139822,30 +139598,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 345.7599878311157,
-          "latency_ms": 0.3457599878311157,
-          "F_cuda": 460390400.0,
-          "F_tensor": 17716740096.0,
-          "B_mem": 228337408.0,
-          "U_cuda": 3.433982,
-          "U_tensor": 5.05143,
-          "U_mem": 19.354386,
-          "U_bottle_neck": 19.354386,
-          "bottle_neck_unit": "mem",
+          "latency_ms": 0.09923200309276581,
+          "U_cuda": 8.130794,
+          "U_tensor": 19.596982,
+          "U_mem": 2.227111,
+          "U_bottle_neck": 19.596982,
+          "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 460390400.0,
-              "F_tensor": 17716740096.0,
-              "B_mem": 228337408.0,
-              "U_cuda": 3.433982,
-              "U_tensor": 5.05143,
-              "U_mem": 19.354386,
-              "T_us": 345.7599878311157
+              "U_cuda": 8.130794,
+              "U_tensor": 19.596982,
+              "U_mem": 2.227111,
+              "T_us": 99.23200309276581
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 8192, 2, 8, 64]": {
@@ -139952,30 +139720,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 3827.903985977173,
-          "latency_ms": 3.827903985977173,
-          "F_cuda": 7181172736.0,
-          "F_tensor": 279172874240.0,
-          "B_mem": 5747394000.0,
-          "U_cuda": 4.871202,
-          "U_tensor": 7.394692,
-          "U_mem": 44.251314,
-          "U_bottle_neck": 44.251314,
-          "bottle_neck_unit": "mem",
+          "latency_ms": 0.7538399994373322,
+          "U_cuda": 15.589005,
+          "U_tensor": 38.485865,
+          "U_mem": 2.005458,
+          "U_bottle_neck": 38.485865,
+          "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 7181172736.0,
-              "F_tensor": 279172874240.0,
-              "B_mem": 5747394000.0,
-              "U_cuda": 4.871202,
-              "U_tensor": 7.394692,
-              "U_mem": 44.251314,
-              "T_us": 3827.903985977173
+              "U_cuda": 15.589005,
+              "U_tensor": 38.485865,
+              "U_mem": 2.005458,
+              "T_us": 753.8399994373322
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 3, 111, 2, 2, 100]": {
@@ -140082,30 +139842,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 14.62399959564209,
-          "latency_ms": 0.01462399959564209,
-          "F_cuda": 1790976.0,
-          "F_tensor": 75497472.0,
-          "B_mem": 582144.0,
-          "U_cuda": 0.792415,
-          "U_tensor": 0.614411,
-          "U_mem": 1.479852,
-          "U_bottle_neck": 1.479852,
+          "latency_ms": 0.016063999384641647,
+          "U_cuda": 0.718494,
+          "U_tensor": 0.8758789999999999,
+          "U_mem": 1.112619,
+          "U_bottle_neck": 1.112619,
           "bottle_neck_unit": "mem",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 1790976.0,
-              "F_tensor": 75497472.0,
-              "B_mem": 582144.0,
-              "U_cuda": 0.792415,
-              "U_tensor": 0.614411,
-              "U_mem": 1.479852,
-              "T_us": 14.62399959564209
+              "U_cuda": 0.718494,
+              "U_tensor": 0.875879,
+              "U_mem": 1.112619,
+              "T_us": 16.063999384641647
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 3, 1024, 2, 8, 128]": {
@@ -140212,30 +139964,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 96.92800045013428,
-          "latency_ms": 0.09692800045013428,
-          "F_cuda": 236224512.0,
-          "F_tensor": 13690208256.0,
-          "B_mem": 16483840.0,
-          "U_cuda": 7.843570999999999,
-          "U_tensor": 14.844628000000002,
-          "U_mem": 5.233734,
-          "U_bottle_neck": 14.844628000000002,
+          "latency_ms": 0.08899199962615967,
+          "U_cuda": 9.858076,
+          "U_tensor": 25.219985,
+          "U_mem": 4.787324,
+          "U_bottle_neck": 25.219985,
           "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 236224512.0,
-              "F_tensor": 13690208256.0,
-              "B_mem": 16483840.0,
-              "U_cuda": 7.843571,
-              "U_tensor": 14.844628,
-              "U_mem": 5.233734,
-              "T_us": 96.92800045013428
+              "U_cuda": 9.858076,
+              "U_tensor": 25.219985,
+              "U_mem": 4.787324,
+              "T_us": 88.99199962615967
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 2048, 2, 8, 128]": {
@@ -140342,30 +140086,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 209.56799387931824,
-          "latency_ms": 0.20956799387931824,
-          "F_cuda": 587595776.0,
-          "F_tensor": 35433480192.0,
-          "B_mem": 24558592.0,
-          "U_cuda": 8.573223,
-          "U_tensor": 17.698477,
-          "U_mem": 3.582718,
-          "U_bottle_neck": 17.698477,
+          "latency_ms": 0.190528005361557,
+          "U_cuda": 10.941617,
+          "U_tensor": 29.928092,
+          "U_mem": 3.171758,
+          "U_bottle_neck": 29.928092,
           "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 587595776.0,
-              "F_tensor": 35433480192.0,
-              "B_mem": 24558592.0,
-              "U_cuda": 8.573223,
-              "U_tensor": 17.698477,
-              "U_mem": 3.582718,
-              "T_us": 209.56799387931824
+              "U_cuda": 10.941617,
+              "U_tensor": 29.928092,
+              "U_mem": 3.171758,
+              "T_us": 190.528005361557
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['prefill', 2, 8192, 8, 16, 128]": {
@@ -140472,30 +140208,22 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 4466.752052307129,
-          "latency_ms": 4.466752052307129,
-          "F_cuda": 17786994688.0,
-          "F_tensor": 1108101562368.0,
-          "B_mem": 326790400.0,
-          "U_cuda": 11.265932,
-          "U_tensor": 25.062368000000003,
-          "U_mem": 2.160299,
-          "U_bottle_neck": 25.062368000000003,
+          "latency_ms": 3.975216031074524,
+          "U_cuda": 14.866729000000001,
+          "U_tensor": 43.032063,
+          "U_mem": 1.978413,
+          "U_bottle_neck": 43.032063,
           "bottle_neck_unit": "tensor",
           "num_kernels": 1,
           "per_kernel": [
             {
               "name": "parallel_parallax_fwd_kernel",
-              "F_cuda": 17786994688.0,
-              "F_tensor": 1108101562368.0,
-              "B_mem": 326790400.0,
-              "U_cuda": 11.265932,
-              "U_tensor": 25.062368,
-              "U_mem": 2.160299,
-              "T_us": 4466.752052307129
+              "U_cuda": 14.866729,
+              "U_tensor": 43.032063,
+              "U_mem": 1.978413,
+              "T_us": 3975.216031074524
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['decode', 1, 512, 8, 8, 64]": {
@@ -140556,383 +140284,35 @@
               }
             },
             "outputs": {
-              "output": {
+              "out": {
                 "shape": [
                   1,
                   1,
                   8,
                   64
                 ],
-                "dtype": "torch.float32"
+                "dtype": "torch.bfloat16"
               }
             },
             "mutation": "none",
             "graph": false
           },
-          "T_us": 214.33599293231964,
-          "latency_ms": 0.21433599293231964,
-          "F_cuda": 8518448.0,
-          "F_tensor": 0.0,
-          "B_mem": 10420480.0,
-          "U_cuda": 0.690067,
-          "U_tensor": 0.08516171428571429,
-          "U_mem": 1.7059124857142856,
-          "U_bottle_neck": 1.7059124857142856,
+          "latency_ms": 0.02067199908196926,
+          "U_cuda": 0.328415,
+          "U_tensor": 0.001569,
+          "U_mem": 1.643414,
+          "U_bottle_neck": 1.643414,
           "bottle_neck_unit": "mem",
-          "num_kernels": 35,
+          "num_kernels": 1,
           "per_kernel": [
             {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 33280.0,
-              "U_cuda": 0.003487,
-              "U_tensor": 0.0,
-              "U_mem": 0.207165,
-              "T_us": 6.615849332130062
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 33280.0,
-              "U_cuda": 0.003408,
-              "U_tensor": 0.0,
-              "U_mem": 0.201713,
-              "T_us": 6.791103619073906
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 556544.0,
-              "U_cuda": 1.65958,
-              "U_tensor": 0.0,
-              "U_mem": 3.213694,
-              "T_us": 7.09779862122563
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 556288.0,
-              "U_cuda": 1.682025,
-              "U_tensor": 0.0,
-              "U_mem": 3.257676,
-              "T_us": 7.010171477753708
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 786432.0,
-              "F_tensor": 0.0,
-              "B_mem": 1065216.0,
-              "U_cuda": 2.411223,
-              "U_tensor": 0.370957,
-              "U_mem": 7.559956,
-              "T_us": 5.783391469146809
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 1835008.0,
-              "F_tensor": 0.0,
-              "B_mem": 1111296.0,
-              "U_cuda": 4.066552,
-              "U_tensor": 0.325324,
-              "U_mem": 6.917708,
-              "T_us": 6.615849332130062
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 4096.0,
-              "F_tensor": 0.0,
-              "B_mem": 21504.0,
-              "U_cuda": 0.008719,
-              "U_tensor": 0.0,
-              "U_mem": 0.230263,
-              "T_us": 3.8117807410285787
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 786432.0,
-              "F_tensor": 0.0,
-              "B_mem": 1065216.0,
-              "U_cuda": 2.559921,
-              "U_tensor": 0.393834,
-              "U_mem": 8.046488,
-              "T_us": 5.476696466995085
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 1835008.0,
-              "F_tensor": 0.0,
-              "B_mem": 1111296.0,
-              "U_cuda": 4.016518,
-              "U_tensor": 0.321321,
-              "U_mem": 6.846139,
-              "T_us": 6.659662903866023
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, MaxNanFunctor<float>>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 80896.0,
-              "U_cuda": 0.012935,
-              "U_tensor": 0.002042,
-              "U_mem": 0.5408,
-              "T_us": 6.177713614770455
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AbsFunctor<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 520.0,
-              "F_tensor": 0.0,
-              "B_mem": 5120.0,
-              "U_cuda": 0.003876,
-              "U_tensor": 0.000596,
-              "U_mem": 0.059837,
-              "T_us": 3.505085738876854
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6400.0,
-              "U_cuda": 0.00599,
-              "U_tensor": 0.0,
-              "U_mem": 0.073703,
-              "T_us": 3.592712882348776
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6656.0,
-              "U_cuda": 0.008152,
-              "U_tensor": 0.0,
-              "U_mem": 0.072415,
-              "T_us": 3.8117807410285787
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<bool, bool, bool, binary_internal::MulFunctor<bool>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7680.0,
-              "U_cuda": 0.00573,
-              "U_tensor": 0.0,
-              "U_mem": 0.080438,
-              "T_us": 3.943221456236461
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000652,
-              "U_tensor": 0.0,
-              "U_mem": 0.052411,
-              "T_us": 3.2422043084610896
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7168.0,
-              "U_cuda": 0.010584,
-              "U_tensor": 0.0,
-              "U_mem": 0.078829,
-              "T_us": 3.8117807410285787
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<CUDAFunctor_add<float>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 16384.0,
-              "F_tensor": 0.0,
-              "B_mem": 30976.0,
-              "U_cuda": 0.045617,
-              "U_tensor": 0.007018,
-              "U_mem": 0.267037,
-              "T_us": 4.819492890955674
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, exp_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 41984.0,
-              "F_tensor": 0.0,
-              "B_mem": 24064.0,
-              "U_cuda": 0.032451,
-              "U_tensor": 0.001159,
-              "U_mem": 0.274533,
-              "T_us": 3.6365264540847364
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 4096.0,
-              "F_tensor": 0.0,
-              "B_mem": 38400.0,
-              "U_cuda": 0.01091,
-              "U_tensor": 0.0,
-              "U_mem": 0.411184,
-              "T_us": 3.855594312764539
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 10496.0,
-              "F_tensor": 0.0,
-              "B_mem": 79104.0,
-              "U_cuda": 0.017711,
-              "U_tensor": 0.001446,
-              "U_mem": 0.560921,
-              "T_us": 5.783391469146809
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 10496.0,
-              "F_tensor": 0.0,
-              "B_mem": 79104.0,
-              "U_cuda": 0.017187,
-              "U_tensor": 0.001403,
-              "U_mem": 0.543096,
-              "T_us": 6.002459327826613
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 1310720.0,
-              "F_tensor": 0.0,
-              "B_mem": 1079296.0,
-              "U_cuda": 3.672191,
-              "U_tensor": 0.773093,
-              "U_mem": 7.951116,
-              "T_us": 5.564323610467007
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 274944.0,
-              "F_tensor": 0.0,
-              "B_mem": 1119744.0,
-              "U_cuda": 0.07859,
-              "U_tensor": 0.000744,
-              "U_mem": 1.635409,
-              "T_us": 28.040685911014833
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 1310720.0,
-              "F_tensor": 0.0,
-              "B_mem": 1079552.0,
-              "U_cuda": 3.679009,
-              "U_tensor": 0.774528,
-              "U_mem": 7.967427,
-              "T_us": 5.564323610467007
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 274944.0,
-              "F_tensor": 0.0,
-              "B_mem": 1119744.0,
-              "U_cuda": 0.079541,
-              "U_tensor": 0.000753,
-              "U_mem": 1.655714,
-              "T_us": 27.690177337127146
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, void compare_scalar_kernel<float>(TensorIteratorBase &, unnamed>::OpType, T1)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7680.0,
-              "U_cuda": 0.006312,
-              "U_tensor": 0.0,
-              "U_mem": 0.086645,
-              "T_us": 3.680340025820697
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, reciprocal_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 552.0,
-              "F_tensor": 0.0,
-              "B_mem": 9728.0,
-              "U_cuda": 0.004603,
-              "U_tensor": 0.000526,
-              "U_mem": 0.100465,
-              "T_us": 4.030848599708382
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000646,
-              "U_tensor": 0.0,
-              "U_mem": 0.052083,
-              "T_us": 3.2860178801970505
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7168.0,
-              "U_cuda": 0.010392,
-              "U_tensor": 0.0,
-              "U_mem": 0.076856,
-              "T_us": 3.855594312764539
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 1536.0,
-              "F_tensor": 0.0,
-              "B_mem": 16384.0,
-              "U_cuda": 0.006109,
-              "U_tensor": 0.00094,
-              "U_mem": 0.1514,
-              "T_us": 4.468984317067989
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 5888.0,
-              "U_cuda": 0.006531,
-              "U_tensor": 0.001089,
-              "U_mem": 0.063048,
-              "T_us": 3.8994078845005
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctorOnSelf_add<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 2560.0,
-              "F_tensor": 0.0,
-              "B_mem": 4864.0,
-              "U_cuda": 0.004913,
-              "U_tensor": 0.000595,
-              "U_mem": 0.056873,
-              "T_us": 3.548899310612815
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 1536.0,
-              "F_tensor": 0.0,
-              "B_mem": 16640.0,
-              "U_cuda": 0.00622,
-              "U_tensor": 0.000957,
-              "U_mem": 0.156672,
-              "T_us": 4.425170745332029
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 1536.0,
-              "F_tensor": 0.0,
-              "B_mem": 16384.0,
-              "U_cuda": 0.006073,
-              "U_tensor": 0.000934,
-              "U_mem": 0.149757,
-              "T_us": 4.512797888803949
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctor_add<float>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 3328.0,
-              "F_tensor": 0.0,
-              "B_mem": 9728.0,
-              "U_cuda": 0.007987,
-              "U_tensor": 0.001401,
-              "U_mem": 0.107466,
-              "T_us": 3.7241535975566573
+              "name": "parallax_decode_one_step_kernel",
+              "U_cuda": 0.328415,
+              "U_tensor": 0.001569,
+              "U_mem": 1.643414,
+              "T_us": 20.67199908196926
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['decode', 1, 2048, 8, 8, 128]": {
@@ -140993,383 +140373,35 @@
               }
             },
             "outputs": {
-              "output": {
+              "out": {
                 "shape": [
                   1,
                   1,
                   8,
                   128
                 ],
-                "dtype": "torch.float32"
+                "dtype": "torch.bfloat16"
               }
             },
             "mutation": "none",
             "graph": false
           },
-          "T_us": 270.7839906215668,
-          "latency_ms": 0.2707839906215668,
-          "F_cuda": 56961072.0,
-          "F_tensor": 0.0,
-          "B_mem": 77010688.0,
-          "U_cuda": 2.401287142857143,
-          "U_tensor": 0.29696799999999995,
-          "U_mem": 7.105614457142857,
-          "U_bottle_neck": 7.105614457142857,
+          "latency_ms": 0.09247999638319016,
+          "U_cuda": 0.45908,
+          "U_tensor": 7.5e-05,
+          "U_mem": 2.483175,
+          "U_bottle_neck": 2.483175,
           "bottle_neck_unit": "mem",
-          "num_kernels": 35,
+          "num_kernels": 1,
           "per_kernel": [
             {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 34048.0,
-              "U_cuda": 0.007226,
-              "U_tensor": 0.0,
-              "U_mem": 0.218981,
-              "T_us": 6.8233452935362
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 34304.0,
-              "U_cuda": 0.006695,
-              "U_tensor": 0.0,
-              "U_mem": 0.204368,
-              "T_us": 7.337432952638243
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4226560.0,
-              "U_cuda": 7.766488,
-              "U_tensor": 0.0,
-              "U_mem": 14.185799,
-              "T_us": 13.03913244449726
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4226560.0,
-              "U_cuda": 7.850565,
-              "U_tensor": 0.0,
-              "U_mem": 14.369517,
-              "T_us": 12.852191477551063
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 6291456.0,
-              "F_tensor": 0.0,
-              "B_mem": 8409600.0,
-              "U_cuda": 9.63599,
-              "U_tensor": 1.48246,
-              "U_mem": 29.660864,
-              "T_us": 12.431574301922119
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 8388608.0,
-              "F_tensor": 0.0,
-              "B_mem": 8451328.0,
-              "U_cuda": 8.999239,
-              "U_tensor": 0.749937,
-              "U_mem": 30.20071,
-              "T_us": 12.244633334975923
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 16384.0,
-              "F_tensor": 0.0,
-              "B_mem": 70656.0,
-              "U_cuda": 0.033762,
-              "U_tensor": 0.0,
-              "U_mem": 0.730932,
-              "T_us": 4.2529069980259875
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 6291456.0,
-              "F_tensor": 0.0,
-              "B_mem": 8407552.0,
-              "U_cuda": 9.503879,
-              "U_tensor": 1.462135,
-              "U_mem": 29.19808,
-              "T_us": 12.571780027131767
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 8388608.0,
-              "F_tensor": 0.0,
-              "B_mem": 8451072.0,
-              "U_cuda": 9.035377,
-              "U_tensor": 0.752948,
-              "U_mem": 30.33299,
-              "T_us": 12.197898093239372
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, MaxNanFunctor<float>>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 130048.0,
-              "U_cuda": 0.012343,
-              "U_tensor": 0.001322,
-              "U_mem": 0.562943,
-              "T_us": 10.094812215094652
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AbsFunctor<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 520.0,
-              "F_tensor": 0.0,
-              "B_mem": 5376.0,
-              "U_cuda": 0.003823,
-              "U_tensor": 0.000588,
-              "U_mem": 0.06191,
-              "T_us": 3.8322898223970445
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6144.0,
-              "U_cuda": 0.005583,
-              "U_tensor": 0.0,
-              "U_mem": 0.065789,
-              "T_us": 4.11270127281634
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6656.0,
-              "U_cuda": 0.008112,
-              "U_tensor": 0.0,
-              "U_mem": 0.071649,
-              "T_us": 4.065966031079791
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<bool, bool, bool, binary_internal::MulFunctor<bool>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7936.0,
-              "U_cuda": 0.005707,
-              "U_tensor": 0.0,
-              "U_mem": 0.082237,
-              "T_us": 4.2061717562894385
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 3840.0,
-              "U_cuda": 0.000688,
-              "U_tensor": 0.0,
-              "U_mem": 0.051968,
-              "T_us": 3.271466921558453
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7680.0,
-              "U_cuda": 0.009773,
-              "U_tensor": 0.0,
-              "U_mem": 0.077543,
-              "T_us": 4.393112723235635
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<CUDAFunctor_add<float>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 65536.0,
-              "F_tensor": 0.0,
-              "B_mem": 80128.0,
-              "U_cuda": 0.17822,
-              "U_tensor": 0.027418,
-              "U_mem": 0.671328,
-              "T_us": 5.187611832756975
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, exp_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 167936.0,
-              "F_tensor": 0.0,
-              "B_mem": 73216.0,
-              "U_cuda": 0.109626,
-              "U_tensor": 0.003915,
-              "U_mem": 0.699883,
-              "T_us": 4.580053690181834
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 16384.0,
-              "F_tensor": 0.0,
-              "B_mem": 136448.0,
-              "U_cuda": 0.042955,
-              "U_tensor": 0.0,
-              "U_mem": 1.438364,
-              "T_us": 4.159436514552889
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 22784.0,
-              "F_tensor": 0.0,
-              "B_mem": 128000.0,
-              "U_cuda": 0.018846,
-              "U_tensor": 0.000887,
-              "U_mem": 0.557836,
-              "T_us": 10.094812215094652
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 22784.0,
-              "F_tensor": 0.0,
-              "B_mem": 128256.00000000001,
-              "U_cuda": 0.018728,
-              "U_tensor": 0.000881,
-              "U_mem": 0.555186,
-              "T_us": 10.141547456831203
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 10485760.0,
-              "F_tensor": 0.0,
-              "B_mem": 8469760.0,
-              "U_cuda": 13.365919,
-              "U_tensor": 2.813878,
-              "U_mem": 28.279711,
-              "T_us": 13.132602927970359
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 3148800.0,
-              "F_tensor": 0.0,
-              "B_mem": 8468224.0,
-              "U_cuda": 1.901405,
-              "U_tensor": 0.114687,
-              "U_mem": 18.592064,
-              "T_us": 19.86247773803346
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 10485760.0,
-              "F_tensor": 0.0,
-              "B_mem": 8468992.0,
-              "U_cuda": 13.600482,
-              "U_tensor": 2.863259,
-              "U_mem": 28.589947,
-              "T_us": 12.945661961024163
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 3148800.0,
-              "F_tensor": 0.0,
-              "B_mem": 8468480.0,
-              "U_cuda": 1.851971,
-              "U_tensor": 0.111705,
-              "U_mem": 18.135965,
-              "T_us": 20.3765653971355
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, void compare_scalar_kernel<float>(TensorIteratorBase &, unnamed>::OpType, T1)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7680.0,
-              "U_cuda": 0.0058,
-              "U_tensor": 0.0,
-              "U_mem": 0.079449,
-              "T_us": 4.2529069980259875
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, reciprocal_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 552.0,
-              "F_tensor": 0.0,
-              "B_mem": 9984.0,
-              "U_cuda": 0.004441,
-              "U_tensor": 0.000508,
-              "U_mem": 0.099005,
-              "T_us": 4.393112723235635
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000692,
-              "U_tensor": 0.0,
-              "U_mem": 0.055835,
-              "T_us": 3.271466921558453
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7680.0,
-              "U_cuda": 0.009684,
-              "U_tensor": 0.0,
-              "U_mem": 0.076844,
-              "T_us": 4.393112723235635
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 18688.0,
-              "U_cuda": 0.012639,
-              "U_tensor": 0.001945,
-              "U_mem": 0.178362,
-              "T_us": 4.626788931918383
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 5376.0,
-              "U_cuda": 0.006879,
-              "U_tensor": 0.001146,
-              "U_mem": 0.060764,
-              "T_us": 3.925760305870143
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctorOnSelf_add<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 2560.0,
-              "F_tensor": 0.0,
-              "B_mem": 5376.0,
-              "U_cuda": 0.004761,
-              "U_tensor": 0.000577,
-              "U_mem": 0.060764,
-              "T_us": 3.925760305870143
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 18688.0,
-              "U_cuda": 0.012085,
-              "U_tensor": 0.001859,
-              "U_mem": 0.170625,
-              "T_us": 4.8604651406011286
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 18432.0,
-              "U_cuda": 0.011861,
-              "U_tensor": 0.001825,
-              "U_mem": 0.165441,
-              "T_us": 4.907200382337678
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctor_add<float>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 13824.0,
-              "U_cuda": 0.002806,
-              "U_tensor": 0.0,
-              "U_mem": 0.152853,
-              "T_us": 4.019230789343241
+              "name": "parallax_decode_one_step_kernel",
+              "U_cuda": 0.45908,
+              "U_tensor": 7.5e-05,
+              "U_mem": 2.483175,
+              "T_us": 92.47999638319016
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['decode', 2, 2048, 8, 2, 128]": {
@@ -141430,403 +140462,35 @@
               }
             },
             "outputs": {
-              "output": {
+              "out": {
                 "shape": [
                   2,
                   1,
                   8,
                   128
                 ],
-                "dtype": "torch.float32"
+                "dtype": "torch.bfloat16"
               }
             },
             "mutation": "none",
             "graph": false
           },
-          "T_us": 301.2480139732361,
-          "latency_ms": 0.3012480139732361,
-          "F_cuda": 147453536.0,
-          "F_tensor": 0.0,
-          "B_mem": 155596800.0,
-          "U_cuda": 3.7813586486486486,
-          "U_tensor": 0.5308871081081081,
-          "U_mem": 9.459703324324325,
-          "U_bottle_neck": 9.459703324324325,
+          "latency_ms": 0.09132800251245499,
+          "U_cuda": 0.936432,
+          "U_tensor": 0.000154,
+          "U_mem": 1.273256,
+          "U_bottle_neck": 1.273256,
           "bottle_neck_unit": "mem",
-          "num_kernels": 37,
+          "num_kernels": 1,
           "per_kernel": [
             {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 36352.0,
-              "U_cuda": 0.014455,
-              "U_tensor": 0.0,
-              "U_mem": 0.235286,
-              "T_us": 5.510402677698907
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 36352.0,
-              "U_cuda": 0.014506,
-              "U_tensor": 0.0,
-              "U_mem": 0.235411,
-              "T_us": 5.510402677698907
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 2129408.0,
-              "U_cuda": 5.9989,
-              "U_tensor": 0.0,
-              "U_mem": 11.025981,
-              "T_us": 6.878502652851738
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 2129408.0,
-              "U_cuda": 6.015014,
-              "U_tensor": 0.0,
-              "U_mem": 11.10844,
-              "T_us": 6.8024970986765805
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 16777216.0,
-              "F_tensor": 0.0,
-              "B_mem": 4261888.0,
-              "U_cuda": 22.344041,
-              "U_tensor": 3.372685,
-              "U_mem": 8.518913,
-              "T_us": 17.785299676986817
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 16777216.0,
-              "F_tensor": 0.0,
-              "B_mem": 4340992.0,
-              "U_cuda": 22.286694,
-              "U_tensor": 3.364029,
-              "U_mem": 8.637429,
-              "T_us": 17.823302454074394
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 20971520.0,
-              "F_tensor": 0.0,
-              "B_mem": 18268672.0,
-              "U_cuda": 16.141738,
-              "U_tensor": 3.398261,
-              "U_mem": 36.799711,
-              "T_us": 17.6332885686365
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 16777216.0,
-              "F_tensor": 0.0,
-              "B_mem": 16840192.0,
-              "U_cuda": 10.235794,
-              "U_tensor": 1.049825,
-              "U_mem": 42.030004,
-              "T_us": 14.21303863075442
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 32768.0,
-              "F_tensor": 0.0,
-              "B_mem": 136192.0,
-              "U_cuda": 0.065344,
-              "U_tensor": 0.0,
-              "U_mem": 1.364943,
-              "T_us": 3.572261046232395
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 20971520.0,
-              "F_tensor": 0.0,
-              "B_mem": 18260736.0,
-              "U_cuda": 16.212388,
-              "U_tensor": 3.413134,
-              "U_mem": 36.966729,
-              "T_us": 17.557283014461344
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 16777216.0,
-              "F_tensor": 0.0,
-              "B_mem": 16840192.0,
-              "U_cuda": 10.261556,
-              "U_tensor": 1.052467,
-              "U_mem": 42.159301,
-              "T_us": 14.175035853666843
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, MaxNanFunctor<float>>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 195584.0,
-              "U_cuda": 0.011538,
-              "U_tensor": 0.000599,
-              "U_mem": 0.574609,
-              "T_us": 12.084883113850017
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AbsFunctor<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 528.0,
-              "F_tensor": 0.0,
-              "B_mem": 4864.0,
-              "U_cuda": 0.003707,
-              "U_tensor": 0.00057,
-              "U_mem": 0.054174,
-              "T_us": 3.230236052444187
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6400.0,
-              "U_cuda": 0.005174,
-              "U_tensor": 0.0,
-              "U_mem": 0.06331,
-              "T_us": 3.6102638233199733
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6656.0,
-              "U_cuda": 0.007992,
-              "U_tensor": 0.0,
-              "U_mem": 0.071054,
-              "T_us": 3.3442443837069225
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<bool, bool, bool, binary_internal::MulFunctor<bool>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7936.0,
-              "U_cuda": 0.005701,
-              "U_tensor": 0.0,
-              "U_mem": 0.082167,
-              "T_us": 3.458252714969659
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000691,
-              "U_tensor": 0.0,
-              "U_mem": 0.055556,
-              "T_us": 2.660194396130507
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7424.0,
-              "U_cuda": 0.009704,
-              "U_tensor": 0.0,
-              "U_mem": 0.074527,
-              "T_us": 3.6102638233199733
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<CUDAFunctor_add<float>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 131072.0,
-              "F_tensor": 0.0,
-              "B_mem": 145408.0,
-              "U_cuda": 0.35525,
-              "U_tensor": 0.054654,
-              "U_mem": 1.217421,
-              "T_us": 4.294313810896389
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, exp_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 335872.0,
-              "F_tensor": 0.0,
-              "B_mem": 138752.0,
-              "U_cuda": 0.236002,
-              "U_tensor": 0.008429,
-              "U_mem": 1.435381,
-              "T_us": 3.458252714969659
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 32768.0,
-              "F_tensor": 0.0,
-              "B_mem": 267776.0,
-              "U_cuda": 0.082606,
-              "U_tensor": 0.0,
-              "U_mem": 2.710406,
-              "T_us": 3.534258269144816
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 38912.0,
-              "F_tensor": 0.0,
-              "B_mem": 193536.0,
-              "U_cuda": 0.019427,
-              "U_tensor": 0.000602,
-              "U_mem": 0.57148,
-              "T_us": 12.046880336762436
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 38912.0,
-              "F_tensor": 0.0,
-              "B_mem": 193792.0,
-              "U_cuda": 0.018959,
-              "U_tensor": 0.000588,
-              "U_mem": 0.559779,
-              "T_us": 12.31289977637549
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 12582912.0,
-              "F_tensor": 0.0,
-              "B_mem": 18628608.0,
-              "U_cuda": 11.342146,
-              "U_tensor": 1.744945,
-              "U_mem": 38.581608,
-              "T_us": 17.13925246649798
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 6297600.0,
-              "F_tensor": 0.0,
-              "B_mem": 16856832.0,
-              "U_cuda": 3.366901,
-              "U_tensor": 0.203081,
-              "U_mem": 32.766222,
-              "T_us": 18.279335779125336
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 12582912.0,
-              "F_tensor": 0.0,
-              "B_mem": 18664192.0,
-              "U_cuda": 11.51165,
-              "U_tensor": 1.771023,
-              "U_mem": 39.268248,
-              "T_us": 16.87323302688493
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 6297600.0,
-              "F_tensor": 0.0,
-              "B_mem": 16857088.0,
-              "U_cuda": 3.234695,
-              "U_tensor": 0.195107,
-              "U_mem": 31.483323,
-              "T_us": 19.001388543789336
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, void compare_scalar_kernel<float>(TensorIteratorBase &, unnamed>::OpType, T1)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7936.0,
-              "U_cuda": 0.005955,
-              "U_tensor": 0.0,
-              "U_mem": 0.08457,
-              "T_us": 3.3822471607945013
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, reciprocal_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 592.0,
-              "F_tensor": 0.0,
-              "B_mem": 17664.0,
-              "U_cuda": 0.004562,
-              "U_tensor": 0.000521,
-              "U_mem": 0.181809,
-              "T_us": 3.4962554920572373
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000685,
-              "U_tensor": 0.0,
-              "U_mem": 0.055432,
-              "T_us": 2.660194396130507
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7168.0,
-              "U_cuda": 0.010224,
-              "U_tensor": 0.0,
-              "U_mem": 0.075692,
-              "T_us": 3.3822471607945013
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 6144.0,
-              "F_tensor": 0.0,
-              "B_mem": 22784.0,
-              "U_cuda": 0.022595,
-              "U_tensor": 0.003476,
-              "U_mem": 0.195039,
-              "T_us": 4.218308256721232
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 5632.0,
-              "U_cuda": 0.006599,
-              "U_tensor": 0.0011,
-              "U_mem": 0.061111,
-              "T_us": 3.306241606619344
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctorOnSelf_add<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 2560.0,
-              "F_tensor": 0.0,
-              "B_mem": 5120.0,
-              "U_cuda": 0.004923,
-              "U_tensor": 0.000597,
-              "U_mem": 0.059923,
-              "T_us": 3.0782249440938725
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 6144.0,
-              "F_tensor": 0.0,
-              "B_mem": 22528.0,
-              "U_cuda": 0.023354,
-              "U_tensor": 0.003593,
-              "U_mem": 0.197699,
-              "T_us": 4.066297148370917
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 6144.0,
-              "F_tensor": 0.0,
-              "B_mem": 22528.0,
-              "U_cuda": 0.022993,
-              "U_tensor": 0.003537,
-              "U_mem": 0.195869,
-              "T_us": 4.104299925458496
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctor_add<float>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 4096.0,
-              "F_tensor": 0.0,
-              "B_mem": 22016.0,
-              "U_cuda": 0.005807,
-              "U_tensor": 0.0,
-              "U_mem": 0.250466,
-              "T_us": 3.1542304982690297
+              "name": "parallax_decode_one_step_kernel",
+              "U_cuda": 0.936432,
+              "U_tensor": 0.000154,
+              "U_mem": 1.273256,
+              "T_us": 91.32800251245499
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "['decode', 1, 8192, 8, 2, 128]": {
@@ -141887,403 +140551,35 @@
               }
             },
             "outputs": {
-              "output": {
+              "out": {
                 "shape": [
                   1,
                   1,
                   8,
                   128
                 ],
-                "dtype": "torch.float32"
+                "dtype": "torch.bfloat16"
               }
             },
             "mutation": "none",
             "graph": false
           },
-          "T_us": 351.9040048122406,
-          "latency_ms": 0.3519040048122406,
-          "F_cuda": 294947376.0,
-          "F_tensor": 0.0,
-          "B_mem": 395794432.0,
-          "U_cuda": 4.063994513513514,
-          "U_tensor": 0.5983278648648649,
-          "U_mem": 13.47569037837838,
-          "U_bottle_neck": 13.47569037837838,
+          "latency_ms": 0.34163200855255127,
+          "U_cuda": 0.48168200000000005,
+          "U_tensor": 2e-05,
+          "U_mem": 0.653256,
+          "U_bottle_neck": 0.653256,
           "bottle_neck_unit": "mem",
-          "num_kernels": 37,
+          "num_kernels": 1,
           "per_kernel": [
             {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 34304.0,
-              "U_cuda": 0.007337,
-              "U_tensor": 0.0,
-              "U_mem": 0.22423,
-              "T_us": 4.545992347085551
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 34304.0,
-              "U_cuda": 0.006999,
-              "U_tensor": 0.0,
-              "U_mem": 0.213866,
-              "T_us": 4.735408694880783
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4226816.0,
-              "U_cuda": 7.479745,
-              "U_tensor": 0.0,
-              "U_mem": 13.722573,
-              "T_us": 9.123554085470309
-            },
-            {
-              "name": "void unrolled_elementwise_kernel<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, memory::LoadWithCast<1>, memory::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4226560.0,
-              "U_cuda": 7.782049,
-              "U_tensor": 0.0,
-              "U_mem": 14.252417,
-              "T_us": 8.744721389879848
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 33554432.0,
-              "F_tensor": 0.0,
-              "B_mem": 20280576.0,
-              "U_cuda": 21.96464,
-              "U_tensor": 4.183741,
-              "U_mem": 25.182141,
-              "T_us": 23.740182257002324
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<direct_copy_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 33554432.0,
-              "F_tensor": 0.0,
-              "B_mem": 20452096.0,
-              "U_cuda": 21.969226,
-              "U_tensor": 4.184614,
-              "U_mem": 25.377046,
-              "T_us": 23.740182257002324
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 41943040.0,
-              "F_tensor": 0.0,
-              "B_mem": 50902016.0,
-              "U_cuda": 16.535557,
-              "U_tensor": 3.48117,
-              "U_mem": 52.702502,
-              "T_us": 28.444021560583902
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 33554432.0,
-              "F_tensor": 0.0,
-              "B_mem": 34987520.0,
-              "U_cuda": 12.496279,
-              "U_tensor": 1.28167,
-              "U_mem": 53.330056,
-              "T_us": 19.3520368664128
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 65536.0,
-              "F_tensor": 0.0,
-              "B_mem": 267264.0,
-              "U_cuda": 0.135736,
-              "U_tensor": 0.0,
-              "U_mem": 2.777778,
-              "T_us": 2.872814608227675
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 41943040.0,
-              "F_tensor": 0.0,
-              "B_mem": 51111936.0,
-              "U_cuda": 16.696201,
-              "U_tensor": 3.51499,
-              "U_mem": 53.43196,
-              "T_us": 28.15989703889106
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 33554432.0,
-              "F_tensor": 0.0,
-              "B_mem": 34922240.0,
-              "U_cuda": 12.307066,
-              "U_tensor": 1.262263,
-              "U_mem": 52.383494,
-              "T_us": 19.63616138810565
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, MaxNanFunctor<float>>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 17408.0,
-              "F_tensor": 0.0,
-              "B_mem": 326656.0,
-              "U_cuda": 0.107918,
-              "U_tensor": 0.00953,
-              "U_mem": 1.803483,
-              "T_us": 5.398365912164093
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AbsFunctor<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 520.0,
-              "F_tensor": 0.0,
-              "B_mem": 5376.0,
-              "U_cuda": 0.003665,
-              "U_tensor": 0.000564,
-              "U_mem": 0.059578,
-              "T_us": 2.683398260432444
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, AUnaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6144.0,
-              "U_cuda": 0.005704,
-              "U_tensor": 0.0,
-              "U_mem": 0.067568,
-              "T_us": 2.714967651731649
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, bool, unnamed>::CompareEqFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 6912.0,
-              "U_cuda": 0.008177,
-              "U_tensor": 0.0,
-              "U_mem": 0.075335,
-              "T_us": 2.746537043030854
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<bool, bool, bool, binary_internal::MulFunctor<bool>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7936.0,
-              "U_cuda": 0.005716,
-              "U_tensor": 0.0,
-              "U_mem": 0.082517,
-              "T_us": 2.8412452169284697
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000628,
-              "U_tensor": 0.0,
-              "U_mem": 0.050761,
-              "T_us": 2.4308431300388023
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7424.0,
-              "U_cuda": 0.00981,
-              "U_tensor": 0.0,
-              "U_mem": 0.07527,
-              "T_us": 2.9359533908260858
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<CUDAFunctor_add<float>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 262144.0,
-              "F_tensor": 0.0,
-              "B_mem": 276480.0,
-              "U_cuda": 0.647301,
-              "U_tensor": 0.099585,
-              "U_mem": 2.112676,
-              "T_us": 3.914604521101447
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, exp_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 2)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 671744.0,
-              "F_tensor": 0.0,
-              "B_mem": 269824.0,
-              "U_cuda": 0.474975,
-              "U_tensor": 0.016963,
-              "U_mem": 2.800808,
-              "T_us": 2.872814608227675
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 65536.0,
-              "F_tensor": 0.0,
-              "B_mem": 529920.0,
-              "U_cuda": 0.169187,
-              "U_tensor": 0.0,
-              "U_mem": 5.528846,
-              "T_us": 2.872814608227675
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 120320.0,
-              "F_tensor": 0.0,
-              "B_mem": 325632.0,
-              "U_cuda": 0.162526,
-              "U_tensor": 0.009271,
-              "U_mem": 1.846261,
-              "T_us": 5.2089495643688615
-            },
-            {
-              "name": "void reduce_kernel<512, 1, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 120320.0,
-              "F_tensor": 0.0,
-              "B_mem": 324864.0,
-              "U_cuda": 0.1623,
-              "U_tensor": 0.009258,
-              "U_mem": 1.83977,
-              "T_us": 5.240518955668067
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 25165824.0,
-              "F_tensor": 0.0,
-              "B_mem": 51109632.0,
-              "U_cuda": 11.681817,
-              "U_tensor": 1.797203,
-              "U_mem": 54.722996,
-              "T_us": 27.496939821607747
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 12585984.0,
-              "F_tensor": 0.0,
-              "B_mem": 34877440.0,
-              "U_cuda": 3.813718,
-              "U_tensor": 0.230368,
-              "U_mem": 38.487615,
-              "T_us": 26.73927443042682
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 25165824.0,
-              "F_tensor": 0.0,
-              "B_mem": 51313152.0,
-              "U_cuda": 11.80623,
-              "U_tensor": 1.816343,
-              "U_mem": 55.517948,
-              "T_us": 27.24438469121411
-            },
-            {
-              "name": "void reduce_kernel<128, 4, ReduceOp<float, func_wrapper_t<float, sum_functor<float, float, float>::operator ()(TensorIterator &)::[lambda(float, float) (instance 1)]>, unsigned int, float, 4, 4>>(T3)",
-              "F_cuda": 12585984.0,
-              "F_tensor": 0.0,
-              "B_mem": 34847488.0,
-              "U_cuda": 3.856473,
-              "U_tensor": 0.23295,
-              "U_mem": 38.844341,
-              "T_us": 26.423580517434768
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, void compare_scalar_kernel<float>(TensorIteratorBase &, unnamed>::OpType, T1)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7680.0,
-              "U_cuda": 0.00574,
-              "U_tensor": 0.0,
-              "U_mem": 0.078981,
-              "T_us": 2.90438399952688
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, reciprocal_kernel_cuda(TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 552.0,
-              "F_tensor": 0.0,
-              "B_mem": 9728.0,
-              "U_cuda": 0.004281,
-              "U_tensor": 0.000489,
-              "U_mem": 0.093799,
-              "T_us": 3.0938003473221114
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 4096.0,
-              "U_cuda": 0.000675,
-              "U_tensor": 0.0,
-              "U_mem": 0.054348,
-              "T_us": 2.2414267822435705
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, unnamed>::where_kernel_impl(TensorIterator &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 11)]::operator ()() const::[lambda(bool, float, float) (instance 1)], std::array<char *, 4>>(int, T2, T3)",
-              "F_cuda": 0.0,
-              "F_tensor": 0.0,
-              "B_mem": 7424.0,
-              "U_cuda": 0.010259,
-              "U_tensor": 0.0,
-              "U_mem": 0.078361,
-              "T_us": 2.809675825629265
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 18944.0,
-              "U_cuda": 0.012114,
-              "U_tensor": 0.001864,
-              "U_mem": 0.173872,
-              "T_us": 3.2516473038181375
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 5888.0,
-              "U_cuda": 0.006948,
-              "U_tensor": 0.001158,
-              "U_mem": 0.06686,
-              "T_us": 2.6202594778340336
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctorOnSelf_add<float>, std::array<char *, 2>>(int, T2, T3)",
-              "F_cuda": 2560.0,
-              "F_tensor": 0.0,
-              "B_mem": 5376.0,
-              "U_cuda": 0.004705,
-              "U_tensor": 0.00057,
-              "U_mem": 0.059822,
-              "T_us": 2.683398260432444
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 18432.0,
-              "U_cuda": 0.011686,
-              "U_tensor": 0.001798,
-              "U_mem": 0.162221,
-              "T_us": 3.377924869014959
-            },
-            {
-              "name": "void elementwise_kernel<128, 2, void gpu_kernel_impl_nocast<BinaryFunctor<float, float, float, binary_internal::MulFunctor<float>>>(TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
-              "F_cuda": 3072.0,
-              "F_tensor": 0.0,
-              "B_mem": 18432.0,
-              "U_cuda": 0.011497,
-              "U_tensor": 0.001769,
-              "U_mem": 0.160142,
-              "T_us": 3.441063651613369
-            },
-            {
-              "name": "void vectorized_elementwise_kernel<4, CUDAFunctor_add<float>, std::array<char *, 3>>(int, T2, T3)",
-              "F_cuda": 2048.0,
-              "F_tensor": 0.0,
-              "B_mem": 13824.0,
-              "U_cuda": 0.002912,
-              "U_tensor": 0.0,
-              "U_mem": 0.158302,
-              "T_us": 2.6202594778340336
+              "name": "parallax_decode_one_step_kernel",
+              "U_cuda": 0.481682,
+              "U_tensor": 2e-05,
+              "U_mem": 0.653256,
+              "T_us": 341.63200855255127
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       }
     }

@@ -27,7 +27,8 @@
 #   2. build      — `docker build` on the vendor's self-hosted runner. This is
 #                   the only mandatory step: the goal is that the build succeeds.
 #   3. verify     — OPT-IN (verify=true): one `docker run ... python3 -c` that
-#                   imports the relevant modules. No serve/fastapi stack.
+#                   checks imports plus backend-specific ABI, registration, and
+#                   device requirements. No serve/fastapi stack.
 #   4. push       — OPT-IN (push=true) and gated on build (and verify, when run).
 #                   Default is false; the images stay local to the runner.
 #
@@ -58,7 +59,7 @@ on:
         type: boolean
         default: false
       verify:
-        description: 'Run the opt-in import-only verify step after building'
+        description: 'Run the opt-in runtime/import verify step after building'
         type: boolean
         default: false
 
@@ -300,6 +301,13 @@ jobs:
               checks='import os; import torch_musa, torch, vllm, vllm_musa, torchada, numpy, ml_dtypes, mate, tilelang, tvm_ffi; from tvm_ffi.cpp.extension import _find_musa_home; assert torch.musa.is_available(); musa_home = _find_musa_home(); assert musa_home and os.path.isdir(musa_home), musa_home; print("[mthreads] NumPy=", numpy.__version__, "ml_dtypes=", ml_dtypes.__version__, "MUSA_HOME=", musa_home)' ;;
             vllm/thead)
               checks='import torch, vllm, vllm_sail, flash_mla, pla, acext, flash_attn, flash_attn_3' ;;
+            vllm/ascend)
+              # vllm-ascend 0.32 native ops are built for Torch 2.10. Import the
+              # complete ABI family, assert the FlagTree and FlagGems pins, and
+              # require custom-op registration plus a visible NPU. This catches
+              # the Torch 2.13 undefined-symbol failure that enable_custom_op()
+              # otherwise converts into False.
+              checks='import importlib.metadata as md; import torch, torch_npu, torchvision, torchaudio, triton, flagcx, flag_gems, vllm, vllm_ascend; from vllm_ascend.utils import enable_custom_op; assert md.version("torch").startswith("2.10.0"), md.version("torch"); assert md.version("torch-npu") == "2.10.0.post7"; assert md.version("torchvision").startswith("0.25.0"), md.version("torchvision"); assert md.version("torchaudio").startswith("2.10.0"), md.version("torchaudio"); assert md.version("numpy") == "1.26.4"; assert md.version("pandas") == "2.3.2"; assert md.version("pandas-stubs") == "3.1.0.261029"; assert md.version("vllm") == "0.32.0+flagos"; assert md.version("vllm-ascend") == "0.32.0rc1"; assert md.version("flagtree") == "0.7.2+ascend3.5"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert md.version("flagcx") == "0.14.1+cann9.2.1.torch210"; assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; assert enable_custom_op(), "vllm-ascend custom ops failed to load"; assert hasattr(torch.ops._C_ascend, "compressor"); assert hasattr(torch.ops._C_ascend, "npu_sparse_flash_attention"); assert torch.npu.is_available(), "Ascend NPU is not available"; print("[ascend] torch", torch.__version__, "triton", triton.__file__, "npu.is_available()=", torch.npu.is_available())' ;;
             vllm/nvidia | vllm/iluvatar)
               checks='import torch, flag_gems, vllm' ;;
             sglang/hygon)

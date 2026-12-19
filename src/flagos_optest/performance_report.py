@@ -27,7 +27,7 @@ def _case_record(result, default=None):
     """Extract latency and speedup measurements from a benchmark result.
 
     Two speedup ratios may be present per shape:
-      - "speedup": the on-machine gems-vs-torch ratio (from benchmark)
+      - "speedup": the benchmark ratio, with optional native baseline metadata
       - "compared_speedup": the vs-baseline ratio (from --base-data, if matched)
     Both are preserved independently in the record when available.
     """
@@ -44,6 +44,11 @@ def _case_record(result, default=None):
         "base_latency_ms",
         "base_scaling_factor",
         "base_miss_reason",
+        "equivalent_baseline",
+        "performance_gate",
+        "timing_mode",
+        "timing_reason",
+        "benchmark_config",
     ):
         if result.get(field) is not None:
             record[field] = result[field]

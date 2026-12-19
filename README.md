@@ -61,15 +61,14 @@ flagos-psum-web     Convert summaries to web-site data JSON
 flagos-gpu-check    Detect the accelerator vendor and available devices
 ```
 
-The target operator repository is expected to provide its own runtime and test
+The default pytest runner expects the target to provide its runtime and test
 dependencies, including torch, the operator library, pytest, and the plugins that
 provide options such as `--record` and `--collect-marks`.
 
 ## Requirements
 
-The operator library under test must provide the following files and directorys.
-following the [FlagGems](https://github.com/flagos-ai/FlagGems) repository layout
-as a reference:
+The default runner expects the [FlagGems](https://github.com/flagos-ai/FlagGems)
+repository layout.
 
 ```text
 conf/operators.yaml   Operator inventory used for selection, stages, and labels
@@ -87,6 +86,21 @@ define fields such as `id`, `description`, `for`, `labels`, `kind`, and
 selection by `--stages`, and `labels` is consumed by `flagos-add-labels`.
 Missing or malformed operator metadata fields can prevent operators from being
 selected or reported correctly.
+
+For **FlagDNN**, the workflow builds Triton JIT for the selected vendor and runs
+`tools/build_optest.sh <platform>` in the target checkout. It derives
+`build/<platform>/conf/operators.yaml` from the native test manifests.
+For example, after building on Hygon, run these commands in the same environment.
+
+```bash
+flagos-optest --runner flagdnn --flagdnn-platform hygon --ops add --gpus 0 --dump-output --output-dir results
+flagos-add-labels build/hygon results
+```
+
+Stage selection uses the native `--appoint` suite, including for `--stages all`.
+Use `--ops` or `--op-list-file` for other operators with both suites.
+Each backend supplies its own comparisons. The native runner does not support
+`--quick` or external baseline files.
 
 ## Usage: `flagos-optest`
 
@@ -116,6 +130,8 @@ Common options:
 | Option | Purpose |
 | --- | --- |
 | `DIRECTORY` | Target operator repository. Defaults to the current directory. |
+| `--runner` | Select `pytest` (default) or `flagdnn` (native CTest). |
+| `--flagdnn-platform` | Select `nvidia` (default), `hygon`, `iluvatar`, `mthreads`, `thead` (PPU), or `ascend`. |
 | `--ops add,sum` | Test an explicit comma-separated operator list. This takes priority over `--op-list-file` and `--stages`. |
 | `--op-list-file FILE` | Read operator IDs from a file, one per line; lines beginning with `#` are comments. |
 | `--exclude-ops add,sum` | Omit a comma-separated list from the selected operators. This takes priority over `--exclude-op-list-file`. |

@@ -120,12 +120,8 @@ ARG FLAGTREE_PIN=0.7.1.dev20261207
 #     load (`import tvm_ffi` then fails with a NumPy C-API mismatch). It is excluded
 #     here and the numpy<2-compatible ml-dtypes 0.5.4 is pinned in the same explicit
 #     step as apache-tvm-ffi below.
-#   - full vllm_musa [musa] extras (mate-mubin, flash-attn-3, flash-mla, deep-gemm,
-#     flashinfer-python, sageattention, deep-ep, torch-c-dlpack-ext): MATE/vLLM
-#     deps-on must not resolve generic or public builds. They are installed from
-#     fixed MThreads wheel URLs in the dedicated step below.
 # Override the build-arg to tune the set.
-ARG UV_EXCLUDE_PKGS="numpy torch triton apache-tvm-ffi ml-dtypes mate-mubin flash-attn-3 flash-mla deep-gemm flashinfer-python sageattention deep-ep torch-c-dlpack-ext"
+ARG UV_EXCLUDE_PKGS="numpy torch triton apache-tvm-ffi ml-dtypes"
 
 # Bootstrap a uv new enough for --excludes (a cached no-op when the base image
 # already ships one) and write the exclude list, one bare name per line.

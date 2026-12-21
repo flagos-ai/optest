@@ -455,9 +455,9 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "0.7.1.dev20261208",
         )
         self.assertEqual(
-            self.upgrade_dep(
-                selected_by_name["910B"], "flagtree-ascend-cann9-2-1"
-            )["version"],
+            self.upgrade_dep(selected_by_name["910B"], "flagtree-ascend-cann9-2-1")[
+                "version"
+            ],
             "0.8.0.dev20261221",
         )
         self.assertEqual(

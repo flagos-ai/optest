@@ -32,9 +32,10 @@
 # direct site-packages install would be shadowed by /opt/flagtree and never apply.
 #
 # Image preparation stays in this vendor image: apt-install kmod /
-# libgflags-dev / libgoogle-glog-dev (the Hygon torch wheel forces
-# C10_USE_GFLAGS / C10_USE_GLOG, so anything including torch/extension.h needs
-# them, and lightop needs lsmod via rocminfo), and set the persistent
+# libgflags-dev / libgoogle-glog-dev / libnuma-dev (the Hygon torch wheel
+# forces C10_USE_GFLAGS / C10_USE_GLOG, so anything including torch/extension.h
+# needs them, lightop needs lsmod via rocminfo, and libnuma-dev supplies the
+# unversioned libnuma.so that rocSHMEM dlopens), and set the persistent
 # AITER_CODE_OBJECT_VERSION=5 required because the DTK runtime rejects aicc's
 # default v4 code objects.
 #
@@ -70,8 +71,10 @@ ENV UV_HTTP_TIMEOUT=600
 # C10_USE_GFLAGS / C10_USE_GLOG in its CMake macros, so anything that includes
 # torch/extension.h needs the gflags/glog headers; neither ships in the image
 # nor exists on PyPI. lightop also needs lsmod (kmod) via rocminfo to detect
-# the CU count during plugin initialization. DEBIAN_FRONTEND is scoped to this
-# RUN so it does not leak into the final image environment.
+# the CU count during plugin initialization. rocSHMEM's NUMAWrapper dlopens
+# bare libnuma.so; libnuma1 only installs libnuma.so.1, so libnuma-dev is
+# required to provide the unversioned symlink. DEBIAN_FRONTEND is scoped to
+# this RUN so it does not leak into the final image environment.
 #
 # Point apt at a China mirror (Tsinghua) first, matching the ascend image: the
 # base ships the official archive/security.ubuntu.com sources, slow and flaky
@@ -85,13 +88,17 @@ RUN set -eux; \
         sed -i -E "s#(archive|security|ports)\.ubuntu\.com#${APT_MIRROR}#g" "$f" || true; \
     done; \
     apt-get update; \
-    apt-get install -y --no-install-recommends kmod libgflags-dev libgoogle-glog-dev; \
+    apt-get install -y --no-install-recommends kmod libgflags-dev libgoogle-glog-dev libnuma-dev; \
     rm -rf /var/lib/apt/lists/*
 
 # The earlier 2612041232 build of the same revision only targets gfx938.
 # The 2612042108 build also ships gfx936 kernels for BW1000.
 ARG VLLM_VERSION=0.33.0+dtk2610.torch2130.2612042108.g6d95a5
 ARG AITER_VERSION=0.1.9+dtk2610.torch2130.2612041227.g4c011b
+# Pulled by aiter's optional triton extra; pinned through the resolver
+# constraints file created below.
+ARG BOLTOPS_VERSION=0.1.0+dtk2610.torch2130.2611181527.g5cf3ec
+ARG DEEP_EP_VERSION=1.1.1+dtk2610.torch2130.2612171740.ga047e1
 ARG HCU_VLLM_DAS_PLUGIN_VERSION=0.33.0+hcu.2612091032.g3be495
 ARG DTK_INDEX_URL=https://pypi.sourcefind.cn/nightly/dtk/
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
@@ -122,10 +129,13 @@ ARG FLAGTREE_PIN=0.7.1.dev20261207
 ARG UV_EXCLUDE_PKGS="numpy torch triton"
 
 # Bootstrap a uv new enough for --excludes (a cached no-op when the base image
-# already ships one) and write the exclude list, one bare name per line.
+# already ships one), write the exclude list, and pin BoltOPs for the resolver
+# when aiter's optional triton extra pulls it.
 RUN pip install --no-cache-dir -U --index-url "${EXTRA_PYPI}" uv \
     && printf '%s\n' ${UV_EXCLUDE_PKGS} > /etc/flagos-uv-excludes.txt \
-    && cat /etc/flagos-uv-excludes.txt
+    && printf 'boltops==%s\n' "${BOLTOPS_VERSION}" > /etc/flagos-uv-constraints.txt \
+    && cat /etc/flagos-uv-excludes.txt \
+    && cat /etc/flagos-uv-constraints.txt
 
 # FlagTree (triton) for dtk2610: REPLACE the base's /opt/flagtree tree with the
 # pinned daily wheel, via the repo-wide staging-and-swap convention (AGENTS.md
@@ -246,6 +256,16 @@ RUN uv pip install \
         --index-url "${EXTRA_PYPI}" \
         "pandas<3"
 
+# DeepEP, the expert-parallel communication library used by the HCU operator
+# runtime and an optional hcu-adapter runtime-kernel component. Pin the
+# dtk2610/torch2130 build from the sourcefind nightly index. Its bundled
+# rocSHMEM dlopens bare libnuma.so, provided by libnuma-dev installed above.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages --no-deps \
+        --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
+        "deep_ep==${DEEP_EP_VERSION}"
+
 # Vendor DAS vLLM (ROCm/HIP build). Deps-on so vLLM's pure-Python requirements
 # resolve from the extra mirror; the base's vendor torch 2.13.0 already satisfies
 # the wheel's torch line, so uv keeps it and the baked matrix stands. --excludes
@@ -261,15 +281,18 @@ RUN uv pip install \
         "vllm==${VLLM_VERSION}"
 
 # aiter kernel library for the ROCm vLLM backend, pinned to the matching
-# dtk2610/torch2130 build from the same nightly index.
+# dtk2610/torch2130 build from the same nightly index. Its optional triton extra
+# pulls BoltOPs (the HCU Triton/TileLang operator library); the constraint file
+# keeps the pinned BoltOPs build. FlagTree remains the Triton provider.
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages \
         --index-strategy unsafe-best-match \
         --excludes /etc/flagos-uv-excludes.txt \
+        --constraints /etc/flagos-uv-constraints.txt \
         --index-url "${DTK_INDEX_URL}" --allow-insecure-host pypi.sourcefind.cn \
         --extra-index-url "${EXTRA_PYPI}" \
-        "aiter==${AITER_VERSION}"
+        "aiter[triton]==${AITER_VERSION}"
 
 # HYGON DAS vLLM plugin: the DAS model / quantization extensions (module
 # hcu_vllm_das) that the serving and operator paths dispatch to on top of the

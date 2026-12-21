@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T07:35:07Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/50751049916",
+  "generated_at": "2026-12-21T07:48:14Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/50750949049",
   "images": [
     {
       "app": "vllm",
@@ -62,14 +62,14 @@
       "app": "vllm",
       "backend": "BW1000",
       "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
-      "built_at": "2026-12-16T07:04:04Z",
-      "commit": "f0f86dd03b82c4e822058b98ff1389fefa947b9d",
-      "digest": "sha256:ef98c2bc797d9b9d7daff9b5ed42eed82308f7deefe8fbabc519f85ebd357a2f",
+      "built_at": "2026-12-21T07:47:44Z",
+      "commit": "03a05aaf71a43048a77e30c656d3e3415c02e379",
+      "digest": "sha256:944a0c3a1c3245acacc673f317f58c0837e141008a6f2f893b61e9b483fdd8c0",
       "dockerfile": "container/vllm/hygon-bw1000-dtk26.10.Dockerfile",
-      "image": "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261216-f0f86dd0",
+      "image": "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261221-03a05aaf",
       "image_tag_stem": "vllm0.33.0-hygon-bw1000-dtk26.10",
-      "run_url": "https://github.com/flagos-ai/optest/actions/runs/49739644273",
-      "tag": "20261216-f0f86dd0",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/50750949049",
+      "tag": "20261221-03a05aaf",
       "vendor": "hygon"
     }
   ],

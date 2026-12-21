@@ -56,25 +56,22 @@ container_options: >-
   --workdir=/root
 
 deps:
-  # Keep the CANN 9.2.1 daily package definition for fallback/reference.
-  # flagtree-ascend-cann9-2-1:
-  #   display_name: FlagTree
-  #   priority: 100
-  #   version: 0.7.0.dev20261208
-  #   index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
-  #   no_deps: true
-  #   target: /opt/flagtree
-  flagtree:
+  flagtree-ascend-cann9-2-1:
     display_name: FlagTree
     priority: 100
-    version: 0.7.2+ascend3.5
-    index_url: https://resource.flagos.net/repository/flagos-pypi-hosted/simple
+    version: 0.8.0.dev20261221
+    index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
     no_deps: true
     target: /opt/flagtree
 
-  # The release wheel provides the generic FlagTree distribution name.
-  # Keep the old backend-specific entry commented so the previous daily pin
-  # remains documented without being installed.
+  # Temporarily retained for a future rollback or explicit re-enable:
+  # flagtree:
+  #   display_name: FlagTree
+  #   priority: 100
+  #   version: 0.7.2+ascend3.5
+  #   index_url: https://resource.flagos.net/repository/flagos-pypi-hosted/simple
+  #   no_deps: true
+  #   target: /opt/flagtree
 
 # Retain the CANN 9.0.0 daily configuration for a possible fallback:
 # deps:

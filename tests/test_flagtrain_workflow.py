@@ -227,11 +227,11 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["BW1000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261216-f0f86dd0",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261221-03a05aaf",
         )
         self.assertEqual(
             flaggems_vllm_by_name["MTT-S5000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261221-03a05aaf",
         )
         self.assertEqual(
             flaggems_vllm_by_name["C550"]["container_image"],

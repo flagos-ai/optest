@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-17T06:18:59Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/49989930972",
+  "generated_at": "2026-12-21T07:35:07Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/50751049916",
   "images": [
     {
       "app": "vllm",
@@ -48,14 +48,14 @@
       "app": "vllm",
       "backend": "MTT-S5000",
       "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-mthreads-musa5.3.0:2.3.0",
-      "built_at": "2026-12-11T12:03:21Z",
-      "commit": "a26adef1097122cebb338504e505a922805d7749",
-      "digest": "sha256:c06ce30944f88d7dc1a4afa1cb205125d6bcc1017f39629c1ebcd94f03ba10e6",
+      "built_at": "2026-12-21T07:34:34Z",
+      "commit": "03a05aaf71a43048a77e30c656d3e3415c02e379",
+      "digest": "sha256:03cff13c692c87368c7e6d3f173487fc2aaf78b0a5302aa05675ebb436eb9eb4",
       "dockerfile": "container/vllm/mthreads-mtt-s5000-musa5.3.0.Dockerfile",
-      "image": "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1",
+      "image": "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261221-03a05aaf",
       "image_tag_stem": "vllm0.32.0-mthreads-mtt-s5000-musa5.3.0",
-      "run_url": "https://github.com/flagos-ai/optest/actions/runs/48778547626",
-      "tag": "20261211-a26adef1",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/50751049916",
+      "tag": "20261221-03a05aaf",
       "vendor": "mthreads"
     },
     {

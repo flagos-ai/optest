@@ -78,6 +78,10 @@ RUN set -eux; \
       echo 'fi'; \
       echo 'export ASCEND_TOOLKIT_HOME="${ASCEND_TOOLKIT_HOME:-/usr/local/Ascend/ascend-toolkit/latest}"'; \
       echo 'export ASCEND_HOME_PATH="${ASCEND_HOME_PATH:-$ASCEND_TOOLKIT_HOME}"'; \
+      echo 'case ":${ASCEND_CUSTOM_OPP_PATH:-}:" in'; \
+      echo '    *":/flagos/lib/python3.12/site-packages/vllm_ascend/_cann_ops_custom/vendors/custom_transformer:"*) ;;'; \
+      echo '    *) export ASCEND_CUSTOM_OPP_PATH="/flagos/lib/python3.12/site-packages/vllm_ascend/_cann_ops_custom/vendors/custom_transformer${ASCEND_CUSTOM_OPP_PATH:+:$ASCEND_CUSTOM_OPP_PATH}" ;;'; \
+      echo 'esac'; \
       echo 'export PATH="/flagos/bin:$PATH"'; \
       echo 'export PYTHONPATH="/opt/flagtree${PYTHONPATH:+:$PYTHONPATH}"'; \
     } > /opt/flagos/ascend-env.sh; \

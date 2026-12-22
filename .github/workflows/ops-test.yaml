@@ -1059,6 +1059,7 @@ jobs:
       # "ops" input) runs every operator stage via --stages all; otherwise it
       # runs only the selected operators via --ops <list>.
       - name: Run ops tests
+        id: run-ops-tests
         working-directory: ${{ needs.prepare.outputs.library_name }}
         # Per-repo step timeout from repos.yaml (ops_test_timeout_minutes),
         # resolved in prepare. This is the real test-duration limit; the
@@ -1177,15 +1178,24 @@ jobs:
       - name: Collect test summary
         id: test-summary
         if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          TEST_OUTCOME: ${{ steps.run-ops-tests.outcome }}
         shell: python3 {0}
         run: |
           import json
           import os
           from pathlib import Path
 
+          import sys
+
+          sys.path.insert(0, str(Path.cwd() / ".github" / "scripts"))
+          from ops_summary import make_record, write_record
+
           summary_path = Path(os.environ["OUTPUT_DIR"]) / "summary.json"
           total_ops = ""
           total_duration = ""
+          summary = {}
           try:
               summary = json.loads(summary_path.read_text(encoding="utf-8"))
               if not isinstance(summary, dict):
@@ -1202,10 +1212,31 @@ jobs:
           print(f"[Test summary] Total ops: {total_ops or '<empty>'}")
           print(f"[Test summary] Total duration: {total_duration or '<empty>'}")
 
+          record = make_record(
+              summary_path=summary_path,
+              repository=os.environ["TARGET_REPOSITORY"],
+              backend="${{ matrix.name }}",
+              configured_vendor="${{ matrix.vendor }}",
+              job_status=os.environ.get("JOB_STATUS", ""),
+              test_outcome=os.environ.get("TEST_OUTCOME", ""),
+          )
+          record_path = Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd())) / "ops-test-summary.json"
+          write_record(record, record_path)
+          print(f"[Test summary] Result: {record['result']}")
+
           if total_ops and total_duration:
               with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
                   output.write(f"total_ops={total_ops}\n")
                   output.write(f"total_duration={total_duration}\n")
+
+      - name: Upload test summary record
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ops-test-summary-${{ needs.prepare.outputs.library_name }}-${{ matrix.name }}
+          path: ${{ github.workspace }}/ops-test-summary.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Package results
         run: |
@@ -1279,3 +1310,35 @@ jobs:
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
           FEISHU_CHAT_ID: ${{ secrets.FEISHU_CHAT_ID }}
         run: python3 .github/scripts/notify_feishu.py
+
+  # Render one compact, horizontal table for the whole repository after every
+  # backend matrix job has finished. Missing records remain visible as a row so
+  # cancellation and infrastructure failures are not mistaken for success.
+  summary:
+    name: Render ops-test summary
+    needs: [prepare, test-container]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED_MATRIX: ${{ needs.prepare.outputs.matrix_container }}
+      TEST_JOB_RESULT: ${{ needs.test-container.result }}
+      TARGET_REPOSITORY: ${{ needs.prepare.outputs.target_repo }}
+    steps:
+      - name: Checkout optest workflow source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download backend summary records
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
+        with:
+          pattern: ops-test-summary-${{ needs.prepare.outputs.library_name }}-*
+          path: ${{ runner.temp }}/ops-test-summary
+          merge-multiple: true
+
+      - name: Write repository summary table
+        run: |
+          python3 .github/scripts/ops_summary.py render \
+            --records-dir "${RUNNER_TEMP}/ops-test-summary" \
+            --repository "${TARGET_REPOSITORY}" \
+            --expected-matrix "${EXPECTED_MATRIX}" \
+            --job-result "${TEST_JOB_RESULT}" >> "${GITHUB_STEP_SUMMARY}"

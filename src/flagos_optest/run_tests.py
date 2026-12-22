@@ -627,11 +627,13 @@ def _probe_triton():
     flagtree = _probe_flagtree_distribution()
     if flagtree:
         distribution_name, version = flagtree
+        ENV_INFO["flagtree_name"] = distribution_name
         ENV_INFO["flagtree"] = version
         pinfo(f"FlagTree ({distribution_name}) detected ... {version}")
         has_flagtree = True
     else:
         has_flagtree = False
+        ENV_INFO["flagtree_name"] = None
         ENV_INFO["flagtree"] = None
         pwarn("FlagTree not installed, testing Triton ...")
 

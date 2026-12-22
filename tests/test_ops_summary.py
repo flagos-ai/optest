@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-
 ROOT = Path(__file__).parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "ops_summary", ROOT / ".github/scripts/ops_summary.py"
@@ -58,26 +57,87 @@ def test_counts_and_text_normalization():
     }
     assert ops_summary._format_counts(None) == "—"
     assert ops_summary._format_counts({"passed": 1}) == "1/0/0/0/0"
-    assert ops_summary.classify_status(
-        summary_valid=True,
-        job_status="success",
-        test_outcome="success",
-        accuracy={key: 0 for key in ops_summary.COUNT_FIELDS},
-        performance={key: 0 for key in ops_summary.COUNT_FIELDS},
-    ) == "skipped"
+    assert (
+        ops_summary.classify_status(
+            summary_valid=True,
+            job_status="success",
+            test_outcome="success",
+            accuracy={key: 0 for key in ops_summary.COUNT_FIELDS},
+            performance={key: 0 for key in ops_summary.COUNT_FIELDS},
+        )
+        == "skipped"
+    )
 
 
 @pytest.mark.parametrize(
     ("kwargs", "expected"),
     [
-        ({"summary_valid": True, "job_status": "cancelled", "test_outcome": "success"}, "cancelled"),
-        ({"summary_valid": True, "job_status": "success", "test_outcome": "cancelled"}, "cancelled"),
-        ({"summary_valid": False, "job_status": "failure", "test_outcome": "failure"}, "failed"),
-        ({"summary_valid": False, "job_status": "success", "test_outcome": "success"}, "no_result"),
-        ({"summary_valid": True, "job_status": "success", "test_outcome": "failure"}, "failed"),
-        ({"summary_valid": True, "job_status": "success", "test_outcome": "success", "accuracy": {"passed": 1, "skipped": 1}, "performance": {}}, "partial"),
-        ({"summary_valid": True, "job_status": "success", "test_outcome": "success", "accuracy": {"passed": 1}, "performance": {}}, "passed"),
-        ({"summary_valid": True, "job_status": "success", "test_outcome": "success", "accuracy": {"skipped": 1}, "performance": {}}, "skipped"),
+        (
+            {
+                "summary_valid": True,
+                "job_status": "cancelled",
+                "test_outcome": "success",
+            },
+            "cancelled",
+        ),
+        (
+            {
+                "summary_valid": True,
+                "job_status": "success",
+                "test_outcome": "cancelled",
+            },
+            "cancelled",
+        ),
+        (
+            {
+                "summary_valid": False,
+                "job_status": "failure",
+                "test_outcome": "failure",
+            },
+            "failed",
+        ),
+        (
+            {
+                "summary_valid": False,
+                "job_status": "success",
+                "test_outcome": "success",
+            },
+            "no_result",
+        ),
+        (
+            {"summary_valid": True, "job_status": "success", "test_outcome": "failure"},
+            "failed",
+        ),
+        (
+            {
+                "summary_valid": True,
+                "job_status": "success",
+                "test_outcome": "success",
+                "accuracy": {"passed": 1, "skipped": 1},
+                "performance": {},
+            },
+            "partial",
+        ),
+        (
+            {
+                "summary_valid": True,
+                "job_status": "success",
+                "test_outcome": "success",
+                "accuracy": {"passed": 1},
+                "performance": {},
+            },
+            "passed",
+        ),
+        (
+            {
+                "summary_valid": True,
+                "job_status": "success",
+                "test_outcome": "success",
+                "accuracy": {"skipped": 1},
+                "performance": {},
+            },
+            "skipped",
+        ),
     ],
 )
 def test_classify_status(kwargs, expected):
@@ -85,9 +145,12 @@ def test_classify_status(kwargs, expected):
     performance = {key: 0 for key in ops_summary.COUNT_FIELDS}
     accuracy.update(kwargs.pop("accuracy", {}))
     performance.update(kwargs.pop("performance", {}))
-    assert ops_summary.classify_status(
-        accuracy=accuracy, performance=performance, **kwargs
-    ) == expected
+    assert (
+        ops_summary.classify_status(
+            accuracy=accuracy, performance=performance, **kwargs
+        )
+        == expected
+    )
 
 
 def test_make_record_and_fallbacks(tmp_path):
@@ -200,19 +263,59 @@ def test_cli_record_and_render(tmp_path, capsys):
     summary = tmp_path / "summary.json"
     _summary(summary, counts={"passed": 1})
     output = tmp_path / "record.json"
-    assert ops_summary.main([
-        "record", "--summary", str(summary), "--output", str(output),
-        "--repository", "repo", "--backend", "H800",
-        "--configured-vendor", "Nvidia", "--job-status", "success",
-        "--test-outcome", "success",
-    ]) == 0
+    assert (
+        ops_summary.main(
+            [
+                "record",
+                "--summary",
+                str(summary),
+                "--output",
+                str(output),
+                "--repository",
+                "repo",
+                "--backend",
+                "H800",
+                "--configured-vendor",
+                "Nvidia",
+                "--job-status",
+                "success",
+                "--test-outcome",
+                "success",
+            ]
+        )
+        == 0
+    )
     assert json.loads(output.read_text(encoding="utf-8"))["result"] == "✅ Passed"
-    assert ops_summary.main([
-        "render", "--records-dir", str(tmp_path), "--repository", "repo",
-        "--expected-matrix", "bad-json", "--job-result", "cancelled",
-    ]) == 0
+    assert (
+        ops_summary.main(
+            [
+                "render",
+                "--records-dir",
+                str(tmp_path),
+                "--repository",
+                "repo",
+                "--expected-matrix",
+                "bad-json",
+                "--job-result",
+                "cancelled",
+            ]
+        )
+        == 0
+    )
     assert "# repo" in capsys.readouterr().out
-    assert ops_summary.main([
-        "render", "--records-dir", str(tmp_path), "--repository", "repo",
-        "--expected-matrix", "[]", "--job-result", "success",
-    ]) == 0
+    assert (
+        ops_summary.main(
+            [
+                "render",
+                "--records-dir",
+                str(tmp_path),
+                "--repository",
+                "repo",
+                "--expected-matrix",
+                "[]",
+                "--job-result",
+                "success",
+            ]
+        )
+        == 0
+    )

@@ -23,7 +23,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-
 COUNT_FIELDS = ("passed", "failed", "skipped", "error", "timeout")
 TABLE_FIELDS = (
     "vendor",
@@ -98,9 +97,7 @@ def classify_status(
     if test_outcome == "failure":
         return "failed"
 
-    combined = {
-        field: accuracy[field] + performance[field] for field in COUNT_FIELDS
-    }
+    combined = {field: accuracy[field] + performance[field] for field in COUNT_FIELDS}
     if combined["failed"] or combined["error"] or combined["timeout"]:
         return "failed"
     if combined["passed"] and (combined["skipped"]):
@@ -259,9 +256,7 @@ def render_markdown(
                 job_result=job_result,
             )
         )
-    rows.extend(
-        record for backend, record in records.items() if backend not in seen
-    )
+    rows.extend(record for backend, record in records.items() if backend not in seen)
 
     lines = [
         f"# {_escape_cell(repository)}",
@@ -271,7 +266,9 @@ def render_markdown(
         "> `—` means that the result was not generated.",
         "",
         "| " + " | ".join(TABLE_FIELDS) + " |",
-        "| " + " | ".join("---:" if field == "ops" else "---" for field in TABLE_FIELDS) + " |",
+        "| "
+        + " | ".join("---:" if field == "ops" else "---" for field in TABLE_FIELDS)
+        + " |",
     ]
     for record in rows:
         lines.append(

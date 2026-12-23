@@ -742,13 +742,13 @@ deps:
 
 大多数后端使用完整的默认 daily 版本。不同运行时可能具有不同的
 版本基线：CANN 9.0.0 daily distribution 使用 `0.7.0.devYYYYMMDD`，CANN 9.2.1
-daily distribution 现在使用 `flagtree-ascend-cann9-2-1==0.8.0.dev20261221`。
+daily distribution 现在使用 `flagtree-ascend-cann9-2-1==0.8.0.dev20261222`。
 910B backend 的 FlagTree 升级使用该 daily wheel。Hosted release
 `flagtree==0.7.2+ascend3.5` 仍保留在 backend YAML 注释中，供后续回滚或显式
 重新启用。
 
 BW1000 当前在 DTK 26.10 runtime 镜像中使用 FlagOS daily index 的
-`flagtree-hcu-dtk2610==0.7.1.dev20261208`。
+`flagtree-hcu-dtk2610==0.7.1.dev20261222`。
 
 backend YAML 是 FlagTree 版本的唯一来源。升级 wheel 时需要修改对应 backend 的精确
 `version`，并确认制品存在于配置的 `index_url`。workflow-dispatch 页面不提供运行时

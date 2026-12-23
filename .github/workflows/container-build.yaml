@@ -311,7 +311,11 @@ jobs:
             vllm/nvidia | vllm/iluvatar)
               checks='import torch, flag_gems, vllm' ;;
             sglang/hygon)
-              checks='import torch, sglang' ;;
+              if [[ "${{ matrix.dockerfile }}" == *dtk26.10* ]]; then
+                checks='import importlib.metadata as md; import torch, triton, flag_gems, sglang; assert md.version("sglang") == "0.5.18+flagos"; assert md.version("sgl-kernel-shim") == "0.5.18"; assert md.version("compressed-tensors") == "0.17.0+flagos"; assert md.version("flagtree-hcu-dtk2610") == "0.7.1.dev20261222"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; assert torch.cuda.is_available(), "Hygon device is not available"; print("[hygon sglang dtk26.10] torch", torch.__version__, "triton", triton.__file__)'
+              else
+                checks='import torch, sglang'
+              fi ;;
             megatron/hygon)
               # Hygon's bundled flash_attn (flash_attn/flash_attn_triton.py) does a
               # module-level `import pytest`, reached through transformer_engine's

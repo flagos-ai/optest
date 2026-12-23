@@ -24,7 +24,6 @@ ENV UV_HTTP_TIMEOUT=600
 ARG SGLANG_VERSION=0.5.18
 ARG FLAGOS_VENDOR_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-mthreads/simple
 ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
-ARG FLAGTREE_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 ARG FLAGTREE_PIN=0.7.1.dev20261222
 ARG FLAGGEMS_PIN=5.6.0.dev20261216
@@ -41,7 +40,7 @@ RUN set -eux; \
     uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --no-deps \
-        --index-url "${FLAGTREE_INDEX_URL}" \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
         --allow-insecure-host resource.flagos.net \
         --target /opt/flagtree.new \
         "flagtree-mthreads-musa5-3-0==${FLAGTREE_PIN}"; \

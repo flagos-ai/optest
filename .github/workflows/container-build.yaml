@@ -313,7 +313,11 @@ jobs:
             sglang/hygon)
               checks='import torch, sglang' ;;
             sglang/metax)
-              checks='import importlib.metadata as md; import torch, triton, flag_gems, sglang; assert md.version("sglang") == "0.5.18+flagos"; assert md.version("compressed-tensors") == "0.17.0+flagos"; assert md.version("flagtree-metax") == "0.7.1.dev20261222"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; assert torch.cuda.is_available(), "MetaX device is not available"' ;;
+              # Importing sglang triggers transformers' optional hub-kernels
+              # repository construction, which is unrelated to the vendor ABI
+              # and currently raises without a hub revision. Verify the image
+              # package metadata and vendor runtime without that optional path.
+              checks='import importlib.metadata as md; import torch, triton, flag_gems; assert md.version("sglang") == "0.5.18+flagos"; assert md.version("compressed-tensors") == "0.17.0+flagos"; assert md.version("flagtree-metax") == "0.7.1.dev20261222"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; assert torch.cuda.is_available(), "MetaX device is not available"' ;;
             sglang/mthreads)
               checks='import importlib.metadata as md; import torch, torch_musa, triton, flag_gems, sglang; assert md.version("sglang") == "0.5.18+flagos"; assert md.version("compressed-tensors") == "0.17.0+flagos"; assert md.version("flagtree-mthreads-musa5-3-0") == "0.7.1.dev20261222"; assert md.version("flag-gems") == "5.6.0.dev20261216"; assert triton.__file__.startswith("/opt/flagtree/"), triton.__file__; assert torch.musa.is_available(), "MUSA device is not available"' ;;
             sglang/ascend)

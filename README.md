@@ -65,6 +65,16 @@ The target operator repository is expected to provide its own runtime and test
 dependencies, including torch, the operator library, pytest, and the plugins that
 provide options such as `--record` and `--collect-marks`.
 
+`--collect-marks` is collected once per run and reports, for every operator
+marker, the test files that declare it. Each per-operator pytest call then names
+only those files instead of the whole `tests/` or `benchmark/` directory. `-m
+<marker>` selects the same items either way, so the selection is unchanged,
+but a short operator no longer pays for importing and parametrizing every
+unrelated test module in the tree. An operator with no entry in that index --
+mark collection skipped (10 or fewer operators), a target repository without
+`--collect-marks` support, or a collection failure -- keeps the
+whole-directory command.
+
 ## Requirements
 
 The operator library under test must provide the following files and directorys.

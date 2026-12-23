@@ -42,6 +42,7 @@ TABLE_FIELDS = (
 STATUS_LABELS = {
     "passed": "✅ Passed",
     "failed": "❌ Failed",
+    "error": "❌ Error",
     "partial": "⚠️ Partial",
     "skipped": "⏭️ Skipped",
     "cancelled": "⏹️ Cancelled",
@@ -91,8 +92,11 @@ def classify_status(
     if job_status == "cancelled" or test_outcome == "cancelled":
         return "cancelled"
     if not summary_valid:
-        if job_status == "failure" or test_outcome == "failure":
-            return "failed"
+        if job_status in {"failure", "timed_out"} or test_outcome in {
+            "failure",
+            "timed_out",
+        }:
+            return "error"
         return "no_result"
     if test_outcome == "failure":
         return "failed"
@@ -128,10 +132,16 @@ def make_record(
     configured_vendor: str,
     job_status: str,
     test_outcome: str,
+    gpu_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the JSON record consumed by the aggregate summary job."""
     summary, summary_valid = _read_summary(summary_path)
     env = summary.get("env") if isinstance(summary.get("env"), dict) else {}
+    gpu_metadata = gpu_metadata if isinstance(gpu_metadata, dict) else {}
+
+    def metadata(name: str) -> Any:
+        return env.get(name) or gpu_metadata.get(name)
+
     accuracy = _counts(summary.get("accuracy_counts"))
     performance = _counts(summary.get("performance_counts"))
     status = classify_status(
@@ -149,12 +159,12 @@ def make_record(
 
     return {
         "repository": _text(repository),
-        "vendor": _text(env.get("vendor"), _text(configured_vendor)),
+        "vendor": _text(metadata("vendor"), _text(configured_vendor)),
         "backend": _text(backend),
-        "device": _text(env.get("device")),
-        "driver": _text(env.get("driver")),
-        "runtime": _text(env.get("runtime")),
-        "runtime_version": _text(env.get("runtime_version")),
+        "device": _text(metadata("device")),
+        "driver": _text(metadata("driver")),
+        "runtime": _text(metadata("runtime")),
+        "runtime_version": _text(metadata("runtime_version")),
         "flagtree": _text(flagtree_name),
         "flagtree_version": _text(flagtree_version),
         "ops": _text(summary.get("total_ops")),
@@ -190,6 +200,10 @@ def _escape_cell(value: Any) -> str:
 def _missing_record(
     *, repository: str, backend: str, vendor: str, job_result: str
 ) -> dict[str, Any]:
+    # A missing record is not enough evidence to call a backend failed: the
+    # matrix job may have completed successfully while artifact transfer was
+    # unavailable.  Failed backends write their own record in the always-run
+    # collection step and are classified there with the real job outcome.
     status = "cancelled" if job_result == "cancelled" else "no_result"
     record = {
         "repository": repository,
@@ -215,7 +229,7 @@ def _load_records(records_dir: Path) -> dict[str, dict[str, Any]]:
     records = {}
     if not records_dir.is_dir():
         return records
-    for path in sorted(records_dir.glob("*.json")):
+    for path in sorted(records_dir.rglob("*.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, TypeError, ValueError):

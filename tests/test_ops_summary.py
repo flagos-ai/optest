@@ -94,7 +94,23 @@ def test_counts_and_text_normalization():
                 "job_status": "failure",
                 "test_outcome": "failure",
             },
-            "failed",
+            "error",
+        ),
+        (
+            {
+                "summary_valid": False,
+                "job_status": "timed_out",
+                "test_outcome": "cancelled",
+            },
+            "cancelled",
+        ),
+        (
+            {
+                "summary_valid": False,
+                "job_status": "success",
+                "test_outcome": "timed_out",
+            },
+            "error",
         ),
         (
             {
@@ -178,6 +194,32 @@ def test_make_record_and_fallbacks(tmp_path):
         test_outcome="cancelled",
     )
     assert missing["result"] == "⏹️ Cancelled"
+    failed_missing = ops_summary.make_record(
+        summary_path=tmp_path / "missing-failed.json",
+        repository="repo",
+        backend="TX8110",
+        configured_vendor="TsingMicro",
+        job_status="failure",
+        test_outcome="failure",
+    )
+    assert failed_missing["result"] == "❌ Error"
+    failed_with_gpu_metadata = ops_summary.make_record(
+        summary_path=tmp_path / "missing-gpu.json",
+        repository="repo",
+        backend="TX8110",
+        configured_vendor="TsingMicro",
+        job_status="failure",
+        test_outcome="failure",
+        gpu_metadata={
+            "vendor": "tsingmicro",
+            "device": "TX8110",
+            "driver": "5.6.3",
+            "runtime": "torch",
+            "runtime_version": "2.3.0",
+        },
+    )
+    assert failed_with_gpu_metadata["device"] == "TX8110"
+    assert failed_with_gpu_metadata["driver"] == "5.6.3"
     malformed = tmp_path / "bad.json"
     _summary(malformed, valid=False)
     no_result = ops_summary.make_record(
@@ -227,6 +269,8 @@ def test_write_and_render_markdown(tmp_path):
     )
     records = tmp_path / "records"
     ops_summary.write_record(record, records / "h800.json")
+    nested_record = records / "nested" / "mtt.json"
+    ops_summary.write_record(record | {"backend": "MTT-S5000"}, nested_record)
     (records / "invalid.json").write_text("{", encoding="utf-8")
     text = ops_summary.render_markdown(
         repository="flagos-ai/Flag|Gems",

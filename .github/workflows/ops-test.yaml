@@ -27,6 +27,7 @@ name: ops-test
 run-name: ops-test_${{ inputs.repo }}
 
 permissions:
+  actions: write
   contents: read
 
 env:
@@ -826,6 +827,33 @@ jobs:
           if [ -n "${GPU_JSON}" ]; then
             echo "[GPU check] GPU availability check JSON:"
             echo "${GPU_JSON}"
+            # Preserve metadata even when the availability command exits
+            # nonzero after producing a valid JSON document. The summary step
+            # uses these values when the operator test has no summary.json.
+            printf '%s' "${GPU_JSON}" | python3 -c '
+          import json
+          import os
+          import sys
+
+          data = json.load(sys.stdin)
+          fields = {
+              "FLAGOS_GPU_VENDOR": data.get("vendor"),
+              "FLAGOS_GPU_DEVICE": data.get("device"),
+              "FLAGOS_GPU_DRIVER": data.get("driver"),
+              "FLAGOS_GPU_RUNTIME": data.get("runtime"),
+              "FLAGOS_GPU_RUNTIME_VERSION": data.get("runtime_version"),
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              for name, value in fields.items():
+                  value = "" if value is None else str(value)
+                  if "\n" in value or "\r" in value:
+                      raise SystemExit(f"[GPU check] ERROR: invalid newline in {name}")
+                  env_file.write(f"{name}={value}\n")
+                  display_value = value or "<unknown>"
+                  print(f"[GPU check] Exported {name}={display_value}")
+          '
+          else
+            echo "[GPU check] Metadata unavailable; GPU check returned no JSON."
           fi
           if [ -n "${{ matrix.test_gpus }}" ]; then
             # A backend can deliberately override the detected GPUs. The check
@@ -871,33 +899,6 @@ jobs:
             echo "[GPU check] KunLunXin skips GPU 0; using GPUs: ${AVAILABLE_GPUS}"
           fi
           echo "AVAILABLE_GPUS=${AVAILABLE_GPUS}" >> "$GITHUB_ENV"
-          if [ "${GPU_RC}" -eq 0 ]; then
-            printf '%s' "${GPU_JSON}" | python3 -c '
-          import json
-          import os
-          import sys
-
-          data = json.load(sys.stdin)
-          fields = {
-              "FLAGOS_GPU_VENDOR": data.get("vendor"),
-              "FLAGOS_GPU_DEVICE": data.get("device"),
-              "FLAGOS_GPU_DRIVER": data.get("driver"),
-              "FLAGOS_GPU_RUNTIME": data.get("runtime"),
-              "FLAGOS_GPU_RUNTIME_VERSION": data.get("runtime_version"),
-          }
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              for name, value in fields.items():
-                  value = "" if value is None else str(value)
-                  if "\n" in value or "\r" in value:
-                      raise SystemExit(f"[GPU check] ERROR: invalid newline in {name}")
-                  env_file.write(f"{name}={value}\n")
-                  display_value = value or "<unknown>"
-                  print(f"[GPU check] Exported {name}={display_value}")
-          '
-          else
-            echo "[GPU check] Metadata unavailable; GPU environment variables were not exported."
-          fi
-
       - name: Install target repository and dependencies
         env: ${{ fromJSON(matrix.test_env) }}
         shell: bash --login -e -o pipefail {0}
@@ -1219,8 +1220,18 @@ jobs:
               configured_vendor="${{ matrix.vendor }}",
               job_status=os.environ.get("JOB_STATUS", ""),
               test_outcome=os.environ.get("TEST_OUTCOME", ""),
+              gpu_metadata={
+                  "vendor": os.environ.get("FLAGOS_GPU_VENDOR"),
+                  "device": os.environ.get("FLAGOS_GPU_DEVICE"),
+                  "driver": os.environ.get("FLAGOS_GPU_DRIVER"),
+                  "runtime": os.environ.get("FLAGOS_GPU_RUNTIME"),
+                  "runtime_version": os.environ.get("FLAGOS_GPU_RUNTIME_VERSION"),
+              },
           )
-          record_path = Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd())) / "ops-test-summary.json"
+          record_path = (
+              Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd()))
+              / "ops-test-summary-${{ matrix.name }}.json"
+          )
           write_record(record, record_path)
           print(f"[Test summary] Result: {record['result']}")
 
@@ -1234,9 +1245,9 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
           name: ops-test-summary-${{ needs.prepare.outputs.library_name }}-${{ matrix.name }}
-          path: ${{ github.workspace }}/ops-test-summary.json
+          path: ${{ github.workspace }}/ops-test-summary-${{ matrix.name }}.json
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 1
 
       - name: Package results
         run: |
@@ -1315,7 +1326,7 @@ jobs:
   # backend matrix job has finished. Missing records remain visible as a row so
   # cancellation and infrastructure failures are not mistaken for success.
   summary:
-    name: Render ops-test summary
+    name: Render summary
     needs: [prepare, test-container]
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -1327,7 +1338,7 @@ jobs:
       - name: Checkout optest workflow source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Download backend summary records
+      - name: Download temporary summary records
         continue-on-error: true
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
         with:
@@ -1342,3 +1353,19 @@ jobs:
             --repository "${TARGET_REPOSITORY}" \
             --expected-matrix "${EXPECTED_MATRIX}" \
             --job-result "${TEST_JOB_RESULT}" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Remove temporary summary artifacts
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.name | startswith("ops-test-summary-")) | .id' \
+            | while read -r artifact_id; do
+                [ -n "${artifact_id}" ] || continue
+                gh api --method DELETE \
+                  "repos/${GH_REPO}/actions/artifacts/${artifact_id}"
+              done

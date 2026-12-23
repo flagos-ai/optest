@@ -124,7 +124,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "MTT-S5000",
                 "PPU-ZW810E",
                 "P800",
-                "S60",
             },
         )
         workflow_text = (ROOT / ".github/workflows/ops-test.yaml").read_text(
@@ -242,7 +241,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2",
         )
         self.assertEqual(
-            flaggems_vllm_by_name["S60"]["container_image"],
+            self.repos["repos"]["FlagGems-vllm"]["container_images"]["S60"],
             "harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b",
         )
         # FlagGems-vllm no longer disables the FlagTree re-pin for these two
@@ -273,9 +272,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856",
         )
 
-        flaggems_sglang = self.build_matrix("FlagGems-sglang", vendors="Enflame")
         self.assertEqual(
-            flaggems_sglang["include"][0]["container_image"],
+            self.repos["repos"]["FlagGems-sglang"]["container_images"]["S60"],
             "harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.04:20261208-78d2071b",
         )
 
@@ -285,10 +283,13 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         self.assertLessEqual(configured_repos, probed_repos)
 
-    def test_flagattention_enables_s60_backend(self):
-        config = self.repos["repos"]["FlagAttention"]
-
-        self.assertTrue(config["backends"]["S60"]["enabled"])
+    def test_s60_backend_is_disabled_for_all_repositories(self):
+        for repo, config in self.repos["repos"].items():
+            with self.subTest(repo=repo):
+                self.assertFalse(config["backends"].get("S60", {}).get("enabled"))
+                self.assertEqual(
+                    self.build_matrix(repo, vendors="Enflame")["include"], []
+                )
 
     def test_flagattention_mirrors_flaggems_vllm_container_images(self):
         flagattention = self.repos["repos"]["FlagAttention"]
@@ -1143,7 +1144,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         backend["name"]: backend for backend in matrix["include"]
                     }
                     self.assertIn("P800", backends)
-                    self.assertIn("S60", backends)
+                    self.assertNotIn("S60", backends)
                     ppu = next(
                         backend
                         for backend in matrix["include"]
@@ -1156,10 +1157,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     self.assertEqual(
                         backends["P800"]["container_image"],
                         "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-kunlunxin-xre5.37.1:2.2.0-0.2.3",
-                    )
-                    self.assertEqual(
-                        backends["S60"]["container_image"],
-                        "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b",
                     )
 
     def test_matrix_sets_persistent_per_vendor_cache(self):

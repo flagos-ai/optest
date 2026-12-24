@@ -53,6 +53,7 @@ container/
     enflame-s60-tops1.9.29.Dockerfile         # empty FlagOS vllm (+flagos wheel)
   sglang/
     hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheels: sglang 0.5.18+flagos
+    hygon-bw1000-dtk26.10.Dockerfile          # DTK 26.10 SGLang image
     enflame-s60-tops1.9.29.Dockerfile         # seed: blocked on flagos-pypi-enflame sglang wheels
   megatron/
     hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheel: megatron-core[rl] 0.18.2
@@ -394,10 +395,11 @@ RUN uv pip install \
         "flag-gems==${FLAGGEMS_PIN}"
 ```
 
-Applied on the vLLM images only (hygon, mthreads, thead, ascend, enflame). The
-hygon and enflame sglang / megatron images carry the FlagTree overlay above
-(`flagtree-hcu` / `flagtree-enflame`) but keep the base FlagGems — only the vLLM
-images re-pin `flag-gems`. See `AGENTS.md` ("FlagGems overlay").
+Applied on the vLLM images (hygon, mthreads, thead, ascend, enflame) and the
+Hygon DTK 26.10 SGLang image. The older Hygon DTK 26.04 and Enflame SGLang /
+Megatron images carry the FlagTree overlay above (`flagtree-hcu` /
+`flagtree-enflame`) but keep the base FlagGems. See `AGENTS.md` ("FlagGems
+overlay").
 
 ## Published image location
 
@@ -459,11 +461,11 @@ For repos that override per-backend images in `repos.yaml`
   `sgl-kernel-shim`, so it builds only once FlagOS publishes them. The enflame
   sglang image is kept as a ready seed; see its Dockerfile header for the exact
   blocker and the pins to confirm.
-- The vLLM images (hygon, mthreads, thead, ascend, enflame) also re-pin FlagGems
-  to `flag-gems==5.5.0.dev20261206` on top of the base (see "Pinned FlagGems
-  overlay"); the hygon and enflame sglang / megatron images carry the FlagTree
-  overlay (hygon `flagtree-hcu`, enflame `flagtree-enflame`) but keep the base
-  FlagGems. The overlays track the latest FlagOS daily builds on
+- The vLLM images (hygon, mthreads, thead, ascend, enflame) and Hygon DTK 26.10
+  SGLang image also re-pin FlagGems to `flag-gems==5.5.0.dev20261206` on top of
+  the base (see "Pinned FlagGems overlay"); the older Hygon DTK 26.04 and Enflame
+  SGLang / Megatron images carry the FlagTree overlay (`flagtree-hcu`,
+  `flagtree-enflame`) but keep the base FlagGems. The overlays track the latest FlagOS daily builds on
   `resource.flagos.net`: FlagTree `0.7.1.dev20261207` (ascend's
   `flagtree-ascend-cann9-2-1` is `0.7.0.dev20261207`) and FlagGems
   `5.5.0.dev20261206`.

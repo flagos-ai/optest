@@ -23,7 +23,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-COUNT_FIELDS = ("passed", "failed", "skipped", "error", "timeout")
+COUNT_FIELDS = ("passed", "failed", "skipped", "not_found", "error", "timeout")
 TABLE_FIELDS = (
     "vendor",
     "backend",
@@ -40,10 +40,9 @@ TABLE_FIELDS = (
     "result",
 )
 STATUS_LABELS = {
-    "passed": "✅ Passed",
-    "failed": "❌ Failed",
-    "error": "❌ Error",
-    "partial": "⚠️ Partial",
+    "success": "✅ Passed",
+    "failure": "❌ Failed",
+    "timed_out": "⏱️ Timed out",
     "skipped": "⏭️ Skipped",
     "cancelled": "⏹️ Cancelled",
     "no_result": "❔ No result",
@@ -59,7 +58,7 @@ def _text(value: Any, default: str = "—") -> str:
 
 
 def _counts(value: Any) -> dict[str, int]:
-    """Normalize a summary count mapping to the five displayed categories."""
+    """Normalize a summary count mapping to the displayed categories."""
     if not isinstance(value, dict):
         return dict.fromkeys(COUNT_FIELDS, 0)
     result = {}
@@ -73,55 +72,20 @@ def _counts(value: Any) -> dict[str, int]:
 
 
 def _format_counts(value: Any) -> str:
-    """Format counts as passed/failed/skipped/error/timeout."""
+    """Format counts in the documented table order."""
     counts = _counts(value)
     if not isinstance(value, dict):
         return "—"
     return "/".join(str(counts[field]) for field in COUNT_FIELDS)
 
 
-def classify_status(
-    *,
-    summary_valid: bool,
-    job_status: str,
-    test_outcome: str,
-    accuracy: dict[str, int],
-    performance: dict[str, int],
-) -> str:
-    """Return the compact display status for one backend result."""
-    if job_status == "cancelled" or test_outcome == "cancelled":
-        return "cancelled"
-    if not summary_valid:
-        if job_status in {"failure", "timed_out"} or test_outcome in {
-            "failure",
-            "timed_out",
-        }:
-            return "error"
-        return "no_result"
-    if test_outcome == "failure":
-        return "failed"
-
-    combined = {field: accuracy[field] + performance[field] for field in COUNT_FIELDS}
-    if combined["failed"] or combined["error"] or combined["timeout"]:
-        return "failed"
-    if combined["passed"] and (combined["skipped"]):
-        return "partial"
-    if combined["passed"]:
-        return "passed"
-    if combined["skipped"]:
-        return "skipped"
-    return "skipped"
-
-
-def _read_summary(path: Path) -> tuple[dict[str, Any], bool]:
+def _read_summary(path: Path) -> dict[str, Any]:
     """Read a scheduler summary, treating missing or malformed files as absent."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, TypeError, ValueError):
-        return {}, False
-    if not isinstance(data, dict):
-        return {}, False
-    return data, True
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def make_record(
@@ -131,26 +95,15 @@ def make_record(
     backend: str,
     configured_vendor: str,
     job_status: str,
-    test_outcome: str,
     gpu_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the JSON record consumed by the aggregate summary job."""
-    summary, summary_valid = _read_summary(summary_path)
+    summary = _read_summary(summary_path)
     env = summary.get("env") if isinstance(summary.get("env"), dict) else {}
     gpu_metadata = gpu_metadata if isinstance(gpu_metadata, dict) else {}
 
     def metadata(name: str) -> Any:
         return env.get(name) or gpu_metadata.get(name)
-
-    accuracy = _counts(summary.get("accuracy_counts"))
-    performance = _counts(summary.get("performance_counts"))
-    status = classify_status(
-        summary_valid=summary_valid,
-        job_status=job_status,
-        test_outcome=test_outcome,
-        accuracy=accuracy,
-        performance=performance,
-    )
 
     flagtree_version = env.get("flagtree")
     flagtree_name = env.get("flagtree_name")
@@ -171,8 +124,7 @@ def make_record(
         "accuracy": _format_counts(summary.get("accuracy_counts")),
         "performance": _format_counts(summary.get("performance_counts")),
         "duration": _text(summary.get("total_duration")),
-        "result": STATUS_LABELS[status],
-        "summary_valid": summary_valid,
+        "result": STATUS_LABELS.get(job_status, STATUS_LABELS["no_result"]),
     }
 
 
@@ -197,32 +149,12 @@ def _escape_cell(value: Any) -> str:
     )
 
 
-def _missing_record(
-    *, repository: str, backend: str, vendor: str, job_result: str
-) -> dict[str, Any]:
-    # A missing record is not enough evidence to call a backend failed: the
-    # matrix job may have completed successfully while artifact transfer was
-    # unavailable.  Failed backends write their own record in the always-run
-    # collection step and are classified there with the real job outcome.
-    status = "cancelled" if job_result == "cancelled" else "no_result"
-    record = {
+def _missing_record(*, repository: str, backend: str, vendor: str) -> dict[str, Any]:
+    return {
         "repository": repository,
         "vendor": _text(vendor),
         "backend": _text(backend),
-        "device": "—",
-        "driver": "—",
-        "runtime": "—",
-        "runtime_version": "—",
-        "flagtree": "—",
-        "flagtree_version": "—",
-        "ops": "—",
-        "accuracy": "—",
-        "performance": "—",
-        "duration": "—",
-        "result": STATUS_LABELS[status],
-        "summary_valid": False,
     }
-    return record
 
 
 def _load_records(records_dir: Path) -> dict[str, dict[str, Any]]:
@@ -244,7 +176,8 @@ def render_markdown(
     repository: str,
     records_dir: Path,
     expected_matrix: dict[str, Any],
-    job_result: str,
+    library_name: str,
+    job_results: dict[str, str | None],
 ) -> str:
     """Render one repository heading and one compact horizontal table."""
     records = _load_records(records_dir)
@@ -267,7 +200,6 @@ def render_markdown(
                 repository=repository,
                 backend=backend,
                 vendor=str(item.get("vendor") or ""),
-                job_result=job_result,
             )
         )
     rows.extend(record for backend, record in records.items() if backend not in seen)
@@ -276,8 +208,9 @@ def render_markdown(
         f"# {_escape_cell(repository)}",
         "",
         "> `accuracy` / `performance` format: "
-        "`passed / failed / skipped / error / timeout`.",
-        "> `—` means that the result was not generated.",
+        "`passed / failed / skipped / not_found / error / timeout`.",
+        "> `result` is the GitHub Actions backend job conclusion.",
+        "> `—` means that the field is unavailable.",
         "",
         "| " + " | ".join(TABLE_FIELDS) + " |",
         "| "
@@ -285,6 +218,13 @@ def render_markdown(
         + " |",
     ]
     for record in rows:
+        conclusion = job_results.get(f"{library_name} ({record['backend']})")
+        result = (
+            STATUS_LABELS.get(conclusion, _text(conclusion))
+            if conclusion
+            else record.get("result", STATUS_LABELS["no_result"])
+        )
+        record = record | {"result": result}
         lines.append(
             "| "
             + " | ".join(_escape_cell(record.get(field)) for field in TABLE_FIELDS)
@@ -304,13 +244,13 @@ def _parser() -> argparse.ArgumentParser:
     record.add_argument("--backend", required=True)
     record.add_argument("--configured-vendor", default="")
     record.add_argument("--job-status", default="")
-    record.add_argument("--test-outcome", default="")
 
     render = commands.add_parser("render")
     render.add_argument("--records-dir", type=Path, required=True)
     render.add_argument("--repository", required=True)
     render.add_argument("--expected-matrix", required=True)
-    render.add_argument("--job-result", default="")
+    render.add_argument("--library-name", required=True)
+    render.add_argument("--job-results", type=json.loads, default="{}")
     return parser
 
 
@@ -323,7 +263,6 @@ def main(argv: list[str] | None = None) -> int:
             backend=args.backend,
             configured_vendor=args.configured_vendor,
             job_status=args.job_status,
-            test_outcome=args.test_outcome,
         )
         write_record(record, args.output)
         return 0
@@ -339,7 +278,8 @@ def main(argv: list[str] | None = None) -> int:
             repository=args.repository,
             records_dir=args.records_dir,
             expected_matrix=expected,
-            job_result=args.job_result,
+            library_name=args.library_name,
+            job_results=args.job_results,
         ),
         end="",
     )

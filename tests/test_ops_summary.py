@@ -4,8 +4,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "ops_summary", ROOT / ".github/scripts/ops_summary.py"
@@ -52,121 +50,12 @@ def test_counts_and_text_normalization():
         "passed": 2,
         "failed": 0,
         "skipped": 0,
+        "not_found": 0,
         "error": 0,
         "timeout": 0,
     }
     assert ops_summary._format_counts(None) == "—"
-    assert ops_summary._format_counts({"passed": 1}) == "1/0/0/0/0"
-    assert (
-        ops_summary.classify_status(
-            summary_valid=True,
-            job_status="success",
-            test_outcome="success",
-            accuracy={key: 0 for key in ops_summary.COUNT_FIELDS},
-            performance={key: 0 for key in ops_summary.COUNT_FIELDS},
-        )
-        == "skipped"
-    )
-
-
-@pytest.mark.parametrize(
-    ("kwargs", "expected"),
-    [
-        (
-            {
-                "summary_valid": True,
-                "job_status": "cancelled",
-                "test_outcome": "success",
-            },
-            "cancelled",
-        ),
-        (
-            {
-                "summary_valid": True,
-                "job_status": "success",
-                "test_outcome": "cancelled",
-            },
-            "cancelled",
-        ),
-        (
-            {
-                "summary_valid": False,
-                "job_status": "failure",
-                "test_outcome": "failure",
-            },
-            "error",
-        ),
-        (
-            {
-                "summary_valid": False,
-                "job_status": "timed_out",
-                "test_outcome": "cancelled",
-            },
-            "cancelled",
-        ),
-        (
-            {
-                "summary_valid": False,
-                "job_status": "success",
-                "test_outcome": "timed_out",
-            },
-            "error",
-        ),
-        (
-            {
-                "summary_valid": False,
-                "job_status": "success",
-                "test_outcome": "success",
-            },
-            "no_result",
-        ),
-        (
-            {"summary_valid": True, "job_status": "success", "test_outcome": "failure"},
-            "failed",
-        ),
-        (
-            {
-                "summary_valid": True,
-                "job_status": "success",
-                "test_outcome": "success",
-                "accuracy": {"passed": 1, "skipped": 1},
-                "performance": {},
-            },
-            "partial",
-        ),
-        (
-            {
-                "summary_valid": True,
-                "job_status": "success",
-                "test_outcome": "success",
-                "accuracy": {"passed": 1},
-                "performance": {},
-            },
-            "passed",
-        ),
-        (
-            {
-                "summary_valid": True,
-                "job_status": "success",
-                "test_outcome": "success",
-                "accuracy": {"skipped": 1},
-                "performance": {},
-            },
-            "skipped",
-        ),
-    ],
-)
-def test_classify_status(kwargs, expected):
-    accuracy = {key: 0 for key in ops_summary.COUNT_FIELDS}
-    performance = {key: 0 for key in ops_summary.COUNT_FIELDS}
-    accuracy.update(kwargs.pop("accuracy", {}))
-    performance.update(kwargs.pop("performance", {}))
-    assert (
-        ops_summary.classify_status(
-            accuracy=accuracy, performance=performance, **kwargs
-        )
-        == expected
-    )
+    assert ops_summary._format_counts({"passed": 1}) == "1/0/0/0/0/0"
 
 
 def test_make_record_and_fallbacks(tmp_path):
@@ -178,12 +67,11 @@ def test_make_record_and_fallbacks(tmp_path):
         backend="H800",
         configured_vendor="Nvidia",
         job_status="success",
-        test_outcome="success",
     )
     assert record["device"] == "H800"
     assert record["flagtree"] == "flagtree-nvidia"
-    assert record["accuracy"] == "2/1/0/0/0"
-    assert record["result"] == "❌ Failed"
+    assert record["accuracy"] == "2/1/0/0/0/0"
+    assert record["result"] == "✅ Passed"
 
     missing = ops_summary.make_record(
         summary_path=tmp_path / "missing.json",
@@ -191,7 +79,6 @@ def test_make_record_and_fallbacks(tmp_path):
         backend="C550",
         configured_vendor="Metax",
         job_status="cancelled",
-        test_outcome="cancelled",
     )
     assert missing["result"] == "⏹️ Cancelled"
     failed_missing = ops_summary.make_record(
@@ -200,16 +87,14 @@ def test_make_record_and_fallbacks(tmp_path):
         backend="TX8110",
         configured_vendor="TsingMicro",
         job_status="failure",
-        test_outcome="failure",
     )
-    assert failed_missing["result"] == "❌ Error"
+    assert failed_missing["result"] == "❌ Failed"
     failed_with_gpu_metadata = ops_summary.make_record(
         summary_path=tmp_path / "missing-gpu.json",
         repository="repo",
         backend="TX8110",
         configured_vendor="TsingMicro",
         job_status="failure",
-        test_outcome="failure",
         gpu_metadata={
             "vendor": "tsingmicro",
             "device": "TX8110",
@@ -228,9 +113,9 @@ def test_make_record_and_fallbacks(tmp_path):
         backend="C550",
         configured_vendor="Metax",
         job_status="success",
-        test_outcome="success",
     )
-    assert no_result["result"] == "❔ No result"
+    assert no_result["result"] == "✅ Passed"
+    assert no_result["accuracy"] == "—"
     _summary(summary, counts={"passed": 1})
     data = json.loads(summary.read_text(encoding="utf-8"))
     data["env"].pop("flagtree_name")
@@ -241,7 +126,6 @@ def test_make_record_and_fallbacks(tmp_path):
         backend="H800",
         configured_vendor="Nvidia",
         job_status="success",
-        test_outcome="success",
     )
     assert fallback["flagtree"] == "flagtree"
     summary.write_text("[]", encoding="utf-8")
@@ -251,9 +135,8 @@ def test_make_record_and_fallbacks(tmp_path):
         backend="H800",
         configured_vendor="Nvidia",
         job_status="success",
-        test_outcome="success",
     )
-    assert invalid_root["result"] == "❔ No result"
+    assert invalid_root["ops"] == "—"
 
 
 def test_write_and_render_markdown(tmp_path):
@@ -265,7 +148,6 @@ def test_write_and_render_markdown(tmp_path):
         backend="H800",
         configured_vendor="Nvidia",
         job_status="success",
-        test_outcome="success",
     )
     records = tmp_path / "records"
     ops_summary.write_record(record, records / "h800.json")
@@ -283,23 +165,38 @@ def test_write_and_render_markdown(tmp_path):
                 "invalid item",
             ]
         },
-        job_result="failure",
+        library_name="FlagGems",
+        job_results={
+            "FlagGems (H800)": "failure",
+            "FlagGems (C550)": "timed_out",
+            "FlagGems (MTT-S5000)": None,
+        },
     )
     assert "# flagos-ai/Flag\\|Gems" in text
     assert "| vendor | backend | device |" in text
     assert "| nvidia | H800 | H800 |" in text
-    assert "| Metax | C550 | — |" in text
+    rows = {
+        line.split(" | ")[1]: line
+        for line in text.splitlines()
+        if line.startswith("| ")
+    }
+    assert rows["H800"].endswith("| ❌ Failed |")
+    assert rows["C550"].endswith("| ⏱️ Timed out |")
+    assert rows["MTT-S5000"].endswith("| ✅ Passed |")
+    assert "passed / failed / skipped / not_found / error / timeout" in text
     assert ops_summary.render_markdown(
         repository="repo",
         records_dir=tmp_path / "absent",
         expected_matrix={"include": "invalid"},
-        job_result="success",
+        library_name="FlagGems",
+        job_results={},
     ).endswith("\n")
     assert ops_summary.render_markdown(
         repository="repo",
         records_dir=tmp_path / "absent",
         expected_matrix={"include": [{}]},
-        job_result="success",
+        library_name="FlagGems",
+        job_results={},
     ).endswith("\n")
 
 
@@ -323,8 +220,6 @@ def test_cli_record_and_render(tmp_path, capsys):
                 "Nvidia",
                 "--job-status",
                 "success",
-                "--test-outcome",
-                "success",
             ]
         )
         == 0
@@ -340,13 +235,15 @@ def test_cli_record_and_render(tmp_path, capsys):
                 "repo",
                 "--expected-matrix",
                 "bad-json",
-                "--job-result",
-                "cancelled",
+                "--library-name",
+                "FlagGems",
+                "--job-results",
+                '{"FlagGems (H800)":"cancelled"}',
             ]
         )
         == 0
     )
-    assert "# repo" in capsys.readouterr().out
+    assert "| ⏹️ Cancelled |" in capsys.readouterr().out
     assert (
         ops_summary.main(
             [
@@ -357,9 +254,60 @@ def test_cli_record_and_render(tmp_path, capsys):
                 "repo",
                 "--expected-matrix",
                 "[]",
-                "--job-result",
-                "success",
+                "--library-name",
+                "FlagGems",
             ]
         )
         == 0
     )
+
+
+def test_render_replays_backend_job_and_scheduler_results(tmp_path):
+    summary = tmp_path / "summary.json"
+    _summary(summary)
+    data = json.loads(summary.read_text(encoding="utf-8"))
+    data.update(
+        total_ops=249,
+        total_duration="2:14:03",
+        accuracy_counts={
+            "passed": 189,
+            "failed": 14,
+            "skipped": 36,
+            "not_found": 9,
+            "error": 1,
+        },
+        performance_counts={
+            "passed": 169,
+            "failed": 10,
+            "skipped": 48,
+            "not_found": 20,
+            "timeout": 2,
+        },
+    )
+    summary.write_text(json.dumps(data), encoding="utf-8")
+    records = tmp_path / "records"
+    ops_summary.write_record(
+        ops_summary.make_record(
+            summary_path=summary,
+            repository="flagos-ai/FlagGems-vllm",
+            backend="C550",
+            configured_vendor="metax",
+            job_status="success",
+        ),
+        records / "c550.json",
+    )
+    text = ops_summary.render_markdown(
+        repository="flagos-ai/FlagGems-vllm",
+        records_dir=records,
+        expected_matrix={
+            "include": [{"name": "C550"}, {"name": "910B"}, {"name": "H800"}]
+        },
+        library_name="FlagGems-vllm",
+        job_results={
+            "FlagGems-vllm (C550)": "success",
+            "FlagGems-vllm (910B)": "failure",
+        },
+    )
+    assert "| 249 | 189/14/36/9/1/0 | 169/10/48/20/0/2 | 2:14:03 | ✅ Passed |" in text
+    assert "| 910B | — | — | — | — | — | — | — | — | — | — | ❌ Failed |" in text
+    assert "| H800 | — | — | — | — | — | — | — | — | — | — | ❔ No result |" in text

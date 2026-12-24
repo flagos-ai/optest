@@ -1184,7 +1184,6 @@ jobs:
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
-          TEST_OUTCOME: ${{ steps.run-ops-tests.outcome }}
         shell: python3 {0}
         run: |
           import json
@@ -1222,7 +1221,6 @@ jobs:
               backend="${{ matrix.name }}",
               configured_vendor="${{ matrix.vendor }}",
               job_status=os.environ.get("JOB_STATUS", ""),
-              test_outcome=os.environ.get("TEST_OUTCOME", ""),
               gpu_metadata={
                   "vendor": os.environ.get("FLAGOS_GPU_VENDOR"),
                   "device": os.environ.get("FLAGOS_GPU_DEVICE"),
@@ -1236,7 +1234,7 @@ jobs:
               / "ops-test-summary-${{ matrix.name }}.json"
           )
           write_record(record, record_path)
-          print(f"[Test summary] Result: {record['result']}")
+          print(f"[Test summary] Record: {json.dumps(record, ensure_ascii=False)}")
 
           if total_ops and total_duration:
               with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
@@ -1335,7 +1333,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPECTED_MATRIX: ${{ needs.prepare.outputs.matrix_container }}
-      TEST_JOB_RESULT: ${{ needs.test-container.result }}
+      LIBRARY_NAME: ${{ needs.prepare.outputs.library_name }}
       TARGET_REPOSITORY: ${{ needs.prepare.outputs.target_repo }}
     steps:
       - name: Checkout optest workflow source
@@ -1350,12 +1348,22 @@ jobs:
           merge-multiple: true
 
       - name: Write repository summary table
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          if ! job_results=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | {key: .name, value: .conclusion}' | jq -cs 'from_entries'); then
+            echo "::warning::Could not fetch final backend job conclusions"
+            job_results='{}'
+          fi
           python3 .github/scripts/ops_summary.py render \
             --records-dir "${RUNNER_TEMP}/ops-test-summary" \
             --repository "${TARGET_REPOSITORY}" \
             --expected-matrix "${EXPECTED_MATRIX}" \
-            --job-result "${TEST_JOB_RESULT}" >> "${GITHUB_STEP_SUMMARY}"
+            --library-name "${LIBRARY_NAME}" \
+            --job-results "${job_results}" >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Remove temporary summary artifacts
         if: always()

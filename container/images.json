@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T02:12:03Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488553026",
+  "generated_at": "2026-12-24T02:14:42Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552693",
   "images": [
     {
       "app": "vllm",
@@ -99,6 +99,20 @@
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552570",
       "tag": "20261224-0be8caf2",
       "vendor": "metax"
+    },
+    {
+      "app": "sglang",
+      "backend": "MTT-S5000",
+      "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-mthreads-musa5.3.0:2.3.0",
+      "built_at": "2026-12-24T02:11:14Z",
+      "commit": "0be8caf242f2015adbb8983768365aa078904367",
+      "digest": "sha256:0268f22f4b1a436eefb5ebdf51cbe0b975232638183eac0f5169161e0392eb4c",
+      "dockerfile": "container/sglang/mthreads-mtt-s5000-musa5.3.0.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-mthreads-mtt-s5000-musa5.3.0:20261224-0be8caf2",
+      "image_tag_stem": "sglang0.5.18-mthreads-mtt-s5000-musa5.3.0",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552693",
+      "tag": "20261224-0be8caf2",
+      "vendor": "mthreads"
     }
   ],
   "schema_version": 2

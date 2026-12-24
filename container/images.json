@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T02:19:01Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51489353423",
+  "generated_at": "2026-12-24T05:54:07Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51521438194",
   "images": [
     {
       "app": "vllm",
@@ -104,14 +104,14 @@
       "app": "sglang",
       "backend": "C550",
       "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0",
-      "built_at": "2026-12-24T02:09:14Z",
-      "commit": "0be8caf242f2015adbb8983768365aa078904367",
-      "digest": "sha256:93658456579502264dbd484b0302302baac22311f2410bf79905d40ffaf931a4",
+      "built_at": "2026-12-24T05:53:34Z",
+      "commit": "82731507874efd9a23d5d276c862699c62a5ca18",
+      "digest": "sha256:0a7e3e6e1fd32297a4e6a5196847d01e675a2fb3b694716f1024dba9ada093e4",
       "dockerfile": "container/sglang/metax-c550-maca3.10.1.11.Dockerfile",
-      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-metax-c550-maca3.10.1.11:20261224-0be8caf2",
+      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-metax-c550-maca3.10.1.11:20261224-82731507",
       "image_tag_stem": "sglang0.5.18-metax-c550-maca3.10.1.11",
-      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552570",
-      "tag": "20261224-0be8caf2",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51521438194",
+      "tag": "20261224-82731507",
       "vendor": "metax"
     },
     {

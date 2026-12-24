@@ -104,10 +104,10 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "BI-V150": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-iluvatar-corex4.5.0:2.2.0-0.2.3",
                 "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0",
                 "P800": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-kunlunxin-xre5.37.1:2.2.0-0.2.3",
-                "910B": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-ascend-cann9.0.0:2.2.0-0.2.3",
-                "C550": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-metax-maca3.8.1.3:2.2.0-0.2.3",
-                "MTT-S5000": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-mthreads-musa5.2.0:2.2.0-0.2.3",
-                "S60": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b",
+                "910B": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-ascend-910b-cann9.2.1:20261224-47a18610",
+                "C550": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-metax-c550-maca3.10.1.11:20261224-47a18610",
+                "MTT-S5000": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-mthreads-mtt-s5000-musa5.3.0:20261224-47a18610",
+                "S60": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261224-47a18610",
             },
         )
         enabled = {
@@ -484,34 +484,26 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn("flagtree_version", build_matrix["run"])
 
     def test_older_app_images_skip_incompatible_flagtree_upgrades(self):
-        excluded_packages = {
-            "BW1000": "flagtree-hcu-dtk2610",
-            "MTT-S5000": "flagtree-mthreads-musa5-3-0",
-        }
         for repo_name in ("FlagGems-sglang", "FlagTrain"):
             config = self.repos["repos"][repo_name]
-            self.assertEqual(
-                config["deps"],
-                {
-                    name: {package: {"enabled": False}}
-                    for name, package in excluded_packages.items()
-                },
-            )
             matrix = self.build_matrix(repo_name)
             by_name = {backend["name"]: backend for backend in matrix["include"]}
-            for name in excluded_packages:
+            for name, old_runtime, package in (
+                ("BW1000", "dtk26.04", "flagtree-hcu-dtk2610"),
+                ("MTT-S5000", "musa5.2.0", "flagtree-mthreads-musa5-3-0"),
+            ):
                 with self.subTest(repo=repo_name, backend=name):
-                    self.assertTrue(config["backends"][name]["enabled"])
-                    self.assertEqual(
-                        by_name[name]["container_image"],
-                        config["container_images"][name],
+                    image = config["container_images"][name]
+                    self.assertEqual(by_name[name]["container_image"], image)
+                    expected = (
+                        ["flag-gems"] if old_runtime in image else [package, "flag-gems"]
                     )
                     self.assertEqual(
                         [
                             dep["package_name"]
                             for dep in self.upgrade_deps(by_name[name])
                         ],
-                        ["flag-gems"],
+                        expected,
                     )
             self.assertEqual(
                 [dep["package_name"] for dep in self.upgrade_deps(by_name["910B"])],

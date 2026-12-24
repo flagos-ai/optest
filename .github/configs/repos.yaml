@@ -162,7 +162,7 @@ repos:
     # sglang ships its own images per backend, so this repo OVERRIDES the shared
     # backend defaults. Keep only backends enabled below.
     container_images:
-      910B: harbor.baai.ac.cn/flaggems/sglang0.5.18-ascend-910b-cann9.2.1:20261224-0be8caf2
+      910B: harbor.baai.ac.cn/flaggems/sglang0.5.18-ascend-910b-cann9.2.1:20261224-27265924
       BI-V150: harbor.baai.ac.cn/flagos-app/sglang0.5.18-iluvatar-corex4.5.0:2.2.0-0.1.dev1_g201484665
       BW1000: harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.10:20261224-d6bf1b56
       C550: harbor.baai.ac.cn/flaggems/sglang0.5.18-metax-c550-maca3.10.1.11:20261224-82731507

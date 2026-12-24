@@ -305,10 +305,11 @@ RUN uv pip install \
   `resource.flagos.net` (`FLAGOS_DAILY_INDEX_URL`), reached directly with
   `--allow-insecure-host resource.flagos.net`. Bump `FLAGGEMS_PIN` for a newer
   daily wheel; keep it in step with the FlagTree pin for the same runtime.
-- Apply it on the vLLM images and on SGLang images that explicitly inherit the
-  matching vLLM overlay pins. The older Hygon DTK 26.04 SGLang and Enflame /
-  Hygon Megatron images keep the base FlagGems unless their Dockerfile says
-  otherwise.
+- Apply it on the vLLM images (which also pin FlagTree) and on SGLang images
+  that explicitly inherit the matching vLLM overlay pins. The Hygon DTK 26.10
+  SGLang image and the new MetaX, MThreads, Ascend, Enflame, and T-Head SGLang
+  images pin FlagGems. The older Hygon DTK 26.04 SGLang and Enflame / Hygon
+  Megatron images keep the base FlagGems unless their Dockerfile says otherwise.
 
 ## Mirror conventions
 

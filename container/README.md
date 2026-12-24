@@ -53,6 +53,7 @@ container/
     enflame-s60-tops1.9.29.Dockerfile         # empty FlagOS vllm (+flagos wheel)
   sglang/
     hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheels: sglang 0.5.18+flagos
+    hygon-bw1000-dtk26.10.Dockerfile          # DTK 26.10 SGLang image
     metax-c550-maca3.10.1.11.Dockerfile       # MetaX C550 SGLang image
     mthreads-mtt-s5000-musa5.3.0.Dockerfile   # MThreads S5000 SGLang image
     ascend-910b-cann9.2.1.Dockerfile          # Ascend 910B SGLang image
@@ -399,9 +400,9 @@ RUN uv pip install \
 ```
 
 Applied on the vLLM images and on the new MetaX, MThreads, Ascend, Enflame, and
-T-Head SGLang images. The older
-Hygon DTK 26.04 SGLang and Hygon / Enflame Megatron images keep the base
-FlagGems. See `AGENTS.md` ("FlagGems overlay").
+T-Head SGLang images and the Hygon DTK 26.10 SGLang image. The older Hygon DTK
+26.04 SGLang and Hygon / Enflame Megatron images keep the base FlagGems. See
+`AGENTS.md` ("FlagGems overlay").
 
 ## Published image location
 
@@ -464,7 +465,7 @@ For repos that override per-backend images in `repos.yaml`
   sglang image is kept as a ready seed; see its Dockerfile header for the exact
   blocker and the pins to confirm.
 - The vLLM images and the new MetaX, MThreads, Ascend, Enflame, and T-Head
-  SGLang images re-pin FlagGems on top of the base (see "Pinned FlagGems
-  overlay"). SGLang FlagTree and FlagGems package names, versions, and indexes
-  follow `.github/configs/backends/<backend>.yaml` and
+  SGLang images and Hygon DTK 26.10 re-pin FlagGems on top of the base (see
+  "Pinned FlagGems overlay"). SGLang FlagTree and FlagGems package names,
+  versions, and indexes follow `.github/configs/backends/<backend>.yaml` and
   `.github/configs/repos.yaml`, respectively.

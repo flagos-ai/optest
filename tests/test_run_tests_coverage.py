@@ -455,6 +455,46 @@ def test_run_cmd_no_logs_and_second_kill_missing(monkeypatch):
     assert run_tests.run_cmd("x", "true") == run_tests.TIMEOUT
 
 
+@pytest.mark.parametrize(
+    ("waits", "kill_effects", "expected"),
+    [
+        ([None], [], 7),
+        ([subprocess.TimeoutExpired("x", 1), None], [None], run_tests.TIMEOUT),
+        (
+            [subprocess.TimeoutExpired("x", 1)],
+            [ProcessLookupError()],
+            run_tests.TIMEOUT,
+        ),
+        (
+            [subprocess.TimeoutExpired("x", 1), subprocess.TimeoutExpired("x", 1)],
+            [None, None],
+            run_tests.TIMEOUT,
+        ),
+    ],
+)
+def test_run_mark_collection_outcomes(monkeypatch, waits, kill_effects, expected):
+    process = _Process(waits, returncode=7)
+    monkeypatch.setattr(run_tests.subprocess, "Popen", lambda *_a, **_k: process)
+    monkeypatch.setattr(run_tests.os, "getpgid", lambda _pid: 99)
+    killer = mock.Mock(side_effect=kill_effects)
+    monkeypatch.setattr(run_tests.os, "killpg", killer)
+    assert run_tests._run_mark_collection(["pytest"]) == expected
+
+
+def test_run_mark_collection_second_kill_missing(monkeypatch):
+    process = _Process(
+        [subprocess.TimeoutExpired("x", 1), subprocess.TimeoutExpired("x", 1)]
+    )
+    monkeypatch.setattr(run_tests.subprocess, "Popen", lambda *_a, **_k: process)
+    monkeypatch.setattr(run_tests.os, "getpgid", lambda _pid: 99)
+    monkeypatch.setattr(
+        run_tests.os,
+        "killpg",
+        mock.Mock(side_effect=[None, ProcessLookupError()]),
+    )
+    assert run_tests._run_mark_collection(["pytest"]) == run_tests.TIMEOUT
+
+
 def _accuracy_file(tmp_path, payload):
     path = tmp_path / "accuracy.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
@@ -1366,7 +1406,7 @@ def test_marks_parsing_and_collection(tmp_path, monkeypatch):
             target.write_text("", encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests.subprocess, "call", call)
+    monkeypatch.setattr(run_tests, "_run_mark_collection", call)
     index = run_tests.collect_marks(ops)
     assert "extra" in index.accuracy_marks
     assert index.accuracy_files == {"extra": {"tests/test_extra.py"}}
@@ -1375,7 +1415,7 @@ def test_marks_parsing_and_collection(tmp_path, monkeypatch):
     # every operator keeps the whole-directory benchmark command.
     assert index.benchmark_files == {}
 
-    monkeypatch.setattr(run_tests.subprocess, "call", lambda *_a, **_k: 1)
+    monkeypatch.setattr(run_tests, "_run_mark_collection", lambda *_a, **_k: 1)
     assert run_tests.collect_marks(ops) == run_tests.MarkIndex(
         set(ops), {}, set(ops), {}
     )
@@ -1396,7 +1436,9 @@ def test_marks_parsing_and_collection(tmp_path, monkeypatch):
         target.write_text(text, encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests.subprocess, "call", empty_accuracy_nonempty_benchmark)
+    monkeypatch.setattr(
+        run_tests, "_run_mark_collection", empty_accuracy_nonempty_benchmark
+    )
     index = run_tests.collect_marks(ops)
     assert index.accuracy_marks == set(ops)
     # Empty accuracy marks file: all ops, no narrowing.
@@ -1535,7 +1577,7 @@ def test_collect_marks_only_collects_tests(tmp_path, monkeypatch):
         target.write_text("[]\n", encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests.subprocess, "call", call)
+    monkeypatch.setattr(run_tests, "_run_mark_collection", call)
     run_tests.collect_marks(ops)
 
     assert [command[-1] for command in commands] == ["tests/", "benchmark/"]

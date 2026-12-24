@@ -1977,7 +1977,7 @@ def collect_marks(ops):
         bench_file = os.path.join(tmpdir, "benchmark_marks.yaml")
 
         pinfo("Collecting accuracy test marks ...")
-        subprocess.call(
+        _run_mark_collection(
             [
                 "pytest",
                 f"--collect-marks={acc_file}",
@@ -1985,9 +1985,6 @@ def collect_marks(ops):
                 "--continue-on-collection-errors",
                 "tests/",
             ],
-            cwd=str(ROOT),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
         )
         if os.path.exists(acc_file):
             accuracy_marks, accuracy_files = _parse_marks_file(acc_file)
@@ -2007,7 +2004,7 @@ def collect_marks(ops):
             accuracy_marks = set(ops)
 
         pinfo("Collecting benchmark marks ...")
-        subprocess.call(
+        _run_mark_collection(
             [
                 "pytest",
                 f"--collect-marks={bench_file}",
@@ -2015,9 +2012,6 @@ def collect_marks(ops):
                 "--continue-on-collection-errors",
                 "benchmark/",
             ],
-            cwd=str(ROOT),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
         )
         if os.path.exists(bench_file):
             benchmark_marks, benchmark_files = _parse_marks_file(bench_file)
@@ -2040,6 +2034,33 @@ def collect_marks(ops):
     accuracy_marks.update(ops)
     benchmark_marks.update(ops)
     return MarkIndex(accuracy_marks, accuracy_files, benchmark_marks, benchmark_files)
+
+
+def _run_mark_collection(command):
+    """Collect marks with a bounded wait and terminate child processes on timeout."""
+    process = subprocess.Popen(
+        command,
+        cwd=str(ROOT),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        process.wait(timeout=DEFAULT_COMMAND_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+        except ProcessLookupError:
+            return TIMEOUT
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        return TIMEOUT
+    return process.returncode
 
 
 def main():

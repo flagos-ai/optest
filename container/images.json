@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T05:54:07Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51521438194",
+  "generated_at": "2026-12-24T09:46:21Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51558217963",
   "images": [
     {
       "app": "vllm",
@@ -76,14 +76,14 @@
       "app": "sglang",
       "backend": "910B",
       "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0",
-      "built_at": "2026-12-24T02:15:30Z",
-      "commit": "0be8caf242f2015adbb8983768365aa078904367",
-      "digest": "sha256:7c62824c677e05658c1a0e892efad9b9ca1d507f5371efe5896e768e808aa460",
+      "built_at": "2026-12-24T09:45:42Z",
+      "commit": "272659241a555cf632b9c717463a992e507b8e18",
+      "digest": "sha256:685238793c16c1584cbb02caba674c27e450f82cc426dada6be11385ab6895da",
       "dockerfile": "container/sglang/ascend-910b-cann9.2.1.Dockerfile",
-      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-ascend-910b-cann9.2.1:20261224-0be8caf2",
+      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-ascend-910b-cann9.2.1:20261224-27265924",
       "image_tag_stem": "sglang0.5.18-ascend-910b-cann9.2.1",
-      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552652",
-      "tag": "20261224-0be8caf2",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51558217963",
+      "tag": "20261224-27265924",
       "vendor": "ascend"
     },
     {

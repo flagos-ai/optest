@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T02:15:31Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488553788",
+  "generated_at": "2026-12-24T02:16:13Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552652",
   "images": [
     {
       "app": "vllm",
@@ -71,6 +71,20 @@
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/50750949049",
       "tag": "20261221-03a05aaf",
       "vendor": "hygon"
+    },
+    {
+      "app": "sglang",
+      "backend": "910B",
+      "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.2.1:2.3.0",
+      "built_at": "2026-12-24T02:15:30Z",
+      "commit": "0be8caf242f2015adbb8983768365aa078904367",
+      "digest": "sha256:7c62824c677e05658c1a0e892efad9b9ca1d507f5371efe5896e768e808aa460",
+      "dockerfile": "container/sglang/ascend-910b-cann9.2.1.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-ascend-910b-cann9.2.1:20261224-0be8caf2",
+      "image_tag_stem": "sglang0.5.18-ascend-910b-cann9.2.1",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552652",
+      "tag": "20261224-0be8caf2",
+      "vendor": "ascend"
     },
     {
       "app": "sglang",

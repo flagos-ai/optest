@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T07:48:14Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/50750949049",
+  "generated_at": "2026-12-24T02:09:50Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552570",
   "images": [
     {
       "app": "vllm",
@@ -71,6 +71,20 @@
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/50750949049",
       "tag": "20261221-03a05aaf",
       "vendor": "hygon"
+    },
+    {
+      "app": "sglang",
+      "backend": "C550",
+      "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0",
+      "built_at": "2026-12-24T02:09:14Z",
+      "commit": "0be8caf242f2015adbb8983768365aa078904367",
+      "digest": "sha256:93658456579502264dbd484b0302302baac22311f2410bf79905d40ffaf931a4",
+      "dockerfile": "container/sglang/metax-c550-maca3.10.1.11.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-metax-c550-maca3.10.1.11:20261224-0be8caf2",
+      "image_tag_stem": "sglang0.5.18-metax-c550-maca3.10.1.11",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552570",
+      "tag": "20261224-0be8caf2",
+      "vendor": "metax"
     }
   ],
   "schema_version": 2

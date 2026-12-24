@@ -61,8 +61,8 @@ RUN uv pip install \
         --allow-insecure-host resource.flagos.net \
         "flag-gems==${FLAGGEMS_PIN}"
 
-# The FlagOS srt_empty wheel owns the complete generic SGLang closure. scipy is
-# capped at the NumPy-1.26-compatible line retained from the runtime.
+# Resolve the SGLang closure against the NumPy 1.26 ABI retained from the runtime.
+# FlagTree imports pandas when the Ascend benchmark falls back to torch_npu.profiler.
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \
         --no-cache --break-system-packages \
@@ -72,7 +72,8 @@ RUN uv pip install \
         --extra-index-url "${EXTRA_PYPI}" \
         --allow-insecure-host resource.flagos.net \
         "sglang==${SGLANG_VERSION}+flagos" \
-        "scipy<1.18"
+        "scipy<1.18" \
+        "pandas<3"
 
 RUN uv pip install \
         --python "$(command -v python3 || command -v python)" \

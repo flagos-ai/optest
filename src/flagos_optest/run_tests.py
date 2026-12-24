@@ -1276,9 +1276,14 @@ def detect_tle_ops(ops):
     attribute TLE to a specific operator.
     """
     tle_ops = set()
+    uses_tle_by_path = {}
     for op in ops:
         try:
-            if any(_file_uses_tle(path) for path in _op_source_files(op)):
+            paths = _op_source_files(op)
+            for path in paths:
+                if path not in uses_tle_by_path:
+                    uses_tle_by_path[path] = _file_uses_tle(path)
+            if any(uses_tle_by_path[path] for path in paths):
                 tle_ops.add(op)
         except Exception:  # noqa: BLE001 - detection must never abort a run
             continue
@@ -1353,6 +1358,18 @@ def worker_proc(gpu_id, work_queue, display_queue):
         "duration": 0,
     }
 
+    # The backend's customized-op inventory is static for a worker. Query it
+    # once instead of repeating possible runtime/device work for every operator.
+    customized_ops = set()
+    try:
+        if GEMS_MODULE is None:
+            raise RuntimeError("FlagOS library is not initialized")
+        customized_ops = {
+            item[0] for item in GEMS_MODULE.runtime.backend.get_customized_ops()
+        }
+    except Exception:
+        pass
+
     # try/finally ensures the exit signal is always sent, even if the worker
     # crashes midway. Without this, display_loop would wait forever for a signal
     # that never arrives, causing the entire test run to hang indefinitely.
@@ -1417,19 +1434,6 @@ def worker_proc(gpu_id, work_queue, display_queue):
                             ("done", gpu_id, "benchmark", op, "NotFound", 0)
                         )
 
-                    # Customized op list from the canonical FlagOS library. Not all
-                    # libraries expose runtime.backend.get_customized_ops(); fall
-                    # back to an empty list so a missing API never fails the op.
-                    customized_ops = []
-                    try:
-                        if GEMS_MODULE is None:
-                            raise RuntimeError("FlagOS library is not initialized")
-                        customized_ops = [
-                            item[0]
-                            for item in GEMS_MODULE.runtime.backend.get_customized_ops()
-                        ]
-                    except Exception:
-                        pass
                     # Static labels are precomputed once in main() and inherited
                     # by forked workers.
                     labels = (

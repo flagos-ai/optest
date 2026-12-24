@@ -94,4 +94,12 @@ RUN uv pip install \
         "pytest>=7.1.0" \
         "distro>=1.9.0"
 
+# The MACA runtime ships Hugging Face kernels for its newer Transformers.
+# SGLang resolves its own Transformers version and does not need this optional
+# integration. Remove the inherited package so importing SGLang does not
+# initialize the incompatible hub-kernels API.
+RUN uv pip uninstall \
+        --python "$(command -v python3 || command -v python)" \
+        --break-system-packages kernels
+
 WORKDIR /workspace

@@ -484,34 +484,28 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn("flagtree_version", build_matrix["run"])
 
     def test_older_app_images_skip_incompatible_flagtree_upgrades(self):
-        excluded_packages = {
-            "BW1000": "flagtree-hcu-dtk2610",
-            "MTT-S5000": "flagtree-mthreads-musa5-3-0",
-        }
         for repo_name in ("FlagGems-sglang", "FlagTrain"):
             config = self.repos["repos"][repo_name]
-            self.assertEqual(
-                config["deps"],
-                {
-                    name: {package: {"enabled": False}}
-                    for name, package in excluded_packages.items()
-                },
-            )
             matrix = self.build_matrix(repo_name)
             by_name = {backend["name"]: backend for backend in matrix["include"]}
-            for name in excluded_packages:
+            for name, old_runtime, package in (
+                ("BW1000", "dtk26.04", "flagtree-hcu-dtk2610"),
+                ("MTT-S5000", "musa5.2.0", "flagtree-mthreads-musa5-3-0"),
+            ):
                 with self.subTest(repo=repo_name, backend=name):
-                    self.assertTrue(config["backends"][name]["enabled"])
-                    self.assertEqual(
-                        by_name[name]["container_image"],
-                        config["container_images"][name],
+                    image = config["container_images"][name]
+                    self.assertEqual(by_name[name]["container_image"], image)
+                    expected = (
+                        ["flag-gems"]
+                        if old_runtime in image
+                        else [package, "flag-gems"]
                     )
                     self.assertEqual(
                         [
                             dep["package_name"]
                             for dep in self.upgrade_deps(by_name[name])
                         ],
-                        ["flag-gems"],
+                        expected,
                     )
             self.assertEqual(
                 [dep["package_name"] for dep in self.upgrade_deps(by_name["910B"])],

@@ -1436,7 +1436,9 @@ def test_marks_parsing_and_collection(tmp_path, monkeypatch):
         target.write_text(text, encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests, "_run_mark_collection", empty_accuracy_nonempty_benchmark)
+    monkeypatch.setattr(
+        run_tests, "_run_mark_collection", empty_accuracy_nonempty_benchmark
+    )
     index = run_tests.collect_marks(ops)
     assert index.accuracy_marks == set(ops)
     # Empty accuracy marks file: all ops, no narrowing.

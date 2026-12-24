@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T02:14:42Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552693",
+  "generated_at": "2026-12-24T02:15:31Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488553788",
   "images": [
     {
       "app": "vllm",
@@ -112,6 +112,20 @@
       "image_tag_stem": "sglang0.5.18-mthreads-mtt-s5000-musa5.3.0",
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552693",
       "tag": "20261224-0be8caf2",
+      "vendor": "mthreads"
+    },
+    {
+      "app": "megatron",
+      "backend": "MTT-S5000",
+      "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-mthreads-musa5.3.0:2.3.0",
+      "built_at": "2026-12-24T02:12:26Z",
+      "commit": "47a18610d42ff5d328778c7384acdd82ffe20de8",
+      "digest": "sha256:ebd83f4b52ff02c05b29d55e7dd905acccb167d03d304d45abebefa1330e5164",
+      "dockerfile": "container/megatron/mthreads-mtt-s5000-musa5.3.0.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-mthreads-mtt-s5000-musa5.3.0:20261224-47a18610",
+      "image_tag_stem": "megatron_rl0.18.2-mthreads-mtt-s5000-musa5.3.0",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488553788",
+      "tag": "20261224-47a18610",
       "vendor": "mthreads"
     }
   ],

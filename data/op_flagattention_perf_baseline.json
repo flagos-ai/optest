@@ -145395,10 +145395,12 @@
   },
   "sage_attention": {
     "label": {
-      "vllm": "0.24.0",
-      "torch": "2.11.0+cu130"
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
     },
     "native_api": "ops.sage_attention",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
     "shapes": {
       "[4, 32, 1024, 128]": {
         "torch.bfloat16": {
@@ -145440,8 +145442,23 @@
                 ],
                 "dtype": "torch.float16"
               },
-              "dropout_p": {
-                "scalar": 0.0
+              "tensor_layout": {
+                "scalar": "HND"
+              },
+              "qk_quant_gran": {
+                "scalar": "per_warp"
+              },
+              "pv_accum_dtype": {
+                "scalar": "fp16+fp32"
+              },
+              "smooth_k": {
+                "scalar": false
+              },
+              "smooth_v": {
+                "scalar": false
+              },
+              "return_lse": {
+                "scalar": false
               },
               "is_causal": {
                 "scalar": false
@@ -145464,40 +145481,43 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 174.41599816083908,
-          "latency_ms": 0.17441599816083908,
-          "F_cuda": 588284928.0,
-          "F_tensor": 0.0,
-          "B_mem": 177356800.0,
-          "U_cuda": 14.239131500000003,
-          "U_tensor": 32.351934,
-          "U_mem": 31.596434000000002,
-          "U_bottle_neck": 32.351934,
-          "bottle_neck_unit": "tensor",
-          "num_kernels": 2,
+          "latency_ms": 0.33294400572776794,
+          "U_cuda": 12.0178865,
+          "U_tensor": 9.0510455,
+          "U_mem": 38.3709195,
+          "U_bottle_neck": 38.3709195,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 4,
           "per_kernel": [
             {
-              "name": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_7_64x128x128_4x1x1_cga1x1x1_kernel0_0",
-              "F_cuda": 571507712.0,
-              "F_tensor": 0.0,
-              "B_mem": 125422848.0,
-              "U_cuda": 17.96919,
-              "U_tensor": 64.703868,
-              "U_mem": 30.829839,
-              "T_us": 125.04427381372327
+              "name": "void QuantInt8Kernel<128, 16, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 13.2296,
+              "U_tensor": 0.0,
+              "U_mem": 62.05524,
+              "T_us": 16.57326233154229
+            },
+            {
+              "name": "void QuantInt8Kernel<128, 64, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 11.329906,
+              "U_tensor": 0.0,
+              "U_mem": 53.271516,
+              "T_us": 19.530780525386533
+            },
+            {
+              "name": "void qk_int_sv_f16_attn_kernel<128, 64, 16, 64, 128, 1, 2, 2, float, 1, __half, 0, 0, 0, 0>(signed char *, signed char *, __half *, T11 *, float *, float *, float *, T11 *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float)",
+              "U_cuda": 11.981322,
+              "U_tensor": 36.204182,
+              "U_mem": 9.513482,
+              "T_us": 249.5475728843674
             },
             {
               "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 16777216.0,
-              "F_tensor": 0.0,
-              "B_mem": 51933952.0,
-              "U_cuda": 10.509073,
+              "U_cuda": 11.530718,
               "U_tensor": 0.0,
-              "U_mem": 32.363029,
-              "T_us": 49.37172434711583
+              "U_mem": 28.64344,
+              "T_us": 47.29238998647168
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "[4, 32, 2048, 128]": {
@@ -145540,8 +145560,23 @@
                 ],
                 "dtype": "torch.float16"
               },
-              "dropout_p": {
-                "scalar": 0.0
+              "tensor_layout": {
+                "scalar": "HND"
+              },
+              "qk_quant_gran": {
+                "scalar": "per_warp"
+              },
+              "pv_accum_dtype": {
+                "scalar": "fp16+fp32"
+              },
+              "smooth_k": {
+                "scalar": false
+              },
+              "smooth_v": {
+                "scalar": false
+              },
+              "return_lse": {
+                "scalar": false
               },
               "is_causal": {
                 "scalar": false
@@ -145564,40 +145599,43 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 530.4960012435913,
-          "latency_ms": 0.5304960012435913,
-          "F_cuda": 2283832320.0,
-          "F_tensor": 0.0,
-          "B_mem": 379637248.0,
-          "U_cuda": 14.9401955,
-          "U_tensor": 35.399235,
-          "U_mem": 27.853455999999998,
-          "U_bottle_neck": 35.399235,
-          "bottle_neck_unit": "tensor",
-          "num_kernels": 2,
+          "latency_ms": 1.0510400533676147,
+          "U_cuda": 12.3521445,
+          "U_tensor": 9.6159185,
+          "U_mem": 43.89220475,
+          "U_bottle_neck": 43.89220475,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 4,
           "per_kernel": [
             {
-              "name": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_7_64x128x128_4x1x1_cga1x1x1_kernel0_0",
-              "F_cuda": 2250277888.0,
-              "F_tensor": 0.0,
-              "B_mem": 260601343.99999997,
-              "U_cuda": 19.23669,
-              "U_tensor": 70.79847,
-              "U_mem": 18.121878,
-              "T_us": 434.6818282911549
+              "name": "void QuantInt8Kernel<128, 16, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 13.861025,
+              "U_tensor": 0.0,
+              "U_mem": 74.538454,
+              "T_us": 30.20091060115037
+            },
+            {
+              "name": "void QuantInt8Kernel<128, 64, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 11.488867,
+              "U_tensor": 0.0,
+              "U_mem": 62.139464,
+              "T_us": 36.273335686435054
+            },
+            {
+              "name": "void qk_int_sv_f16_attn_kernel<128, 64, 16, 64, 128, 1, 2, 2, float, 1, __half, 0, 0, 0, 0>(signed char *, signed char *, __half *, T11 *, float *, float *, float *, T11 *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float)",
+              "U_cuda": 12.358458,
+              "U_tensor": 38.463674,
+              "U_mem": 5.365938,
+              "T_us": 895.6289618043998
             },
             {
               "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 33554432.0,
-              "F_tensor": 0.0,
-              "B_mem": 119035904.0,
-              "U_cuda": 10.643701,
+              "U_cuda": 11.700228,
               "U_tensor": 0.0,
-              "U_mem": 37.585034,
-              "T_us": 95.81417295243642
+              "U_mem": 33.524963,
+              "T_us": 88.93684527562965
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
         }
       },
       "[4, 32, 4096, 128]": {
@@ -145640,8 +145678,23 @@
                 ],
                 "dtype": "torch.float16"
               },
-              "dropout_p": {
-                "scalar": 0.0
+              "tensor_layout": {
+                "scalar": "HND"
+              },
+              "qk_quant_gran": {
+                "scalar": "per_warp"
+              },
+              "pv_accum_dtype": {
+                "scalar": "fp16+fp32"
+              },
+              "smooth_k": {
+                "scalar": false
+              },
+              "smooth_v": {
+                "scalar": false
+              },
+              "return_lse": {
+                "scalar": false
               },
               "is_causal": {
                 "scalar": false
@@ -145664,40 +145717,397 @@
             "mutation": "none",
             "graph": false
           },
-          "T_us": 1873.7280368804932,
-          "latency_ms": 1.8737280368804932,
-          "F_cuda": 8996815872.0,
-          "F_tensor": 0.0,
-          "B_mem": 783974400.0,
-          "U_cuda": 15.295088999999997,
-          "U_tensor": 37.0994205,
-          "U_mem": 24.9874245,
-          "U_bottle_neck": 37.0994205,
-          "bottle_neck_unit": "tensor",
-          "num_kernels": 2,
+          "latency_ms": 3.6624640226364136,
+          "U_cuda": 12.55956725,
+          "U_tensor": 9.914534,
+          "U_mem": 46.681074,
+          "U_bottle_neck": 46.681074,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 4,
           "per_kernel": [
             {
-              "name": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_7_64x128x128_4x1x1_cga1x1x1_kernel0_0",
-              "F_cuda": 8929707008.0,
-              "F_tensor": 0.0,
-              "B_mem": 530431487.99999994,
-              "U_cuda": 19.938992,
-              "U_tensor": 74.198841,
-              "U_mem": 9.543677,
-              "T_us": 1683.6872529668437
+              "name": "void QuantInt8Kernel<128, 16, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 14.081278,
+              "U_tensor": 0.0,
+              "U_mem": 80.697483,
+              "T_us": 57.470494859523896
+            },
+            {
+              "name": "void QuantInt8Kernel<128, 64, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 11.721756,
+              "U_tensor": 0.0,
+              "U_mem": 67.139179,
+              "T_us": 69.06908564026416
+            },
+            {
+              "name": "void qk_int_sv_f16_attn_kernel<128, 64, 16, 64, 128, 1, 2, 2, float, 1, __half, 0, 0, 0, 0>(signed char *, signed char *, __half *, T11 *, float *, float *, float *, T11 *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float)",
+              "U_cuda": 12.55118,
+              "U_tensor": 39.658136,
+              "U_mem": 2.846671,
+              "T_us": 3364.2444002199018
             },
             {
               "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
-              "F_cuda": 67108864.0,
-              "F_tensor": 0.0,
-              "B_mem": 253542912.0,
-              "U_cuda": 10.651186,
+              "U_cuda": 11.884055,
               "U_tensor": 0.0,
-              "U_mem": 40.431172,
-              "T_us": 190.04078391364962
+              "U_mem": 36.040963,
+              "T_us": 171.68004191672318
             }
-          ],
-          "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median"
+          ]
+        }
+      },
+      "[4, 32, 8192, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "sage_attention",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 4,
+              "H": 32,
+              "T": 8192,
+              "D": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  4,
+                  32,
+                  8192,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  4,
+                  32,
+                  8192,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  4,
+                  32,
+                  8192,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "tensor_layout": {
+                "scalar": "HND"
+              },
+              "qk_quant_gran": {
+                "scalar": "per_warp"
+              },
+              "pv_accum_dtype": {
+                "scalar": "fp16+fp32"
+              },
+              "smooth_k": {
+                "scalar": false
+              },
+              "smooth_v": {
+                "scalar": false
+              },
+              "return_lse": {
+                "scalar": false
+              },
+              "is_causal": {
+                "scalar": false
+              },
+              "output_dtype": {
+                "scalar": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  4,
+                  32,
+                  8192,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 13.446304321289062,
+          "U_cuda": 12.743012499999997,
+          "U_tensor": 10.198484,
+          "U_mem": 47.546999750000005,
+          "U_bottle_neck": 47.546999750000005,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 4,
+          "per_kernel": [
+            {
+              "name": "void QuantInt8Kernel<128, 16, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 14.306892,
+              "U_tensor": 0.0,
+              "U_mem": 82.529947,
+              "T_us": 114.71365103050937
+            },
+            {
+              "name": "void QuantInt8Kernel<128, 64, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 11.903206,
+              "U_tensor": 0.0,
+              "U_mem": 68.931217,
+              "T_us": 137.21617083762283
+            },
+            {
+              "name": "void qk_int_sv_f16_attn_kernel<128, 64, 16, 64, 128, 1, 2, 2, float, 1, __half, 0, 0, 0, 0>(signed char *, signed char *, __half *, T11 *, float *, float *, float *, T11 *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float)",
+              "U_cuda": 12.812377,
+              "U_tensor": 40.793936,
+              "U_mem": 1.499336,
+              "T_us": 12856.008070974955
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.949575,
+              "U_tensor": 0.0,
+              "U_mem": 37.227499,
+              "T_us": 338.36642844597424
+            }
+          ]
+        }
+      },
+      "[4, 32, 16384, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "sage_attention",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 4,
+              "H": 32,
+              "T": 16384,
+              "D": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  4,
+                  32,
+                  16384,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  4,
+                  32,
+                  16384,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  4,
+                  32,
+                  16384,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "tensor_layout": {
+                "scalar": "HND"
+              },
+              "qk_quant_gran": {
+                "scalar": "per_warp"
+              },
+              "pv_accum_dtype": {
+                "scalar": "fp16+fp32"
+              },
+              "smooth_k": {
+                "scalar": false
+              },
+              "smooth_v": {
+                "scalar": false
+              },
+              "return_lse": {
+                "scalar": false
+              },
+              "is_causal": {
+                "scalar": false
+              },
+              "output_dtype": {
+                "scalar": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  4,
+                  32,
+                  16384,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 50.52822494506836,
+          "U_cuda": 12.72614725,
+          "U_tensor": 10.3423475,
+          "U_mem": 48.36957975,
+          "U_bottle_neck": 48.36957975,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 4,
+          "per_kernel": [
+            {
+              "name": "void QuantInt8Kernel<128, 16, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 14.29187,
+              "U_tensor": 0.0,
+              "U_mem": 84.121821,
+              "T_us": 219.94040524535012
+            },
+            {
+              "name": "void QuantInt8Kernel<128, 64, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 11.851755,
+              "U_tensor": 0.0,
+              "U_mem": 70.187378,
+              "T_us": 263.5789782724638
+            },
+            {
+              "name": "void qk_int_sv_f16_attn_kernel<128, 64, 16, 64, 128, 1, 2, 2, float, 1, __half, 0, 0, 0, 0>(signed char *, signed char *, __half *, T11 *, float *, float *, float *, T11 *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float)",
+              "U_cuda": 12.943286,
+              "U_tensor": 41.36939,
+              "U_mem": 0.759672,
+              "T_us": 49403.13365753236
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.817678,
+              "U_tensor": 0.0,
+              "U_mem": 38.409448,
+              "T_us": 641.5719040181898
+            }
+          ]
+        }
+      },
+      "[4, 32, 32768, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "sage_attention",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 4,
+              "H": 32,
+              "T": 32768,
+              "D": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  4,
+                  32,
+                  32768,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  4,
+                  32,
+                  32768,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  4,
+                  32,
+                  32768,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "tensor_layout": {
+                "scalar": "HND"
+              },
+              "qk_quant_gran": {
+                "scalar": "per_warp"
+              },
+              "pv_accum_dtype": {
+                "scalar": "fp16+fp32"
+              },
+              "smooth_k": {
+                "scalar": false
+              },
+              "smooth_v": {
+                "scalar": false
+              },
+              "return_lse": {
+                "scalar": false
+              },
+              "is_causal": {
+                "scalar": false
+              },
+              "output_dtype": {
+                "scalar": "torch.bfloat16"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  4,
+                  32,
+                  32768,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 199.90611267089844,
+          "U_cuda": 12.741707,
+          "U_tensor": 10.4184935,
+          "U_mem": 48.756658,
+          "U_bottle_neck": 48.756658,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 4,
+          "per_kernel": [
+            {
+              "name": "void QuantInt8Kernel<128, 16, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 14.239433,
+              "U_tensor": 0.0,
+              "U_mem": 84.933075,
+              "T_us": 468.4122870430092
+            },
+            {
+              "name": "void QuantInt8Kernel<128, 64, 1, 0, 0, __half>(T6 *, T6 *, signed char *, float *, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int)",
+              "U_cuda": 11.899173,
+              "U_tensor": 0.0,
+              "U_mem": 71.021642,
+              "T_us": 559.8715720899341
+            },
+            {
+              "name": "void qk_int_sv_f16_attn_kernel<128, 64, 16, 64, 128, 1, 2, 2, float, 1, __half, 0, 0, 0, 0>(signed char *, signed char *, __half *, T11 *, float *, float *, float *, T11 *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float)",
+              "U_cuda": 13.013485,
+              "U_tensor": 41.673974,
+              "U_mem": 0.437718,
+              "T_us": 197506.2061034911
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.814737,
+              "U_tensor": 0.0,
+              "U_mem": 38.634197,
+              "T_us": 1371.622708274416
+            }
+          ]
         }
       }
     }

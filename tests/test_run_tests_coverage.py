@@ -608,13 +608,14 @@ def test_worker_success_skips_customized_and_error(tmp_path, monkeypatch):
         "run_benchmark_q",
         lambda *_a: {"status": "Passed", "duration": 2},
     )
-    backend = types.SimpleNamespace(get_customized_ops=lambda: [("add",)])
+    get_customized_ops = mock.Mock(return_value=[("add",)])
+    backend = types.SimpleNamespace(get_customized_ops=get_customized_ops)
     monkeypatch.setattr(
         run_tests,
         "GEMS_MODULE",
         types.SimpleNamespace(runtime=types.SimpleNamespace(backend=backend)),
     )
-    work = _ListQueue(["", "add"])
+    work = _ListQueue(["", "add", "sub"])
     display = _ListQueue([])
     with (
         mock.patch.object(sys, "stdout", io.StringIO()),
@@ -626,9 +627,12 @@ def test_worker_success_skips_customized_and_error(tmp_path, monkeypatch):
     assert [record["type"] for record in records] == [
         "start",
         "operator",
+        "operator",
         "complete",
     ]
     assert records[1]["result"]["customized"] is True
+    assert records[2]["result"]["customized"] is False
+    get_customized_ops.assert_called_once()
     assert display.sent[-1] == ("exit", 0)
 
     config.accuracy_marks = set()
@@ -1840,9 +1844,12 @@ def test_detect_tle_ops(tmp_path, monkeypatch):
         raise RuntimeError("resolution blew up")  # must be swallowed
 
     monkeypatch.setattr(run_tests, "_op_source_files", fake_sources)
+    file_uses_tle = mock.Mock(side_effect=run_tests._file_uses_tle)
+    monkeypatch.setattr(run_tests, "_file_uses_tle", file_uses_tle)
     assert run_tests.detect_tle_ops(["uses_tle", "plain", "unresolved", "boom"]) == {
         "uses_tle"
     }
+    assert file_uses_tle.call_args_list == [mock.call(plain_file), mock.call(tle_file)]
 
 
 def test_worker_attaches_tle_label(tmp_path, monkeypatch):

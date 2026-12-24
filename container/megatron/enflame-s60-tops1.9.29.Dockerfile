@@ -10,7 +10,7 @@
 # wheel from the Enflame vendor index; the [rl] extra pulls its public RL group from
 # the China mirror. torch / triton / flag_gems come from the enflame runtime base.
 # FlagTree IS re-pinned on top of the base: the tops1.9.29 daily build
-# flagtree-enflame==0.7.1.dev20261207 REPLACES the base's /opt/flagtree tree via the
+# flagtree-enflame==0.7.1.dev20261222 REPLACES the base's /opt/flagtree tree via the
 # repo-wide staging-and-swap convention (see AGENTS.md "FlagTree Install
 # Convention"). FlagGems is intentionally left at the base version -- only the vLLM
 # images re-pin flag_gems. `uv pip install --excludes` drops numpy/torch/triton so
@@ -68,7 +68,8 @@ ARG EXTRA_PYPI=https://mirrors.cloud.tencent.com/pypi/simple
 # on flagos-pypi-daily, never as bare `flagtree`. A distinct name keeps the base
 # hook dormant so the explicit install below is the only FlagTree override.
 ARG FLAGOS_DAILY_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-daily/simple
-ARG FLAGTREE_PIN=0.7.1.dev20261207
+ARG FLAGTREE_PIN=0.7.1.dev20261222
+ARG FLAGGEMS_PIN=5.6.0.dev20261216
 
 # Packages the runtime base already provides and that must never be reinstalled or
 # clobbered: base torch/numpy and the FlagTree triton in /opt/flagtree. Written
@@ -103,6 +104,18 @@ RUN set -eux; \
 # Activate the pinned FlagTree: prepend /opt/flagtree to PYTHONPATH so the staged
 # tree wins over any base-image FlagTree, matching the ops-test upgrade step.
 ENV PYTHONPATH=/opt/flagtree:${PYTHONPATH}
+
+# FlagGems uses the shared repos.yaml pin. Keep dependency resolution enabled
+# for its generic closure while protecting the runtime ABI and FlagTree overlay.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-strategy unsafe-best-match \
+        --excludes /etc/flagos-uv-excludes.txt \
+        --index-url "${FLAGOS_DAILY_INDEX_URL}" \
+        --extra-index-url "${EXTRA_PYPI}" \
+        --allow-insecure-host resource.flagos.net \
+        "flag-gems==${FLAGGEMS_PIN}"
 
 # TODO(enflame TE): megatron-core hard-imports the transformer_engine extension at
 # `import megatron.core`, so a tops1.9.29/torch-matched transformer_engine wheel must

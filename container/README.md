@@ -62,6 +62,12 @@ container/
   megatron/
     hygon-bw1000-dtk26.04.Dockerfile          # FlagOS wheel: megatron-core[rl] 0.18.2
     enflame-s60-tops1.9.29.Dockerfile         # FlagOS wheel: megatron-core[rl] 0.18.2
+    hygon-bw1000-dtk26.10.Dockerfile           # DTK 26.10 seed; cp312 wheel pending
+    metax-c550-maca3.10.1.11.Dockerfile       # MetaX C550 Megatron-RL image
+    mthreads-mtt-s5000-musa5.3.0.Dockerfile   # MThreads S5000 Megatron-RL image
+    ascend-910b-cann9.2.1.Dockerfile          # Ascend 910B Megatron-RL image
+    enflame-s60-tops1.9.29.Dockerfile         # Enflame S60 Megatron-RL image
+    thead-ppu-zw810e-ppu2.2.1.Dockerfile      # PPU seed; wheel pending
   scripts/
     discover_images.py                         # glob + header -> build matrix
     image_manifest.py                          # record pushed images -> IMAGES.md

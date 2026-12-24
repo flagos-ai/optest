@@ -65,6 +65,16 @@ The default pytest runner expects the target to provide its runtime and test
 dependencies, including torch, the operator library, pytest, and the plugins that
 provide options such as `--record` and `--collect-marks`.
 
+`--collect-marks` is collected once per run and reports, for every operator
+marker, the test files that declare it. Each per-operator pytest call then names
+only those files instead of the whole `tests/` or `benchmark/` directory. `-m
+<marker>` selects the same items either way, so the selection is unchanged,
+but a short operator no longer pays for importing and parametrizing every
+unrelated test module in the tree. An operator with no entry in that index --
+mark collection skipped (10 or fewer operators), a target repository without
+`--collect-marks` support, or a collection failure -- keeps the
+whole-directory command.
+
 ## Requirements
 
 The default runner expects the [FlagGems](https://github.com/flagos-ai/FlagGems)
@@ -836,14 +846,13 @@ deps:
 ```
 
 Most backends use a complete daily version. This matters for runtimes with a different version base; for example,
-the CANN 9.0.0 and CANN 9.2.1 daily distributions use `0.7.0.devYYYYMMDD`,
-while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend
-uses the hosted release `flagtree==0.7.2+ascend3.5`; both `FlagGems-sglang`
-and `FlagTrain` use this release for their 910B jobs. The previous
-`flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily definition remains
-commented in the backend YAML for reference.
+the CANN 9.0.0 daily distribution uses `0.7.0.devYYYYMMDD`, while the CANN 9.2.1
+daily distribution now uses `flagtree-ascend-cann9-2-1==0.8.0.dev20261222`.
+The 910B backend uses this daily wheel for its FlagTree upgrade. The hosted
+release `flagtree==0.7.2+ascend3.5` remains commented in the backend YAML for a
+future rollback or explicit re-enable.
 
-BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261208` from the FlagOS daily
+BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261222` from the FlagOS daily
 index with its DTK 26.10 runtime image.
 
 The backend YAML is the sole source of the FlagTree version. Updating a wheel

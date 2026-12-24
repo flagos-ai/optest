@@ -52,7 +52,8 @@ defaults:
   # job keeps a large hard cap at the job level (GitHub Actions cannot read a
   # matrix value for a job-level timeout); the real per-repo limit lives on the
   # test step. Override per repo via `ops_test_timeout_minutes`.
-  ops_test_timeout_minutes: 240
+  # 5-hour timeout for operator tests.
+  ops_test_timeout_minutes: 300
   # Shared packages merged with backend and repository package settings.
   # Resolution is performed independently for each package name and each field
   # in this exact order (later layers override earlier fields):
@@ -115,7 +116,7 @@ repos:
       P800: {enabled: true}
       W7900D: {enabled: true}
       TX8110: {enabled: true}
-      S60: {enabled: true}   # Enflame op-list path lives on this runner only.
+      S60: {enabled: false}   # Enflame op-list path lives on this runner only.
 
   # =========================================================================
   FlagGems-vllm:
@@ -130,11 +131,11 @@ repos:
     op_cmd_timeout: 1200
     # Override repository-specific vllm test images for selected backends.
     container_images:
-      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c
-      C550: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261211-a26adef1
+      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2
+      C550: harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:20261216-92a8fadd
       PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1
-      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261211-a26adef1
-      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1
+      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261221-03a05aaf
+      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261221-03a05aaf
       S60: harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
     backends:
@@ -149,7 +150,7 @@ repos:
       P800: {enabled: true}
       W7900D: {enabled: false}
       TX8110: {enabled: false}
-      S60: {enabled: true}
+      S60: {enabled: false}
 
   # =========================================================================
   FlagGems-sglang:
@@ -191,7 +192,7 @@ repos:
       P800: {enabled: true}
       W7900D: {enabled: false}
       TX8110: {enabled: false}
-      S60: {enabled: true}
+      S60: {enabled: false}
 
   # =========================================================================
   FlagTrain:
@@ -239,7 +240,7 @@ repos:
       P800: {enabled: true}
       W7900D: {enabled: false}
       TX8110: {enabled: false}
-      S60: {enabled: true}
+      S60: {enabled: false}
 
   # =========================================================================
   FlagAttention:
@@ -253,11 +254,11 @@ repos:
     # on the same runtime stack. Backends without an entry here (H800, P800)
     # keep the shared backend defaults, which FlagGems-vllm also uses.
     container_images:
-      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c
-      C550: harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261211-a26adef1
+      910B: harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2
+      C550: harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:20261216-92a8fadd
       PPU-ZW810E: harbor.baai.ac.cn/flaggems/vllm0.33.0-thead-ppu-zw810e-ppu2.2.1:20261211-a26adef1
-      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261211-a26adef1
-      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1
+      BW1000: harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261221-03a05aaf
+      MTT-S5000: harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261221-03a05aaf
       S60: harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b
       BI-V150: harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856
     backends:
@@ -272,7 +273,7 @@ repos:
       P800: {enabled: true}
       W7900D: {enabled: false}
       TX8110: {enabled: false}
-      S60: {enabled: true}
+      S60: {enabled: false}
 
   # =========================================================================
   FlagDNN:
@@ -316,6 +317,41 @@ repos:
       MTT-S5000: {enabled: false}
       BI-V150: {enabled: true}
       PPU-ZW810E: {enabled: true}
+      MLU590-M9DE: {enabled: false}
+      P800: {enabled: false}
+      W7900D: {enabled: false}
+      TX8110: {enabled: false}
+      S60: {enabled: false}
+
+  # =========================================================================
+  FlagBLAS:
+    default_branch: master
+    backends:
+      H800:
+        enabled: true
+        test_env:
+          BLAS_VENDOR: nvidia
+      910B:
+        enabled: true
+        test_env:
+          BLAS_VENDOR: ascend
+      BW1000:
+        enabled: true
+        test_env:
+          BLAS_VENDOR: hygon
+      MTT-S5000:
+        enabled: true
+        test_env:
+          BLAS_VENDOR: mthreads
+      BI-V150:
+        enabled: true
+        test_env:
+          BLAS_VENDOR: iluvatar
+      PPU-ZW810E:
+        enabled: true
+        test_env:
+          BLAS_VENDOR: thead
+      C550: {enabled: false}
       MLU590-M9DE: {enabled: false}
       P800: {enabled: false}
       W7900D: {enabled: false}

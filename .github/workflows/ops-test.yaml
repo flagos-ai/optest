@@ -27,6 +27,7 @@ name: ops-test
 run-name: ops-test_${{ inputs.repo }}
 
 permissions:
+  actions: write
   contents: read
 
 env:
@@ -47,6 +48,7 @@ on:
           - FlagTrain
           - FlagAttention
           - FlagRAND
+          - FlagBLAS
           - FlagDNN
       ref:
         description: 'Target repository ref. Empty = configured default branch.'
@@ -334,6 +336,8 @@ jobs:
               # the cache live on different filesystems, so uv must copy instead
               # of hardlink.
               cache_env = dict(backend.get('test_env') or {})
+              # Repository/backend overrides must not affect other repositories.
+              cache_env.update(cfg.get('test_env') or {})
               vendor_key = str(backend.get('vendor', '')).strip().lower()
               cache_base = str(backend.get('output_base_dir', '')).rstrip('/')
               if cache_base and vendor_key:
@@ -828,6 +832,33 @@ jobs:
           if [ -n "${GPU_JSON}" ]; then
             echo "[GPU check] GPU availability check JSON:"
             echo "${GPU_JSON}"
+            # Preserve metadata even when the availability command exits
+            # nonzero after producing a valid JSON document. The summary step
+            # uses these values when the operator test has no summary.json.
+            printf '%s' "${GPU_JSON}" | python3 -c '
+          import json
+          import os
+          import sys
+
+          data = json.load(sys.stdin)
+          fields = {
+              "FLAGOS_GPU_VENDOR": data.get("vendor"),
+              "FLAGOS_GPU_DEVICE": data.get("device"),
+              "FLAGOS_GPU_DRIVER": data.get("driver"),
+              "FLAGOS_GPU_RUNTIME": data.get("runtime"),
+              "FLAGOS_GPU_RUNTIME_VERSION": data.get("runtime_version"),
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              for name, value in fields.items():
+                  value = "" if value is None else str(value)
+                  if "\n" in value or "\r" in value:
+                      raise SystemExit(f"[GPU check] ERROR: invalid newline in {name}")
+                  env_file.write(f"{name}={value}\n")
+                  display_value = value or "<unknown>"
+                  print(f"[GPU check] Exported {name}={display_value}")
+          '
+          else
+            echo "[GPU check] Metadata unavailable; GPU check returned no JSON."
           fi
           if [ -n "${{ matrix.test_gpus }}" ]; then
             # A backend can deliberately override the detected GPUs. The check
@@ -873,32 +904,6 @@ jobs:
             echo "[GPU check] KunLunXin skips GPU 0; using GPUs: ${AVAILABLE_GPUS}"
           fi
           echo "AVAILABLE_GPUS=${AVAILABLE_GPUS}" >> "$GITHUB_ENV"
-          if [ "${GPU_RC}" -eq 0 ]; then
-            printf '%s' "${GPU_JSON}" | python3 -c '
-          import json
-          import os
-          import sys
-
-          data = json.load(sys.stdin)
-          fields = {
-              "FLAGOS_GPU_VENDOR": data.get("vendor"),
-              "FLAGOS_GPU_DEVICE": data.get("device"),
-              "FLAGOS_GPU_DRIVER": data.get("driver"),
-              "FLAGOS_GPU_RUNTIME": data.get("runtime"),
-              "FLAGOS_GPU_RUNTIME_VERSION": data.get("runtime_version"),
-          }
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              for name, value in fields.items():
-                  value = "" if value is None else str(value)
-                  if "\n" in value or "\r" in value:
-                      raise SystemExit(f"[GPU check] ERROR: invalid newline in {name}")
-                  env_file.write(f"{name}={value}\n")
-                  display_value = value or "<unknown>"
-                  print(f"[GPU check] Exported {name}={display_value}")
-          '
-          else
-            echo "[GPU check] Metadata unavailable; GPU environment variables were not exported."
-          fi
 
       - name: Checkout Triton JIT for FlagDNN
         if: needs.prepare.outputs.library_name == 'FlagDNN'
@@ -1095,6 +1100,7 @@ jobs:
       # "ops" input) runs every operator stage via --stages all; otherwise it
       # runs only the selected operators via --ops <list>.
       - name: Run ops tests
+        id: run-ops-tests
         working-directory: ${{ needs.prepare.outputs.library_name }}
         # Per-repo step timeout from repos.yaml (ops_test_timeout_minutes),
         # resolved in prepare. This is the real test-duration limit; the
@@ -1231,15 +1237,23 @@ jobs:
       - name: Collect test summary
         id: test-summary
         if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
         shell: python3 {0}
         run: |
           import json
           import os
           from pathlib import Path
 
+          import sys
+
+          sys.path.insert(0, str(Path.cwd() / ".github" / "scripts"))
+          from ops_summary import make_record, write_record
+
           summary_path = Path(os.environ["OUTPUT_DIR"]) / "summary.json"
           total_ops = ""
           total_duration = ""
+          summary = {}
           try:
               summary = json.loads(summary_path.read_text(encoding="utf-8"))
               if not isinstance(summary, dict):
@@ -1256,10 +1270,40 @@ jobs:
           print(f"[Test summary] Total ops: {total_ops or '<empty>'}")
           print(f"[Test summary] Total duration: {total_duration or '<empty>'}")
 
+          record = make_record(
+              summary_path=summary_path,
+              repository=os.environ["TARGET_REPOSITORY"],
+              backend="${{ matrix.name }}",
+              configured_vendor="${{ matrix.vendor }}",
+              job_status=os.environ.get("JOB_STATUS", ""),
+              gpu_metadata={
+                  "vendor": os.environ.get("FLAGOS_GPU_VENDOR"),
+                  "device": os.environ.get("FLAGOS_GPU_DEVICE"),
+                  "driver": os.environ.get("FLAGOS_GPU_DRIVER"),
+                  "runtime": os.environ.get("FLAGOS_GPU_RUNTIME"),
+                  "runtime_version": os.environ.get("FLAGOS_GPU_RUNTIME_VERSION"),
+              },
+          )
+          record_path = (
+              Path(os.environ.get("GITHUB_WORKSPACE", Path.cwd()))
+              / "ops-test-summary-${{ matrix.name }}.json"
+          )
+          write_record(record, record_path)
+          print(f"[Test summary] Record: {json.dumps(record, ensure_ascii=False)}")
+
           if total_ops and total_duration:
               with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
                   output.write(f"total_ops={total_ops}\n")
                   output.write(f"total_duration={total_duration}\n")
+
+      - name: Upload test summary record
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ops-test-summary-${{ needs.prepare.outputs.library_name }}-${{ matrix.name }}
+          path: ${{ github.workspace }}/ops-test-summary-${{ matrix.name }}.json
+          if-no-files-found: warn
+          retention-days: 1
 
       - name: Package results
         run: |
@@ -1333,3 +1377,61 @@ jobs:
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
           FEISHU_CHAT_ID: ${{ secrets.FEISHU_CHAT_ID }}
         run: python3 .github/scripts/notify_feishu.py
+
+  # Render one compact, horizontal table for the whole repository after every
+  # backend matrix job has finished. Missing records remain visible as a row so
+  # cancellation and infrastructure failures are not mistaken for success.
+  summary:
+    name: Render summary
+    needs: [prepare, test-container]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED_MATRIX: ${{ needs.prepare.outputs.matrix_container }}
+      LIBRARY_NAME: ${{ needs.prepare.outputs.library_name }}
+      TARGET_REPOSITORY: ${{ needs.prepare.outputs.target_repo }}
+    steps:
+      - name: Checkout optest workflow source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download temporary summary records
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7.0.0
+        with:
+          pattern: ops-test-summary-${{ needs.prepare.outputs.library_name }}-*
+          path: ${{ runner.temp }}/ops-test-summary
+          merge-multiple: true
+
+      - name: Write repository summary table
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! job_results=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | {key: .name, value: .conclusion}' | jq -cs 'from_entries'); then
+            echo "::warning::Could not fetch final backend job conclusions"
+            job_results='{}'
+          fi
+          python3 .github/scripts/ops_summary.py render \
+            --records-dir "${RUNNER_TEMP}/ops-test-summary" \
+            --repository "${TARGET_REPOSITORY}" \
+            --expected-matrix "${EXPECTED_MATRIX}" \
+            --library-name "${LIBRARY_NAME}" \
+            --job-results "${job_results}" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Remove temporary summary artifacts
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh api --paginate "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.name | startswith("ops-test-summary-")) | .id' \
+            | while read -r artifact_id; do
+                [ -n "${artifact_id}" ] || continue
+                gh api --method DELETE \
+                  "repos/${GH_REPO}/actions/artifacts/${artifact_id}"
+              done

@@ -62,6 +62,13 @@ flagos-gpu-check    检测加速器厂商和可用设备
 目标算子仓库应自行提供运行时和测试依赖，包括 torch、算子库、pytest，
 以及提供 `--record`、`--collect-marks` 等选项的插件。
 
+`--collect-marks` 每次运行只收集一次，它会报告每个算子 marker 由哪些测试文件声明。
+随后每个算子的 pytest 调用只指定这些文件，而不是整个 `tests/` 或 `benchmark/` 目录。
+两种形式下 `-m <marker>` 选中的用例完全相同，因此选择结果不变，但短算子不再需要
+导入并参数化目录下全部无关的测试模块。索引中没有对应条目的算子——跳过标记收集
+（算子数不超过 10 个）、目标仓库不支持 `--collect-marks`、或收集失败——继续使用
+整目录命令。
+
 ## 要求
 
 待测试的算子库必须提供以下文件和目录。可参考
@@ -741,15 +748,14 @@ deps:
 ```
 
 大多数后端使用完整的默认 daily 版本。不同运行时可能具有不同的
-版本基线：例如 CANN 9.0.0 和 CANN 9.2.1 daily distribution 使用
-`0.7.0.devYYYYMMDD`，而大多数 daily distribution 使用 `0.7.1.devYYYYMMDD`。910B
-使用 hosted release `flagtree==0.7.2+ascend3.5`；`FlagGems-sglang` 和 `FlagTrain`
-的 910B job 都使用此 release。此前的
-`flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily 定义仍保留在 backend YAML
-注释中供参考。
+版本基线：CANN 9.0.0 daily distribution 使用 `0.7.0.devYYYYMMDD`，CANN 9.2.1
+daily distribution 现在使用 `flagtree-ascend-cann9-2-1==0.8.0.dev20261222`。
+910B backend 的 FlagTree 升级使用该 daily wheel。Hosted release
+`flagtree==0.7.2+ascend3.5` 仍保留在 backend YAML 注释中，供后续回滚或显式
+重新启用。
 
 BW1000 当前在 DTK 26.10 runtime 镜像中使用 FlagOS daily index 的
-`flagtree-hcu-dtk2610==0.7.1.dev20261208`。
+`flagtree-hcu-dtk2610==0.7.1.dev20261222`。
 
 backend YAML 是 FlagTree 版本的唯一来源。升级 wheel 时需要修改对应 backend 的精确
 `version`，并确认制品存在于配置的 `index_url`。workflow-dispatch 页面不提供运行时

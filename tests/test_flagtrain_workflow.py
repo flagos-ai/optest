@@ -496,7 +496,9 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     image = config["container_images"][name]
                     self.assertEqual(by_name[name]["container_image"], image)
                     expected = (
-                        ["flag-gems"] if old_runtime in image else [package, "flag-gems"]
+                        ["flag-gems"]
+                        if old_runtime in image
+                        else [package, "flag-gems"]
                     )
                     self.assertEqual(
                         [

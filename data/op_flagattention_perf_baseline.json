@@ -8056,6 +8056,1187 @@
       }
     }
   },
+  "chunk_mesa_net": {
+    "label": {
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
+    },
+    "native_api": "ops.chunk_mesa_net",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
+    "shapes": {
+      "[1, 2048, 8, 64, 64]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "T": 2048,
+              "H": 8,
+              "K": 64,
+              "V": 64
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  2048,
+                  8
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  2048,
+                  8
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  8,
+                  64
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.14683199673891068,
+          "U_cuda": 6.668061,
+          "U_tensor": 7.109106200000001,
+          "U_mem": 5.8669212,
+          "U_bottle_neck": 7.109106200000001,
+          "bottle_neck_unit": "tensor",
+          "num_kernels": 5,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 6.205515,
+              "U_tensor": 0.0,
+              "U_mem": 10.112864,
+              "T_us": 7.127417345992723
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 6.040006,
+              "U_tensor": 0.0,
+              "U_mem": 9.845227,
+              "T_us": 7.30740263250769
+            },
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 0.261834,
+              "U_tensor": 0.0,
+              "U_mem": 0.681268,
+              "T_us": 3.419720443784387
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 0.629485,
+              "U_tensor": 0.606675,
+              "U_mem": 2.386082,
+              "T_us": 61.12300330048304
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 20.203465,
+              "U_tensor": 34.938856,
+              "U_mem": 6.309165,
+              "T_us": 67.85445301614284
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "T": 2048,
+              "H": 8,
+              "K": 64,
+              "V": 64
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  2048,
+                  8
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  2048,
+                  8
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  8,
+                  64
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  2048,
+                  8,
+                  64
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.12064000219106674,
+          "U_cuda": 7.056935666666667,
+          "U_tensor": 11.927097666666667,
+          "U_mem": 3.157216,
+          "U_bottle_neck": 11.927097666666667,
+          "bottle_neck_unit": "tensor",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 0.271165,
+              "U_tensor": 0.0,
+              "U_mem": 0.709034,
+              "T_us": 3.09162860395955
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 0.570567,
+              "U_tensor": 0.625212,
+              "U_mem": 2.456526,
+              "T_us": 54.818231913218256
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 20.329075,
+              "U_tensor": 35.156081,
+              "U_mem": 6.306088,
+              "T_us": 62.73014167388894
+            }
+          ]
+        }
+      },
+      "[2, 2048, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 2048,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 1.7464959621429443,
+          "U_cuda": 7.894833600000001,
+          "U_tensor": 4.6851444,
+          "U_mem": 28.119476,
+          "U_bottle_neck": 28.119476,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 5,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.494027,
+              "U_tensor": 0.0,
+              "U_mem": 20.389609,
+              "T_us": 23.780871056665333
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.446964,
+              "U_tensor": 0.0,
+              "U_mem": 20.902902,
+              "T_us": 23.697817956351017
+            },
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 0.794662,
+              "U_tensor": 0.0,
+              "U_mem": 2.057589,
+              "T_us": 3.3774927461154487
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 11.208889,
+              "U_tensor": 10.080494,
+              "U_mem": 59.617,
+              "T_us": 48.80753861804538
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 4.529626,
+              "U_tensor": 13.345228,
+              "U_mem": 37.63028,
+              "T_us": 1646.832241765767
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 2048,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 1.6985280513763428,
+          "U_cuda": 5.1454336666666665,
+          "U_tensor": 7.893528333333332,
+          "U_mem": 33.85664166666667,
+          "U_bottle_neck": 33.85664166666667,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 0.797279,
+              "U_tensor": 0.0,
+              "U_mem": 2.076665,
+              "T_us": 3.3630334147072305
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 10.061713,
+              "U_tensor": 10.194874,
+              "U_mem": 61.137956,
+              "T_us": 48.11940310876929
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 4.577309,
+              "U_tensor": 13.485711,
+              "U_mem": 38.355304,
+              "T_us": 1647.0456148528663
+            }
+          ]
+        }
+      },
+      "[2, 4096, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 4096,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  4096,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  4096,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 3.3453279733657837,
+          "U_cuda": 8.3079954,
+          "U_tensor": 4.9609404,
+          "U_mem": 34.5581582,
+          "U_bottle_neck": 34.5581582,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 5,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.72361,
+              "U_tensor": 0.0,
+              "U_mem": 29.208994,
+              "T_us": 46.181956737007695
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.780908,
+              "U_tensor": 0.0,
+              "U_mem": 29.021433,
+              "T_us": 45.960593253546904
+            },
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 1.340499,
+              "U_tensor": 0.0,
+              "U_mem": 3.466062,
+              "T_us": 3.956872266861654
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 11.945791,
+              "U_tensor": 10.812654,
+              "U_mem": 70.877109,
+              "T_us": 89.92891515594668
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 4.749169,
+              "U_tensor": 13.992048,
+              "U_mem": 40.217193,
+              "T_us": 3159.299635952421
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 4096,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  4096,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  4096,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 3.254240036010742,
+          "U_cuda": 5.5877273333333335,
+          "U_tensor": 8.265885666666668,
+          "U_mem": 38.88975833333333,
+          "U_bottle_neck": 38.88975833333333,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 1.311239,
+              "U_tensor": 0.0,
+              "U_mem": 3.405788,
+              "T_us": 4.029622842394534
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 10.763975,
+              "U_tensor": 10.985919,
+              "U_mem": 72.992048,
+              "T_us": 87.87356846656219
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 4.687968,
+              "U_tensor": 13.811738,
+              "U_mem": 40.271439,
+              "T_us": 3162.3368447017856
+            }
+          ]
+        }
+      },
+      "[1, 8192, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "T": 8192,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  8192,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  8192,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 3.40828800201416,
+          "U_cuda": 7.096656799999999,
+          "U_tensor": 3.8869603999999995,
+          "U_mem": 27.921355799999997,
+          "U_bottle_neck": 27.921355799999997,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 5,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.767213,
+              "U_tensor": 0.0,
+              "U_mem": 29.477077,
+              "T_us": 45.57386637712699
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.692253,
+              "U_tensor": 0.0,
+              "U_mem": 29.288183,
+              "T_us": 45.85091115753506
+            },
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 1.177609,
+              "U_tensor": 0.0,
+              "U_mem": 3.2074,
+              "T_us": 4.321898574365842
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 6.143079,
+              "U_tensor": 5.578396,
+              "U_mem": 37.34939,
+              "T_us": 171.26908324826692
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 4.70313,
+              "U_tensor": 13.856406,
+              "U_mem": 40.284729,
+              "T_us": 3141.2722426568657
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "T": 8192,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  8192,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  8192,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 3.3005120754241943,
+          "U_cuda": 3.844168,
+          "U_tensor": 6.576914333333334,
+          "U_mem": 27.097265000000004,
+          "U_bottle_neck": 27.097265000000004,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 1.159269,
+              "U_tensor": 0.0,
+              "U_mem": 3.118953,
+              "T_us": 4.373142057086582
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 5.635685,
+              "U_tensor": 5.772926,
+              "U_mem": 37.89931,
+              "T_us": 167.41707988355992
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 4.73755,
+              "U_tensor": 13.957817,
+              "U_mem": 40.273532,
+              "T_us": 3128.721853483548
+            }
+          ]
+        }
+      },
+      "[4, 2048, 16, 64, 64]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 4,
+              "T": 2048,
+              "H": 16,
+              "K": 64,
+              "V": 64
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  4,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  4,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  64
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.4538239985704422,
+          "U_cuda": 10.4689892,
+          "U_tensor": 8.9216356,
+          "U_mem": 17.962143,
+          "U_bottle_neck": 17.962143,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 5,
+          "per_kernel": [
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.436214,
+              "U_tensor": 0.0,
+              "U_mem": 20.854598,
+              "T_us": 22.824116844262225
+            },
+            {
+              "name": "void at::unrolled_elementwise_kernel<at::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)], std::array<char *, 2>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::LoadWithCast<1>, at::StoreWithCast<1>>(int, T1, T2, T4, T5, T6, T7)",
+              "U_cuda": 11.378683,
+              "U_tensor": 0.0,
+              "U_mem": 21.290146,
+              "T_us": 22.958376355110826
+            },
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 1.331226,
+              "U_tensor": 0.0,
+              "U_mem": 3.466062,
+              "T_us": 3.839822010269998
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 5.430421,
+              "U_tensor": 5.233648,
+              "U_mem": 35.326148,
+              "T_us": 45.86304890588221
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 22.768402,
+              "U_tensor": 39.37453,
+              "U_mem": 8.873761,
+              "T_us": 358.338634454917
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "chunk_mesa_net",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 4,
+              "T": 2048,
+              "H": 16,
+              "K": 64,
+              "V": 64
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  4,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  4,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  64
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  4,
+                  2048,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.4000000059604645,
+          "U_cuda": 9.686414666666666,
+          "U_tensor": 14.948279000000001,
+          "U_mem": 16.100502333333335,
+          "U_bottle_neck": 16.100502333333335,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 3,
+          "per_kernel": [
+            {
+              "name": "chunk_local_cumsum_scalar_kernel",
+              "U_cuda": 1.321279,
+              "U_tensor": 0.0,
+              "U_mem": 3.446433,
+              "T_us": 3.837501711278771
+            },
+            {
+              "name": "chunk_mesa_net_fwd_kernel_h",
+              "U_cuda": 4.930432,
+              "U_tensor": 5.402635,
+              "U_mem": 35.953721,
+              "T_us": 44.03864032805431
+            },
+            {
+              "name": "chunk_fwd_mesa_cg_dim64_kernel",
+              "U_cuda": 22.807533,
+              "U_tensor": 39.442202,
+              "U_mem": 8.901353,
+              "T_us": 352.12386392113143
+            }
+          ]
+        }
+      }
+    }
+  },
   "diffkv_attention": {
     "label": {
       "vllm": "0.24.0",
@@ -118607,6 +119788,1087 @@
       }
     }
   },
+  "mesa_net_decoding_one_step": {
+    "label": {
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
+    },
+    "native_api": "ops.mesa_net_decoding_one_step",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
+    "shapes": {
+      "[1, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  1,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  1,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.07075200229883194,
+          "U_cuda": 1.213853,
+          "U_tensor": 0.0,
+          "U_mem": 0.757584,
+          "U_bottle_neck": 1.213853,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 1.213853,
+              "U_tensor": 0.0,
+              "U_mem": 0.757584,
+              "T_us": 70.75200229883194
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  1,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  1,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.07046400010585785,
+          "U_cuda": 1.233506,
+          "U_tensor": 0.0,
+          "U_mem": 0.766644,
+          "U_bottle_neck": 1.233506,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 1.233506,
+              "U_tensor": 0.0,
+              "U_mem": 0.766644,
+              "T_us": 70.46400010585785
+            }
+          ]
+        }
+      },
+      "[8, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 8,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  8,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  8,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  8,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  8,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.07872000336647034,
+          "U_cuda": 9.202551,
+          "U_tensor": 0.0,
+          "U_mem": 6.145305,
+          "U_bottle_neck": 9.202551,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 9.202551,
+              "U_tensor": 0.0,
+              "U_mem": 6.145305,
+              "T_us": 78.72000336647034
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 8,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  8,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  8,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  8,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  8,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  8,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.07836800068616867,
+          "U_cuda": 9.390864,
+          "U_tensor": 0.0,
+          "U_mem": 6.221899,
+          "U_bottle_neck": 9.390864,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 9.390864,
+              "U_tensor": 0.0,
+              "U_mem": 6.221899,
+              "T_us": 78.36800068616867
+            }
+          ]
+        }
+      },
+      "[32, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 32,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  32,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  32,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.28521600365638733,
+          "U_cuda": 9.652994,
+          "U_tensor": 0.0,
+          "U_mem": 10.263857,
+          "U_bottle_neck": 10.263857,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 9.652994,
+              "U_tensor": 0.0,
+              "U_mem": 10.263857,
+              "T_us": 285.21600365638733
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 32,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  32,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  32,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  32,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.28431999683380127,
+          "U_cuda": 9.747995,
+          "U_tensor": 0.0,
+          "U_mem": 10.29646,
+          "U_bottle_neck": 10.29646,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 9.747995,
+              "U_tensor": 0.0,
+              "U_mem": 10.29646,
+              "T_us": 284.31999683380127
+            }
+          ]
+        }
+      },
+      "[64, 16, 128, 128]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 64,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  64,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  64,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.5493600070476532,
+          "U_cuda": 9.828403,
+          "U_tensor": 0.0,
+          "U_mem": 11.284234,
+          "U_bottle_neck": 11.284234,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 9.828403,
+              "U_tensor": 0.0,
+              "U_mem": 11.284234,
+              "T_us": 549.3600070476532
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 64,
+              "H": 16,
+              "K": 128,
+              "V": 128
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  64,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  64,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  64,
+                  16,
+                  128,
+                  128
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  64,
+                  16,
+                  128
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.547872006893158,
+          "U_cuda": 9.927544,
+          "U_tensor": 0.0,
+          "U_mem": 11.338763,
+          "U_bottle_neck": 11.338763,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 9.927544,
+              "U_tensor": 0.0,
+              "U_mem": 11.338763,
+              "T_us": 547.872006893158
+            }
+          ]
+        }
+      },
+      "[32, 16, 64, 64]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 32,
+              "H": 16,
+              "K": 64,
+              "V": 64
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "g": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  64
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  32,
+                  16,
+                  64,
+                  64
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  32,
+                  16,
+                  64,
+                  64
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.05820799991488457,
+          "U_cuda": 14.571882,
+          "U_tensor": 0.0,
+          "U_mem": 8.753256,
+          "U_bottle_neck": 14.571882,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 14.571882,
+              "U_tensor": 0.0,
+              "U_mem": 8.753256,
+              "T_us": 58.20799991488457
+            }
+          ]
+        },
+        "torch.float16": {
+          "config": {
+            "op": "mesa_net_decoding_one_step",
+            "dtype": "torch.float16",
+            "phase": "forward",
+            "dims": {
+              "B": 32,
+              "H": 16,
+              "K": 64,
+              "V": 64
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "k": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "v": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              },
+              "g": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "lamb": {
+                "shape": [
+                  16,
+                  64
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  32,
+                  16
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kk": {
+                "shape": [
+                  32,
+                  16,
+                  64,
+                  64
+                ],
+                "dtype": "torch.float32"
+              },
+              "prev_h_kv": {
+                "shape": [
+                  32,
+                  16,
+                  64,
+                  64
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  32,
+                  16,
+                  64
+                ],
+                "dtype": "torch.float16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.058240000158548355,
+          "U_cuda": 14.758229,
+          "U_tensor": 0.0,
+          "U_mem": 8.764079,
+          "U_bottle_neck": 14.758229,
+          "bottle_neck_unit": "cuda",
+          "num_kernels": 1,
+          "per_kernel": [
+            {
+              "name": "mesa_net_decoding_one_step_kernel",
+              "U_cuda": 14.758229,
+              "U_tensor": 0.0,
+              "U_mem": 8.764079,
+              "T_us": 58.240000158548355
+            }
+          ]
+        }
+      }
+    }
+  },
   "minimax_m3_sparse_attn": {
     "label": {
       "vllm": "0.32.0",
@@ -140578,6 +142840,896 @@
               "U_tensor": 2e-05,
               "U_mem": 0.653256,
               "T_us": 341.63200855255127
+            }
+          ]
+        }
+      }
+    }
+  },
+  "parallel_path_attn": {
+    "label": {
+      "vllm": "0.32.0",
+      "deepspeed": "0.20.2",
+      "torch": "2.13.0+cu130"
+    },
+    "native_api": "ops.parallel_path_attn",
+    "timing_protocol": "triton-do-bench-no-graph-25ms-warmup-100ms-median",
+    "shapes": {
+      "[2, 1024, 4, 16, 128, 1]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_path_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 1024,
+              "H": 4,
+              "HQ": 16,
+              "D": 128,
+              "use_g": true
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  1024,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  1024,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  1024,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "w": {
+                "shape": [
+                  2,
+                  1024,
+                  4,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  1024,
+                  4
+                ],
+                "dtype": "torch.float32"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  1024,
+                  16
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  1024,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.22623999416828156,
+          "U_cuda": 2.17801375,
+          "U_tensor": 3.48087125,
+          "U_mem": 14.651077375,
+          "U_bottle_neck": 14.651077375,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 8,
+          "per_kernel": [
+            {
+              "name": "chunk_global_cumsum_scalar_kernel",
+              "U_cuda": 0.607412,
+              "U_tensor": 0.0,
+              "U_mem": 0.627561,
+              "T_us": 5.801747640814889
+            },
+            {
+              "name": "chunk_scaled_dot_kkt_fwd_kernel",
+              "U_cuda": 1.339655,
+              "U_tensor": 5.715861,
+              "U_mem": 21.561198,
+              "T_us": 5.182143523834657
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 0.686159,
+              "U_tensor": 0.0,
+              "U_mem": 0.045916,
+              "T_us": 2.506580291420025
+            },
+            {
+              "name": "merge_16x16_to_64x64_inverse_kernel",
+              "U_cuda": 4.212198,
+              "U_tensor": 0.0,
+              "U_mem": 2.150658,
+              "T_us": 16.30685380597971
+            },
+            {
+              "name": "intra_chunk_preprocess_fwd_kernel",
+              "U_cuda": 2.932842,
+              "U_tensor": 6.345178,
+              "U_mem": 27.302927,
+              "T_us": 65.90334698789728
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.924156,
+              "U_tensor": 0.0,
+              "U_mem": 26.560881,
+              "T_us": 4.196409701366108
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 0.951547,
+              "U_tensor": 0.0,
+              "U_mem": 27.383814,
+              "T_us": 4.055590583870602
+            },
+            {
+              "name": "parallel_path_fwd_kernel",
+              "U_cuda": 5.770141,
+              "U_tensor": 15.785931,
+              "U_mem": 11.575664,
+              "T_us": 122.28732163309829
+            }
+          ]
+        }
+      },
+      "[2, 2048, 4, 16, 128, 1]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_path_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 2048,
+              "H": 4,
+              "HQ": 16,
+              "D": 128,
+              "use_g": true
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  2048,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  2048,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "w": {
+                "shape": [
+                  2,
+                  2048,
+                  4,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  2048,
+                  4
+                ],
+                "dtype": "torch.float32"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  2048,
+                  16
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  2048,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.49088001251220703,
+          "U_cuda": 3.185125375,
+          "U_tensor": 4.865319625,
+          "U_mem": 20.074780375,
+          "U_bottle_neck": 20.074780375,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 8,
+          "per_kernel": [
+            {
+              "name": "chunk_global_cumsum_scalar_kernel",
+              "U_cuda": 0.736035,
+              "U_tensor": 0.0,
+              "U_mem": 0.758545,
+              "T_us": 9.017785700849636
+            },
+            {
+              "name": "chunk_scaled_dot_kkt_fwd_kernel",
+              "U_cuda": 2.08328,
+              "U_tensor": 8.88866,
+              "U_mem": 33.055134,
+              "T_us": 6.578323915513411
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.174127,
+              "U_tensor": 0.0,
+              "U_mem": 0.037078,
+              "T_us": 2.8506070300558117
+            },
+            {
+              "name": "merge_16x16_to_64x64_inverse_kernel",
+              "U_cuda": 7.769728,
+              "U_tensor": 0.0,
+              "U_mem": 3.932618,
+              "T_us": 17.213280912260092
+            },
+            {
+              "name": "intra_chunk_preprocess_fwd_kernel",
+              "U_cuda": 3.246182,
+              "U_tensor": 7.023085,
+              "U_mem": 33.447295,
+              "T_us": 116.62820108545652
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.391472,
+              "U_tensor": 0.0,
+              "U_mem": 40.029297,
+              "T_us": 5.399707547317259
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.385535,
+              "U_tensor": 0.0,
+              "U_mem": 39.929608,
+              "T_us": 5.399707547317259
+            },
+            {
+              "name": "parallel_path_fwd_kernel",
+              "U_cuda": 7.694644,
+              "U_tensor": 23.010812,
+              "U_mem": 9.408668,
+              "T_us": 327.79239877343707
+            }
+          ]
+        }
+      },
+      "[2, 4096, 4, 16, 128, 1]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_path_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 4096,
+              "H": 4,
+              "HQ": 16,
+              "D": 128,
+              "use_g": true
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  4096,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  4096,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "w": {
+                "shape": [
+                  2,
+                  4096,
+                  4,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  4096,
+                  4
+                ],
+                "dtype": "torch.float32"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  4096,
+                  16
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 1.3267040252685547,
+          "U_cuda": 3.6722972499999997,
+          "U_tensor": 6.0660855,
+          "U_mem": 25.429241125,
+          "U_bottle_neck": 25.429241125,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 8,
+          "per_kernel": [
+            {
+              "name": "chunk_global_cumsum_scalar_kernel",
+              "U_cuda": 0.823389,
+              "U_tensor": 0.0,
+              "U_mem": 0.854263,
+              "T_us": 15.591808525595086
+            },
+            {
+              "name": "chunk_scaled_dot_kkt_fwd_kernel",
+              "U_cuda": 2.880672,
+              "U_tensor": 12.290865,
+              "U_mem": 45.989486,
+              "T_us": 9.344313572334189
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.752243,
+              "U_tensor": 0.0,
+              "U_mem": 0.027563,
+              "T_us": 3.743111200445107
+            },
+            {
+              "name": "merge_16x16_to_64x64_inverse_kernel",
+              "U_cuda": 7.598838,
+              "U_tensor": 0.0,
+              "U_mem": 3.818166,
+              "T_us": 34.65743967606369
+            },
+            {
+              "name": "intra_chunk_preprocess_fwd_kernel",
+              "U_cuda": 3.262943,
+              "U_tensor": 7.059347,
+              "U_mem": 36.983907,
+              "T_us": 229.46079524455226
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.871222,
+              "U_tensor": 0.0,
+              "U_mem": 54.237789,
+              "T_us": 7.863226406690441
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.891956,
+              "U_tensor": 0.0,
+              "U_mem": 55.125398,
+              "T_us": 7.782439834018964
+            },
+            {
+              "name": "parallel_path_fwd_kernel",
+              "U_cuda": 9.297115,
+              "U_tensor": 29.178472,
+              "U_mem": 6.397357,
+              "T_us": 1018.2608908088549
+            }
+          ]
+        }
+      },
+      "[1, 8192, 4, 16, 128, 1]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_path_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 1,
+              "T": 8192,
+              "H": 4,
+              "HQ": 16,
+              "D": 128,
+              "use_g": true
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  1,
+                  8192,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  1,
+                  8192,
+                  4,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "w": {
+                "shape": [
+                  1,
+                  8192,
+                  4,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  1,
+                  8192,
+                  4
+                ],
+                "dtype": "torch.float32"
+              },
+              "g": {
+                "shape": [
+                  1,
+                  8192,
+                  16
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  1,
+                  8192,
+                  16,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 2.2502559423446655,
+          "U_cuda": 3.57249625,
+          "U_tensor": 6.189977,
+          "U_mem": 25.632750625,
+          "U_bottle_neck": 25.632750625,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 8,
+          "per_kernel": [
+            {
+              "name": "chunk_global_cumsum_scalar_kernel",
+              "U_cuda": 0.431929,
+              "U_tensor": 0.0,
+              "U_mem": 0.451639,
+              "T_us": 28.975412258860697
+            },
+            {
+              "name": "chunk_scaled_dot_kkt_fwd_kernel",
+              "U_cuda": 2.920494,
+              "U_tensor": 12.460773,
+              "U_mem": 46.633001,
+              "T_us": 9.08461280145267
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.732616,
+              "U_tensor": 0.0,
+              "U_mem": 0.025692,
+              "T_us": 3.7344909766904557
+            },
+            {
+              "name": "merge_16x16_to_64x64_inverse_kernel",
+              "U_cuda": 7.242157,
+              "U_tensor": 0.0,
+              "U_mem": 3.639552,
+              "T_us": 35.7292789188328
+            },
+            {
+              "name": "intra_chunk_preprocess_fwd_kernel",
+              "U_cuda": 2.998454,
+              "U_tensor": 6.487127,
+              "U_mem": 41.479229,
+              "T_us": 245.60237465851486
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.881554,
+              "U_tensor": 0.0,
+              "U_mem": 54.422621,
+              "T_us": 7.707353717850515
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.874125,
+              "U_tensor": 0.0,
+              "U_mem": 54.550374,
+              "T_us": 7.733839469458249
+            },
+            {
+              "name": "parallel_path_fwd_kernel",
+              "U_cuda": 9.498641,
+              "U_tensor": 30.571916,
+              "U_mem": 3.859897,
+              "T_us": 1911.688579543005
+            }
+          ]
+        }
+      },
+      "[2, 4096, 8, 8, 128, 0]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_path_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 4096,
+              "H": 8,
+              "HQ": 8,
+              "D": 128,
+              "use_g": false
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  4096,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  4096,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  4096,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "w": {
+                "shape": [
+                  2,
+                  4096,
+                  8,
+                  128
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  4096,
+                  8
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  4096,
+                  8,
+                  128
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 0.6934240162372589,
+          "U_cuda": 4.944264428571429,
+          "U_tensor": 8.104123285714286,
+          "U_mem": 41.53848657142857,
+          "U_bottle_neck": 41.53848657142857,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 7,
+          "per_kernel": [
+            {
+              "name": "chunk_scaled_dot_kkt_fwd_kernel",
+              "U_cuda": 3.338185,
+              "U_tensor": 15.82547,
+              "U_mem": 60.442924,
+              "T_us": 15.284798328096892
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 2.422891,
+              "U_tensor": 0.0,
+              "U_mem": 0.170261,
+              "T_us": 5.580600828423865
+            },
+            {
+              "name": "merge_16x16_to_64x64_inverse_kernel",
+              "U_cuda": 12.445466,
+              "U_tensor": 0.0,
+              "U_mem": 21.810122,
+              "T_us": 33.29117045921823
+            },
+            {
+              "name": "intra_chunk_preprocess_fwd_kernel",
+              "U_cuda": 2.911245,
+              "U_tensor": 7.023956,
+              "U_mem": 48.169887,
+              "T_us": 161.09517662346724
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 2.290836,
+              "U_tensor": 0.0,
+              "U_mem": 74.081408,
+              "T_us": 13.250490636947303
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 2.314861,
+              "U_tensor": 0.0,
+              "U_mem": 73.841783,
+              "T_us": 13.22299999247231
+            },
+            {
+              "name": "parallel_path_fwd_kernel",
+              "U_cuda": 8.886367,
+              "U_tensor": 33.879437,
+              "U_mem": 12.253021,
+              "T_us": 451.6987793686331
+            }
+          ]
+        }
+      },
+      "[2, 4096, 4, 16, 64, 1]": {
+        "torch.bfloat16": {
+          "config": {
+            "op": "parallel_path_attn",
+            "dtype": "torch.bfloat16",
+            "phase": "forward",
+            "dims": {
+              "B": 2,
+              "T": 4096,
+              "H": 4,
+              "HQ": 16,
+              "D": 64,
+              "use_g": true
+            },
+            "inputs": {
+              "q": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "k": {
+                "shape": [
+                  2,
+                  4096,
+                  4,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "v": {
+                "shape": [
+                  2,
+                  4096,
+                  4,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              },
+              "w": {
+                "shape": [
+                  2,
+                  4096,
+                  4,
+                  64
+                ],
+                "dtype": "torch.float32"
+              },
+              "beta": {
+                "shape": [
+                  2,
+                  4096,
+                  4
+                ],
+                "dtype": "torch.float32"
+              },
+              "g": {
+                "shape": [
+                  2,
+                  4096,
+                  16
+                ],
+                "dtype": "torch.float32"
+              }
+            },
+            "outputs": {
+              "output": {
+                "shape": [
+                  2,
+                  4096,
+                  16,
+                  64
+                ],
+                "dtype": "torch.bfloat16"
+              }
+            },
+            "mutation": "none",
+            "graph": false
+          },
+          "latency_ms": 1.6585279703140259,
+          "U_cuda": 3.4008640000000008,
+          "U_tensor": 3.57126975,
+          "U_mem": 23.94798725,
+          "U_bottle_neck": 23.94798725,
+          "bottle_neck_unit": "mem",
+          "num_kernels": 8,
+          "per_kernel": [
+            {
+              "name": "chunk_global_cumsum_scalar_kernel",
+              "U_cuda": 0.810045,
+              "U_tensor": 0.0,
+              "U_mem": 0.839504,
+              "T_us": 16.94547901947962
+            },
+            {
+              "name": "chunk_scaled_dot_kkt_fwd_kernel",
+              "U_cuda": 3.974549,
+              "U_tensor": 8.771418,
+              "U_mem": 32.52832,
+              "T_us": 7.077398707626465
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<4, at::FillFunctor<float>, std::array<char *, 1>>(int, T2, T3)",
+              "U_cuda": 1.703402,
+              "U_tensor": 0.0,
+              "U_mem": 0.028546,
+              "T_us": 4.114097622725953
+            },
+            {
+              "name": "merge_16x16_to_64x64_inverse_kernel",
+              "U_cuda": 7.580567,
+              "U_tensor": 0.0,
+              "U_mem": 3.789984,
+              "T_us": 37.2858078255443
+            },
+            {
+              "name": "intra_chunk_preprocess_fwd_kernel",
+              "U_cuda": 5.317598,
+              "U_tensor": 9.064037,
+              "U_mem": 37.06458,
+              "T_us": 109.61337022787328
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.353471,
+              "U_tensor": 0.0,
+              "U_mem": 38.848341,
+              "T_us": 5.811522516018479
+            },
+            {
+              "name": "void at::vectorized_elementwise_kernel<8, at::float16_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda(float) (instance 1)], std::array<char *, 2>>(int, T2, T3)",
+              "U_cuda": 1.417951,
+              "U_tensor": 0.0,
+              "U_mem": 40.659722,
+              "T_us": 5.552593295007754
+            },
+            {
+              "name": "parallel_path_fwd_kernel",
+              "U_cuda": 5.049329,
+              "U_tensor": 10.734703,
+              "U_mem": 37.824901,
+              "T_us": 1472.12770109975
             }
           ]
         }

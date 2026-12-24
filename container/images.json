@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T02:09:50Z",
-  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488552570",
+  "generated_at": "2026-12-24T02:12:03Z",
+  "generated_run_url": "https://github.com/flagos-ai/optest/actions/runs/51488553026",
   "images": [
     {
       "app": "vllm",
@@ -70,6 +70,20 @@
       "image_tag_stem": "vllm0.33.0-hygon-bw1000-dtk26.10",
       "run_url": "https://github.com/flagos-ai/optest/actions/runs/50750949049",
       "tag": "20261221-03a05aaf",
+      "vendor": "hygon"
+    },
+    {
+      "app": "sglang",
+      "backend": "BW1000",
+      "base_image": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
+      "built_at": "2026-12-24T02:10:28Z",
+      "commit": "d6bf1b564ccd399ed2f2a857b361f137243c4975",
+      "digest": "sha256:8adefb8ec6633eb55972af53bfbb6d08c8537d2c6f4c8079b04a2116097fcacd",
+      "dockerfile": "container/sglang/hygon-bw1000-dtk26.10.Dockerfile",
+      "image": "harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.10:20261224-d6bf1b56",
+      "image_tag_stem": "sglang0.5.18-hygon-bw1000-dtk26.10",
+      "run_url": "https://github.com/flagos-ai/optest/actions/runs/51488553026",
+      "tag": "20261224-d6bf1b56",
       "vendor": "hygon"
     },
     {

@@ -1023,7 +1023,7 @@ jobs:
             if [ "$platform" = nvidia ]; then
               CUDA_MAJOR=$("${ACTIVE_PYTHON}" -c 'import torch; print(torch.version.cuda.split(".")[0])')
               run_uv_with_index_fallback "FlagDNN cuDNN" \
-                uv pip install --python "${ACTIVE_PYTHON}" --no-deps --target "${TARGET_DIR}/build/optest-deps" \
+                env UV_HTTP_TIMEOUT=300 uv pip install --python "${ACTIVE_PYTHON}" --no-deps --target "${TARGET_DIR}/build/optest-deps" \
                   "nvidia-cudnn-cu${CUDA_MAJOR}==9.24.0.43" nvidia-cudnn-frontend==1.28.0
             fi
             bash "${TARGET_DIR}/tools/build_optest.sh" "$platform"

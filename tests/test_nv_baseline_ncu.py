@@ -41,6 +41,19 @@ def source():
 
 
 class TestProfilerEnableState:
+    @pytest.mark.parametrize("name", ["fused_sinkhorn", "fused_sinkhorn_backward"])
+    def test_autograd_worker_threads_are_in_scope(self, collector, tmp_path, name):
+        with mock.patch.object(
+            collector, "run_with_cleanup", side_effect=FileNotFoundError
+        ) as run:
+            collector.profile_with_ncu(name, "", [8, 4, 4], "torch.float32", tmp_path)
+        cmd = run.call_args.args[0]
+        assert cmd[cmd.index("--nvtx-include") + 1] == "kiro_target/"
+        if name == "fused_sinkhorn_backward":
+            assert cmd[cmd.index("--nvtx-push-pop-scope") + 1] == "process"
+        else:
+            assert "--nvtx-push-pop-scope" not in cmd
+
     def test_profiling_is_not_disabled_at_process_start(self, source):
         # --profile-from-start off leaves the profiler disabled until the
         # application calls cudaProfilerStart(). The generated profile script

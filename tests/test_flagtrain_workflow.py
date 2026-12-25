@@ -277,6 +277,51 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.04:20261208-78d2071b",
         )
 
+    def test_flagdnn_native_matrix(self):
+        targets = self.build_matrix("FlagDNN")["include"]
+        expected = {
+            "H800": ("nvidia", 3600),
+            "BW1000": ("hygon", 21600),
+            "MTT-S5000": ("mthreads", 7200),
+            "BI-V150": ("iluvatar", 1800),
+            "PPU-ZW810E": ("thead", 21600),
+            "910B": ("ascend", 7200),
+        }
+        self.assertEqual(
+            {t["name"]: (t["vendor"].lower(), t["op_cmd_timeout"]) for t in targets},
+            expected,
+        )
+        for target in targets:
+            packages = [d["package_name"] for d in self.upgrade_deps(target)]
+            self.assertNotIn("flag-gems", packages)
+            if target["name"] == "H800":
+                self.assertIn("flagtree-nvidia", packages)
+        self.assertEqual(self.repos["repos"]["FlagDNN"]["default_branch"], "master")
+        steps = {
+            step.get("name"): step
+            for step in self.workflow["jobs"]["test-container"]["steps"]
+        }
+        jit = steps["Checkout Triton JIT for FlagDNN"]
+        self.assertEqual(jit["with"]["repository"], "flagos-ai/libtriton_jit")
+        self.assertRegex(jit["with"]["ref"], r"^[a-f0-9]{40}$")
+        install = steps["Install target repository and dependencies"]["run"]
+        self.assertIn('if [ "$platform" = mthreads ] && ! command -v patchelf', install)
+        self.assertLess(
+            install.index('"${ACTIVE_PYTHON}" patchelf'),
+            install.index("build_optest.sh"),
+        )
+        self.assertLess(
+            install.index("build_optest.sh"), install.index("TARGET_METADATA=")
+        )
+        runner = steps["Run ops tests"]["run"]
+        self.assertIn(
+            '--runner flagdnn --flagdnn-platform "${FLAGDNN_PLATFORM,,}"', runner
+        )
+        self.assertIn(
+            'flagos-add-labels build/${FLAGDNN_PLATFORM,,} "${OUTPUT_DIR}"', runner
+        )
+        self.assertIn('exit "$test_rc"', runner)
+
     def test_configured_repositories_have_runtime_probes(self):
         configured_repos = set(self.repos["repos"])
         probed_repos = {display_name for _, display_name in run_tests._KNOWN_LIBS}

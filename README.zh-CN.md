@@ -67,7 +67,9 @@ flagos-gpu-check    检测加速器厂商和可用设备
 两种形式下 `-m <marker>` 选中的用例完全相同，因此选择结果不变，但短算子不再需要
 导入并参数化目录下全部无关的测试模块。索引中没有对应条目的算子——跳过标记收集
 （算子数不超过 10 个）、目标仓库不支持 `--collect-marks`、或收集失败——继续使用
-整目录命令。
+整目录命令。同一份被选中的文件集合也用于解析 `@pytest.mark.op_timeout` 标记；
+在其中只有带该算子 marker（裸 marker 或带调用写法，如 `@pytest.mark.foo` /
+`@pytest.mark.foo()`）的测试才会贡献超时值。
 
 ## 要求
 
@@ -180,11 +182,15 @@ def test_grouped_topk_performance(): ...
 ```
 
 **超时优先级（从高到低）：**
-1. 测试文件中的 `@pytest.mark.op_timeout(seconds)`（算子级别）
+1. 为该算子选中的文件中的 `@pytest.mark.op_timeout(seconds)`（算子级别）
 2. 命令行参数 `--timeout SECONDS`（全局）
 3. 默认值：1800 秒
 
-精度测试（`tests/test_<op>.py`）和性能基准测试（`benchmark/test_<op>.py`）可以使用不同的超时值。如果没有 marker，算子将使用全局超时设置。
+精度测试和性能基准测试的超时独立解析。marker 可以放在该算子 marker 选中的任意
+测试文件中；按索引查找时，只有带该算子 marker 的测试才会贡献超时值，多个匹配
+测试或选中文件都声明 marker 时使用其中最大值，因为它们共用同一个子进程。若标记
+收集被跳过或不可用，则超时解析回退到旧的 `tests/test_<op>.py` 或
+`benchmark/test_<op>.py`（取文件内首个有效 marker），再回退到全局超时。
 
 ```
 

@@ -21,10 +21,9 @@ run_tests.py - FlagGems Operator Accuracy & Performance Automated Test Scheduler
 
 Overview
 --------
-This script batch-runs FlagGems operator accuracy tests and performance benchmarks.
-It supports multi-GPU parallel scheduling: each GPU corresponds to a worker process
-that pulls operators from a shared queue and sequentially runs pytest accuracy tests
-and benchmark tests.
+This script runs operator accuracy tests and performance benchmarks across GPUs.
+The default scheduler assigns pytest workers to GPUs. The FlagDNN runner
+delegates scheduling to the native test driver for the selected platform.
 
 When stdout is a TTY, a live-refreshing display with GPU status lines is shown;
 when output is redirected, it falls back to plain line-by-line output without ANSI
@@ -182,6 +181,7 @@ _KNOWN_LIBS = [
     ("flag_train", "FlagTrain"),
     ("flagrand", "FlagRAND"),
     ("flag_blas", "FlagBLAS"),
+    ("flag_dnn", "FlagDNN"),
     ("flag_gems", "FlagGems"),
 ]
 
@@ -529,7 +529,10 @@ def _format_status(status, dur):
 def get_ops_from_inventory():
     catalog = []
     try:
-        op_inventory = ROOT / "conf" / "operators.yaml"
+        project = ROOT
+        if getattr(OPTS, "runner", None) == "flagdnn":
+            project = ROOT / "build" / OPTS.flagdnn_platform
+        op_inventory = project / "conf" / "operators.yaml"
         with open(str(op_inventory)) as f:
             data = yaml.safe_load(f)
             catalog = data.get("ops", [])
@@ -2067,6 +2070,105 @@ def _run_mark_collection(command):
     return process.returncode
 
 
+def _probe_flagdnn_devices(platform):
+    """Load the torch extension before querying MUSA or Ascend devices."""
+    device = {"mthreads": "musa", "ascend": "npu"}.get(platform, "cuda")
+    if device == "cuda":
+        _probe_torch()
+        return
+    torch = importlib.import_module("torch")
+    importlib.import_module(f"torch_{device}")
+    ENV_INFO["torch"] = {"device_count": getattr(torch, device).device_count()}
+
+
+def _check_flagdnn_details(op, suite, record):
+    """A timeout can occur before the native worker writes any details."""
+    if record["status"] == "Timeout":
+        return False
+    relative = f"{op}/{suite}_result.json"
+    if record.get("data_file") != relative or not (CFG.output_dir / relative).is_file():
+        raise OperatorSelectionError(f"Missing FlagDNN {suite} details: {relative}")
+    return True
+
+
+def _run_flagdnn(ops, gpu_ids, start_time):
+    """Delegate both suites and GPU scheduling to FlagDNN's CTest runner."""
+    if OPTS.quick or OPTS.base_data or OPTS.speedup_source != "origin":
+        raise OperatorSelectionError(
+            "FlagDNN uses native test cases and platform-specific comparisons. "
+            "--quick, --base-data and --speedup-source nv_baseline are unsupported."
+        )
+    unknown = sorted(set(ops) - CFG.all_op_ids)
+    if unknown:
+        raise OperatorSelectionError(f"Unknown FlagDNN operators: {', '.join(unknown)}")
+    cmd = [
+        sys.executable,
+        "tools/run_tests.py",
+        "--optest",
+        "--platform",
+        OPTS.flagdnn_platform,
+        "--build-dir",
+        f"build/{OPTS.flagdnn_platform}",
+        "--gpus",
+        ",".join(map(str, gpu_ids)),
+        "--timeout",
+        str(CFG.timeout),
+        "--output-dir",
+        str(CFG.output_dir),
+    ]
+    if CFG.operator_selection.explicit or OPTS.start is not None:
+        cmd.extend(["--ops", ",".join(ops)])
+    else:
+        cmd.append("--appoint")
+    if CFG.dump_output:
+        cmd.append("--dump-output")
+
+    summary_path = CFG.output_dir / "summary.json"
+    summary_path.unlink(missing_ok=True)
+    pinfo(f"Running {shlex.join(cmd)}")
+    rc = subprocess.run(cmd, check=False).returncode
+    if not summary_path.is_file():
+        perror("FlagDNN produced no summary.json")
+        return rc or 1
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    results = summary.get("result", {})
+    if set(results) != set(ops):
+        perror("FlagDNN summary does not match the requested operators")
+        return rc or 1
+
+    for op, item in results.items():
+        accuracy = item["accuracy"]
+        accuracy.setdefault("errors", 0)
+        if _check_flagdnn_details(op, "accuracy", accuracy):
+            compact_accuracy_result(accuracy)
+        perf = item["performance"]
+        invalid = invalid_latency_cases(perf["data"])
+        if invalid:
+            perf.update(
+                status="Error", reason="Invalid latency: " + ", ".join(invalid[:5])
+            )
+            rc = rc or 1
+        if _check_flagdnn_details(op, "performance", perf):
+            compact_performance_result(perf)
+        if perf["status"] in ("Failed", "Skipped") and not perf.get("reason"):
+            perf["reason"] = (
+                f"{op} benchmark {perf['status'].lower()} (exit {perf['exit_code']})"
+            )
+    summary["env"]["flag_dnn"]["library_name"] = "FlagDNN"
+    if flagtree := _probe_flagtree_distribution():
+        summary["env"]["flagtree"] = flagtree[1]
+    elapsed = (datetime.datetime.now() - start_time).total_seconds()
+    summary.update(
+        total_ops=len(results),
+        total_duration=str(datetime.timedelta(seconds=int(elapsed))),
+        speedup_source="origin",
+        accuracy_counts=count_op_statuses(results, "accuracy"),
+        performance_counts=count_op_statuses(results, "performance"),
+    )
+    _write_final_summary(summary, [], cleanup_workers=False)
+    return rc
+
+
 def main():
     global OPTS, ROOT
 
@@ -2075,14 +2177,13 @@ def main():
 
     parser = argparse.ArgumentParser(
         description=(
-            "FlagGems operator accuracy & performance automated test scheduler.\n"
-            "Supports multi-GPU parallel scheduling: each GPU has a worker process\n"
-            "that sequentially runs pytest accuracy tests and benchmark tests.\n"
-            "Operator list defaults to conf/operators.yaml, filtered by --stages."
+            "Run operator accuracy tests and benchmarks across GPUs.\n"
+            "Select operators from the runner's inventory with --stages or specify --ops."
         ),
         epilog=(
             "Examples:\n"
             "  flagos-optest --gpus 0,1,2,3 --dump-output\n"
+            "  flagos-optest /path/to/FlagDNN --runner flagdnn --ops add --gpus 0\n"
             "  flagos-optest /path/to/project --gpus 0,1\n"
             '  flagos-optest --ops "add,softmax,multinomial" --gpus 0\n'
             "  flagos-optest --op-list-file my_ops.txt --gpus all\n"
@@ -2099,6 +2200,18 @@ def main():
         type=project_directory,
         metavar="DIRECTORY",
         help="Target project directory. Default: current directory.",
+    )
+    parser.add_argument(
+        "--runner",
+        choices=("pytest", "flagdnn"),
+        default="pytest",
+        help="Use flagdnn for a native build from tools/build_optest.sh.",
+    )
+    parser.add_argument(
+        "--flagdnn-platform",
+        choices=("nvidia", "hygon", "iluvatar", "mthreads", "thead", "ascend"),
+        default="nvidia",
+        help="Select the FlagDNN backend and build/<platform> directory.",
     )
     parser.add_argument(
         "--ops",
@@ -2295,7 +2408,11 @@ def main():
     pinfo(f"Test started at ... {test_start_time.strftime('%Y-%m-%d %H:%M:%S')}")
     pinfo(f"Command timeout ... {CFG.timeout} seconds")
 
-    probe_env()
+    if OPTS.runner == "flagdnn":
+        if OPTS.gpus.strip().lower() == "all":
+            _probe_flagdnn_devices(OPTS.flagdnn_platform)
+    else:
+        probe_env()
 
     if OPTS.gpus.strip().lower() == "all":
         dev_count = ENV_INFO.get("torch", {}).get("device_count", 0)
@@ -2322,6 +2439,21 @@ def main():
         perror(f"Infrastructure preflight failed: {error}")
         sys.exit(INFRASTRUCTURE_EXIT_CODE)
 
+    if OPTS.output_dir is None:
+        output_dir = Path(
+            f"logs_results_{datetime.datetime.now().strftime('%Y%m%d_%H%M')}"
+        )
+    else:
+        output_dir = Path(OPTS.output_dir)
+    ensure_dir(output_dir)
+    CFG.output_dir = output_dir
+
+    if OPTS.runner == "flagdnn":
+        try:
+            sys.exit(_run_flagdnn(ops, gpu_ids, test_start_time))
+        except OperatorSelectionError as error:
+            parser.error(str(error))
+
     mark_index = collect_marks(ops)
     CFG.accuracy_marks = mark_index.accuracy_marks
     CFG.benchmark_marks = mark_index.benchmark_marks
@@ -2335,15 +2467,6 @@ def main():
     CFG.tle_ops = detect_tle_ops(ops)
     if CFG.tle_ops:
         pinfo(f"TLE operators ... {len(CFG.tle_ops)} tagged")
-
-    if OPTS.output_dir is None:
-        output_dir = Path(
-            f"logs_results_{datetime.datetime.now().strftime('%Y%m%d_%H%M')}"
-        )
-    else:
-        output_dir = Path(OPTS.output_dir)
-    ensure_dir(output_dir)
-    CFG.output_dir = output_dir
 
     op_width = min(max(len(op) for op in ops), 40) if ops else 20
 

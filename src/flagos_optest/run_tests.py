@@ -124,6 +124,7 @@ Examples
 """
 
 import argparse
+import ast
 import datetime
 import importlib
 import inspect
@@ -956,78 +957,108 @@ def _test_paths(op, directory, files_by_mark):
     return " ".join(paths)
 
 
-def get_op_timeout_from_tests(op):
-    """
-    Read op_timeout marker from the operator's test file.
-    Returns timeout in seconds, or None if no marker is found.
-    """
-    test_file = ROOT / "tests" / f"test_{op}.py"
-    if not test_file.exists():
-        return None
+def _has_operator_marker(node, marker):
+    """Return True when a test function carries @pytest.mark.<marker>."""
+    for decorator in node.decorator_list:
+        if isinstance(decorator, ast.Call):
+            decorator = decorator.func
+        if (
+            isinstance(decorator, ast.Attribute)
+            and decorator.attr == marker
+            and isinstance(decorator.value, ast.Attribute)
+            and decorator.value.attr == "mark"
+        ):
+            return True
+    return False
 
+
+def _read_op_timeout(path, required_mark=None):
+    """Read an op_timeout marker from one test file.
+
+    With required_mark, only test functions carrying that operator marker are
+    considered and the largest timeout across them is returned. Without it
+    (legacy fallback), the first valid timeout in the file is kept.
+    """
     try:
-        import ast
-
-        source = test_file.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-
-        # Look for @pytest.mark.op_timeout(N) decorators
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                for decorator in node.decorator_list:
-                    if (
-                        isinstance(decorator, ast.Call)
-                        and isinstance(decorator.func, ast.Attribute)
-                        and isinstance(decorator.func.value, ast.Attribute)
-                        and decorator.func.value.attr == "mark"
-                        and decorator.func.attr == "op_timeout"
-                        and decorator.args
-                    ):
-                        # Found @pytest.mark.op_timeout(seconds)
-                        if isinstance(decorator.args[0], ast.Constant):
-                            value = decorator.args[0].value
-                            if isinstance(value, int):
-                                return value
-        return None
+        tree = ast.parse(path.read_text(encoding="utf-8"))
     except Exception:
         return None
+
+    best = None
+    # Look for @pytest.mark.op_timeout(N) decorators
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        if required_mark is not None and not _has_operator_marker(node, required_mark):
+            continue
+        for decorator in node.decorator_list:
+            if (
+                isinstance(decorator, ast.Call)
+                and isinstance(decorator.func, ast.Attribute)
+                and isinstance(decorator.func.value, ast.Attribute)
+                and decorator.func.value.attr == "mark"
+                and decorator.func.attr == "op_timeout"
+                and decorator.args
+                and isinstance(decorator.args[0], ast.Constant)
+                and isinstance(decorator.args[0].value, int)
+            ):
+                value = decorator.args[0].value
+                if required_mark is None:
+                    return value
+                if best is None or value > best:
+                    best = value
+    return best
+
+
+def _timeout_files(op, directory, files_by_mark):
+    """Return (files, required_marker) for timeout lookup."""
+    if files_by_mark:
+        marker = op_marker(op)
+        files = files_by_mark.get(marker)
+        if files:
+            paths = [ROOT / name for name in sorted(files)]
+            if all(path.exists() for path in paths):
+                return paths, marker
+    legacy_file = ROOT / directory / f"test_{op}.py"
+    return ([legacy_file] if legacy_file.exists() else []), None
+
+
+def _op_timeout_from_files(files, required_mark=None):
+    """Return the largest op_timeout marker declared by the selected files."""
+    values = []
+    for path in files:
+        value = _read_op_timeout(path, required_mark)
+        if value is not None:
+            values.append(value)
+    return max(values) if values else None
+
+
+def get_op_timeout_from_tests(op):
+    """
+    Read op_timeout marker from the operator's selected test files.
+
+    Uses the mark index when available, and keeps the legacy
+    ``tests/test_<op>.py`` lookup otherwise.
+    Returns timeout in seconds, or None if no marker is found.
+    """
+    files, required_mark = _timeout_files(
+        op, "tests", getattr(CFG, "accuracy_files", None)
+    )
+    return _op_timeout_from_files(files, required_mark)
 
 
 def get_op_timeout_from_benchmark(op):
     """
-    Read op_timeout marker from the operator's benchmark file.
+    Read op_timeout marker from the operator's selected benchmark files.
+
+    Uses the mark index when available, and keeps the legacy
+    ``benchmark/test_<op>.py`` lookup otherwise.
     Returns timeout in seconds, or None if no marker is found.
     """
-    benchmark_file = ROOT / "benchmark" / f"test_{op}.py"
-    if not benchmark_file.exists():
-        return None
-
-    try:
-        import ast
-
-        source = benchmark_file.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-
-        # Look for @pytest.mark.op_timeout(N) decorators
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                for decorator in node.decorator_list:
-                    if (
-                        isinstance(decorator, ast.Call)
-                        and isinstance(decorator.func, ast.Attribute)
-                        and isinstance(decorator.func.value, ast.Attribute)
-                        and decorator.func.value.attr == "mark"
-                        and decorator.func.attr == "op_timeout"
-                        and decorator.args
-                    ):
-                        # Found @pytest.mark.op_timeout(seconds)
-                        if isinstance(decorator.args[0], ast.Constant):
-                            value = decorator.args[0].value
-                            if isinstance(value, int):
-                                return value
-        return None
-    except Exception:
-        return None
+    files, required_mark = _timeout_files(
+        op, "benchmark", getattr(CFG, "benchmark_files", None)
+    )
+    return _op_timeout_from_files(files, required_mark)
 
 
 def run_accuracy_q(gpu_id, op):

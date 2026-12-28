@@ -73,7 +73,10 @@ but a short operator no longer pays for importing and parametrizing every
 unrelated test module in the tree. An operator with no entry in that index --
 mark collection skipped (10 or fewer operators), a target repository without
 `--collect-marks` support, or a collection failure -- keeps the
-whole-directory command.
+whole-directory command. The same selected file set is used to resolve
+`@pytest.mark.op_timeout` markers; within those files, only tests carrying the
+operator's marker (bare or called, e.g. `@pytest.mark.foo` / `@pytest.mark.foo()`)
+contribute timeouts.
 
 ## Requirements
 
@@ -192,13 +195,18 @@ def test_grouped_topk_performance(): ...
 ```
 
 **Timeout priority (highest to lowest):**
-1. `@pytest.mark.op_timeout(seconds)` in the test file (per-operator)
+1. `@pytest.mark.op_timeout(seconds)` in the files selected for the operator
+   (per-operator)
 2. `--timeout SECONDS` command-line argument (global)
 3. Default: 1800 seconds
 
-Accuracy tests (`tests/test_<op>.py`) and performance benchmarks
-(`benchmark/test_<op>.py`) can use different timeout values. If no marker is
-present, the operator uses the global timeout.
+Accuracy and performance timeouts are resolved independently. A marker may be
+placed in any test file selected by the operator's marker; within an indexed
+file, only tests carrying that marker contribute their timeout, and when several
+such tests or files declare markers, the largest value is used because they
+share one subprocess. If mark collection is skipped or unavailable, timeout
+lookup falls back to the legacy `tests/test_<op>.py` or
+`benchmark/test_<op>.py` file (first valid marker), then to the global timeout.
 
 ```
 

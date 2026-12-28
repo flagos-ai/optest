@@ -2350,3 +2350,155 @@ def test_standard_op_performance():
     # Verify global timeout was used
     assert len(captured_timeout) == 1
     assert captured_timeout[0] == 2400
+
+
+@pytest.mark.parametrize(
+    "getter, attribute, relative, marker",
+    [
+        (
+            run_tests.get_op_timeout_from_tests,
+            "accuracy_files",
+            "tests/test_split_suite.py",
+            "split_op",
+        ),
+        (
+            run_tests.get_op_timeout_from_benchmark,
+            "benchmark_files",
+            "benchmark/test_fused_moe.py",
+            "fused_experts_impl",
+        ),
+    ],
+)
+def test_timeout_uses_mark_index_selected_files(
+    tmp_path, monkeypatch, getter, attribute, relative, marker
+):
+    """Timeout lookup reads markers from files selected by the mark index."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        "import pytest\n\n\n"
+        "@pytest.mark.op_timeout(2400)\n"
+        f"@pytest.mark.{marker}\n"
+        "def test_case():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(run_tests, "CFG", types.SimpleNamespace(all_op_ids=set()))
+    assert getter(marker) is None
+
+    monkeypatch.setattr(
+        run_tests,
+        "CFG",
+        types.SimpleNamespace(all_op_ids=set(), **{attribute: {marker: {relative}}}),
+    )
+    assert getter(marker) == 2400
+
+
+def test_timeout_uses_max_selected_file_and_falls_back(tmp_path, monkeypatch):
+    """Multiple selected files use the max marker; legacy fallback is preserved."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    benchmark_dir = tmp_path / "benchmark"
+    benchmark_dir.mkdir()
+
+    def write_benchmark(name, marker, timeout=None):
+        decorators = ""
+        if timeout is not None:
+            decorators += f"@pytest.mark.op_timeout({timeout})\n"
+        decorators += f"@pytest.mark.{marker}\n"
+        path = benchmark_dir / name
+        path.write_text(
+            f"import pytest\n\n\n{decorators}def test_case():\n    pass\n",
+            encoding="utf-8",
+        )
+        return path
+
+    write_benchmark("test_shared.py", "shared_op")
+    write_benchmark("test_variant_a.py", "shared_op", 1800)
+    write_benchmark("test_variant_b.py", "shared_op", 2400)
+    write_benchmark("test_other.py", "other_op", 9999)
+    write_benchmark("test_shared_op.py", "shared_op", 900)
+
+    cfg = types.SimpleNamespace(all_op_ids=set())
+    monkeypatch.setattr(run_tests, "CFG", cfg)
+    getter = run_tests.get_op_timeout_from_benchmark
+
+    assert getter("shared_op") == 900
+    cfg.benchmark_files = {
+        "shared_op": {
+            "benchmark/test_shared.py",
+            "benchmark/test_variant_a.py",
+            "benchmark/test_variant_b.py",
+        }
+    }
+    assert getter("shared_op") == 2400
+    cfg.benchmark_files = {"shared_op": {"benchmark/test_shared.py"}}
+    assert getter("shared_op") is None
+    cfg.benchmark_files = {"shared_op": {"benchmark/test_gone.py"}}
+    assert getter("shared_op") == 900
+    cfg.benchmark_files = {"other_op": {"benchmark/test_shared.py"}}
+    assert getter("shared_op") == 900
+
+
+@pytest.mark.parametrize(
+    "operator, expected",
+    [
+        ("foo", 60),
+        ("bar", 2400),
+        ("baz", None),
+        ("qux", 3600),
+    ],
+)
+def test_indexed_timeout_filters_by_operator_marker(
+    tmp_path, monkeypatch, operator, expected
+):
+    """Shared files only contribute timeouts from the requested operator's tests.
+
+    Covers both bare (@pytest.mark.foo) and called (@pytest.mark.qux()) markers.
+    """
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    benchmark_dir = tmp_path / "benchmark"
+    benchmark_dir.mkdir()
+    shared = benchmark_dir / "test_shared_ops.py"
+    shared.write_text(
+        "import pytest\n\n\n"
+        "@pytest.mark.op_timeout(60)\n"
+        "@pytest.mark.foo\n"
+        "def test_foo():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(120)\n"
+        "@pytest.mark.bar\n"
+        "def test_bar_a():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(2400)\n"
+        "@pytest.mark.bar\n"
+        "def test_bar_b():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(60)\n"
+        "@pytest.mark.bar\n"
+        "def test_bar_c():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.baz\n"
+        "def test_baz():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(3600)\n"
+        "@pytest.mark.qux()\n"
+        "def test_qux():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+    relative = "benchmark/test_shared_ops.py"
+    cfg = types.SimpleNamespace(
+        all_op_ids=set(),
+        benchmark_files={
+            "foo": {relative},
+            "bar": {relative},
+            "baz": {relative},
+            "qux": {relative},
+        },
+    )
+    monkeypatch.setattr(run_tests, "CFG", cfg)
+    getter = run_tests.get_op_timeout_from_benchmark
+
+    assert getter(operator) == expected

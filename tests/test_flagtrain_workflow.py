@@ -92,6 +92,19 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             if dependency["package_name"] == package_name
         )
 
+    def test_nvidia_matrix_uses_h100(self):
+        for repo, config in self.repos["repos"].items():
+            with self.subTest(repo=repo):
+                self.assertFalse(config["backends"]["H800"]["enabled"])
+                self.assertTrue(config["backends"]["H100"]["enabled"])
+                matrix = self.build_matrix(repo, vendors="Nvidia")
+                (backend,) = matrix["include"]
+                self.assertEqual(backend["name"], "H100")
+                self.assertEqual(backend["runner_labels"], "h100-flaggems-weekly")
+                images = config.get("container_images", {})
+                if "H800" in images:
+                    self.assertEqual(backend["container_image"], images["H800"])
+
     def test_flagtrain_images_and_enabled_backends(self):
         config = self.repos["repos"]["FlagTrain"]
         self.assertEqual(config["default_branch"], "main")
@@ -99,6 +112,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             config["container_images"],
             {
+                "H100": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-generic-13.3:2.2.0-0.2.3",
                 "H800": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-generic-13.3:2.2.0-0.2.3",
                 "BW1000": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261208-78d2071b",
                 "BI-V150": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-iluvatar-corex4.5.0:2.2.0-0.2.3",
@@ -116,7 +130,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             enabled,
             {
-                "H800",
+                "H100",
                 "BW1000",
                 "BI-V150",
                 "910B",
@@ -192,7 +206,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             [
                 dependency["package_name"]
-                for dependency in self.upgrade_deps(flaggems_by_name["H800"])
+                for dependency in self.upgrade_deps(flaggems_by_name["H100"])
             ],
             ["flagtree-nvidia"],
         )
@@ -375,6 +389,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         }
         daily_index = "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
         expected = {
+            "H100": ("flagtree-nvidia", "0.7.1.dev20261228", daily_index),
             "H800": ("flagtree-nvidia", "0.7.1.dev20261222", daily_index),
             "910B": (
                 "flagtree-ascend-cann9-2-1",
@@ -430,6 +445,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
     def test_vllm_backend_container_images(self):
         backend_dir = ROOT / ".github/configs/backends"
         expected = {
+            "H100": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
             "H800": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
             "C550": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0",
             "BW1000": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
@@ -452,8 +468,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         selected_by_name = {backend["name"]: backend for backend in selected["include"]}
         self.assertEqual(
-            self.upgrade_dep(selected_by_name["H800"], "flagtree-nvidia")["version"],
-            "0.7.1.dev20261222",
+            self.upgrade_dep(selected_by_name["H100"], "flagtree-nvidia")["version"],
+            "0.7.1.dev20261228",
         )
         self.assertEqual(
             self.upgrade_dep(selected_by_name["910B"], "flagtree-ascend-cann9-2-1")[
@@ -512,7 +528,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 ["flagtree-ascend-cann9-2-1", "flag-gems"],
             )
             self.assertEqual(
-                [dep["package_name"] for dep in self.upgrade_deps(by_name["H800"])],
+                [dep["package_name"] for dep in self.upgrade_deps(by_name["H100"])],
                 ["flagtree-nvidia", "flag-gems"],
             )
 
@@ -552,7 +568,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "implicit-enabled": {"priority": 630},
                 "default-priority": {},
             }
-            backend_path = root / ".github/configs/backends/H800.yaml"
+            backend_path = root / ".github/configs/backends/H100.yaml"
             backend = yaml.safe_load(backend_path.read_text(encoding="utf-8"))
             backend["deps"] = {
                 "backend-only": {"version": "2.0", "priority": 400},
@@ -586,7 +602,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         "index_url": "https://disabled.example/simple"
                     },
                 },
-                "H800": {
+                "H100": {
                     "repo-backend-only": {"version": "4.0", "priority": 50},
                     "all-layers": {
                         "display_name": "Repository backend",
@@ -609,7 +625,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             )
             self.assertEqual(len(selected["include"]), 1)
             selected_backend = selected["include"][0]
-            h800_deps = self.upgrade_deps(selected_backend)
+            h100_deps = self.upgrade_deps(selected_backend)
             self.assertNotIn(
                 "UPGRADE_DEPS_JSON",
                 json.loads(selected_backend["test_env"]),
@@ -619,7 +635,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 selected_backend["upgrade_deps"],
             )
             self.assertEqual(
-                [dependency["package_name"] for dependency in h800_deps],
+                [dependency["package_name"] for dependency in h100_deps],
                 [
                     "repo-backend-only",
                     "all-layers",
@@ -636,7 +652,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 ],
             )
             dependencies = {
-                dependency["package_name"]: dependency for dependency in h800_deps
+                dependency["package_name"]: dependency for dependency in h100_deps
             }
             self.assertEqual(
                 dependencies["all-layers"],
@@ -692,8 +708,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             repos_path = root / ".github/configs/repos.yaml"
             repos = yaml.safe_load(repos_path.read_text(encoding="utf-8"))
             flagattention = repos["repos"]["FlagAttention"]
-            flagattention["backends"]["H800"]["enabled"] = False
-            flagattention["deps"] = {"H800": {"forced-package": {"enabled": True}}}
+            flagattention["backends"]["H100"]["enabled"] = False
+            flagattention["deps"] = {"H100": {"forced-package": {"enabled": True}}}
             repos_path.write_text(
                 yaml.safe_dump(repos, sort_keys=False),
                 encoding="utf-8",
@@ -715,7 +731,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             copytree(ROOT / ".github/configs", root / ".github/configs")
-            backend_path = root / ".github/configs/backends/H800.yaml"
+            backend_path = root / ".github/configs/backends/H100.yaml"
             backend = yaml.safe_load(backend_path.read_text(encoding="utf-8"))
             backend["deps"]["flagtree-nvidia"]["target"] = "/opt/../etc"
             backend_path.write_text(
@@ -743,7 +759,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         self.assertNotEqual(completed.returncode, 0)
         self.assertIn(
-            "H800: flagtree-nvidia.target must be a specific normalized "
+            "H100: flagtree-nvidia.target must be a specific normalized "
             "absolute path such as /opt/flagtree",
             completed.stderr,
         )

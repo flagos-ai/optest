@@ -1116,13 +1116,14 @@ Dockerfile 自带 Hygon、MThreads 和 Ascend 的运行时准备，避免影响�
 | `test_env` | 注入算子测试步骤的环境变量。 |
 | `output_base_dir` | 结果目录和归档文件的基础目录。 |
 
-当前后端默认配置覆盖 H800/NVIDIA、910B/昇腾、C550/沐曦、BW1000/海光、
+当前后端默认配置覆盖 H100/NVIDIA、H800/NVIDIA、910B/昇腾、C550/沐曦、BW1000/海光、
 MTT-S5000/摩尔线程、BI-V150/天数智芯、PPU-ZW810E/平头哥、
 MLU590-M9DE/寒武纪、P800/昆仑芯、W7900D/AMD、TX8110/清微智能和 S60/燧原。
 下表汇总其当前调度默认值；每个后端 YAML 文件中的镜像、卷、容器选项和环境细节仍为权威配置。
 
 | 后端 | 厂商 | Runner 标签 | FlagTree 包 | 默认测试设备 | 输出基础目录 |
 | --- | --- | --- | --- | --- | --- |
+| `H100` | Nvidia | `h100-flaggems-weekly` | `flagtree-nvidia` | 自动检测 | `/data/github-outputs` |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | 自动检测 | `/data/github-outputs` |
 | `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | 自动检测 | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | 自动检测 | `/data/github-outputs` |

@@ -389,7 +389,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         }
         daily_index = "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
         expected = {
-            "H100": ("flagtree-nvidia", "0.7.1.dev20261222", daily_index),
+            "H100": ("flagtree-nvidia", "0.7.1.dev20261228", daily_index),
             "H800": ("flagtree-nvidia", "0.7.1.dev20261222", daily_index),
             "910B": (
                 "flagtree-ascend-cann9-2-1",
@@ -469,7 +469,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         selected_by_name = {backend["name"]: backend for backend in selected["include"]}
         self.assertEqual(
             self.upgrade_dep(selected_by_name["H100"], "flagtree-nvidia")["version"],
-            "0.7.1.dev20261222",
+            "0.7.1.dev20261228",
         )
         self.assertEqual(
             self.upgrade_dep(selected_by_name["910B"], "flagtree-ascend-cann9-2-1")[

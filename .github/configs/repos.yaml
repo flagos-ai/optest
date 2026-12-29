@@ -281,6 +281,7 @@ repos:
       910B: {enabled: true}
       P800: {enabled: true}
       BI-V150: {enabled: true}
+      MLU590-M9DE: {enabled: false}
 
   # =========================================================================
   FlagRAND:

@@ -1253,7 +1253,7 @@ hardware configuration shared by all repositories:
 | `test_env` | Environment variables injected into the operator-test step. |
 | `output_base_dir` | Base directory for result folders and archives. |
 
-Current backend defaults cover H800/NVIDIA, 910B/Ascend, C550/MetaX,
+Current backend defaults cover H100/NVIDIA, H800/NVIDIA, 910B/Ascend, C550/MetaX,
 BW1000/Hygon, MTT-S5000/Moore Threads, BI-V150/Iluvatar, PPU-ZW810E/T-Head,
 MLU590-M9DE/Cambricon, P800/KunlunXin, W7900D/AMD, TX8110/TsingMicro, and
 S60/Enflame. Their current scheduling defaults are summarized below; the image,
@@ -1262,6 +1262,7 @@ backend YAML file.
 
 | Backend | Vendor | Runner label | FlagTree package | Default test devices | Output base |
 | --- | --- | --- | --- | --- | --- |
+| `H100` | Nvidia | `h100-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
 | `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | detected | `/data/github-outputs` |

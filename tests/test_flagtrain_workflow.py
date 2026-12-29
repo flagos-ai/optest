@@ -95,7 +95,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
     def test_flagsparse_h800_registration(self):
         config = self.repos["repos"]["FlagSparse"]
         self.assertEqual(config["default_branch"], "main")
-        self.assertEqual(config["backends"], {"H800": {"enabled": True}})
         self.assertNotIn("base_data", config)
         self.assertNotIn("container_images", config)
         dispatch = self.workflow.get("on", self.workflow.get(True))

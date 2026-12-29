@@ -62,6 +62,15 @@ flagos-gpu-check    检测加速器厂商和可用设备
 目标算子仓库应自行提供运行时和测试依赖，包括 torch、算子库、pytest，
 以及提供 `--record`、`--collect-marks` 等选项的插件。
 
+`--collect-marks` 每次运行只收集一次，它会报告每个算子 marker 由哪些测试文件声明。
+随后每个算子的 pytest 调用只指定这些文件，而不是整个 `tests/` 或 `benchmark/` 目录。
+两种形式下 `-m <marker>` 选中的用例完全相同，因此选择结果不变，但短算子不再需要
+导入并参数化目录下全部无关的测试模块。索引中没有对应条目的算子——跳过标记收集
+（算子数不超过 10 个）、目标仓库不支持 `--collect-marks`、或收集失败——继续使用
+整目录命令。同一份被选中的文件集合也用于解析 `@pytest.mark.op_timeout` 标记；
+在其中只有带该算子 marker（裸 marker 或带调用写法，如 `@pytest.mark.foo` /
+`@pytest.mark.foo()`）的测试才会贡献超时值。
+
 ## 要求
 
 待测试的算子库必须提供以下文件和目录。可参考
@@ -173,11 +182,15 @@ def test_grouped_topk_performance(): ...
 ```
 
 **超时优先级（从高到低）：**
-1. 测试文件中的 `@pytest.mark.op_timeout(seconds)`（算子级别）
+1. 为该算子选中的文件中的 `@pytest.mark.op_timeout(seconds)`（算子级别）
 2. 命令行参数 `--timeout SECONDS`（全局）
 3. 默认值：1800 秒
 
-精度测试（`tests/test_<op>.py`）和性能基准测试（`benchmark/test_<op>.py`）可以使用不同的超时值。如果没有 marker，算子将使用全局超时设置。
+精度测试和性能基准测试的超时独立解析。marker 可以放在该算子 marker 选中的任意
+测试文件中；按索引查找时，只有带该算子 marker 的测试才会贡献超时值，多个匹配
+测试或选中文件都声明 marker 时使用其中最大值，因为它们共用同一个子进程。若标记
+收集被跳过或不可用，则超时解析回退到旧的 `tests/test_<op>.py` 或
+`benchmark/test_<op>.py`（取文件内首个有效 marker），再回退到全局超时。
 
 ```
 
@@ -741,15 +754,14 @@ deps:
 ```
 
 大多数后端使用完整的默认 daily 版本。不同运行时可能具有不同的
-版本基线：例如 CANN 9.0.0 和 CANN 9.2.1 daily distribution 使用
-`0.7.0.devYYYYMMDD`，而大多数 daily distribution 使用 `0.7.1.devYYYYMMDD`。910B
-使用 hosted release `flagtree==0.7.2+ascend3.5`；`FlagGems-sglang` 和 `FlagTrain`
-的 910B job 都使用此 release。此前的
-`flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily 定义仍保留在 backend YAML
-注释中供参考。
+版本基线：CANN 9.0.0 daily distribution 使用 `0.7.0.devYYYYMMDD`，CANN 9.2.1
+daily distribution 现在使用 `flagtree-ascend-cann9-2-1==0.8.0.dev20261222`。
+910B backend 的 FlagTree 升级使用该 daily wheel。Hosted release
+`flagtree==0.7.2+ascend3.5` 仍保留在 backend YAML 注释中，供后续回滚或显式
+重新启用。
 
 BW1000 当前在 DTK 26.10 runtime 镜像中使用 FlagOS daily index 的
-`flagtree-hcu-dtk2610==0.7.1.dev20261208`。
+`flagtree-hcu-dtk2610==0.7.1.dev20261222`。
 
 backend YAML 是 FlagTree 版本的唯一来源。升级 wheel 时需要修改对应 backend 的精确
 `version`，并确认制品存在于配置的 `index_url`。workflow-dispatch 页面不提供运行时
@@ -1104,13 +1116,14 @@ Dockerfile 自带 Hygon、MThreads 和 Ascend 的运行时准备，避免影响�
 | `test_env` | 注入算子测试步骤的环境变量。 |
 | `output_base_dir` | 结果目录和归档文件的基础目录。 |
 
-当前后端默认配置覆盖 H800/NVIDIA、910B/昇腾、C550/沐曦、BW1000/海光、
+当前后端默认配置覆盖 H100/NVIDIA、H800/NVIDIA、910B/昇腾、C550/沐曦、BW1000/海光、
 MTT-S5000/摩尔线程、BI-V150/天数智芯、PPU-ZW810E/平头哥、
 MLU590-M9DE/寒武纪、P800/昆仑芯、W7900D/AMD、TX8110/清微智能和 S60/燧原。
 下表汇总其当前调度默认值；每个后端 YAML 文件中的镜像、卷、容器选项和环境细节仍为权威配置。
 
 | 后端 | 厂商 | Runner 标签 | FlagTree 包 | 默认测试设备 | 输出基础目录 |
 | --- | --- | --- | --- | --- | --- |
+| `H100` | Nvidia | `h100-flaggems-weekly` | `flagtree-nvidia` | 自动检测 | `/data/github-outputs` |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | 自动检测 | `/data/github-outputs` |
 | `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | 自动检测 | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | 自动检测 | `/data/github-outputs` |

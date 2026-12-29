@@ -124,6 +124,7 @@ Examples
 """
 
 import argparse
+import ast
 import datetime
 import importlib
 import inspect
@@ -146,7 +147,7 @@ from decimal import getcontext
 from importlib import metadata
 from multiprocessing import Process, Queue
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, NamedTuple, TextIO
 
 import distro
 import yaml
@@ -181,6 +182,7 @@ _KNOWN_LIBS = [
     ("flag_attn", "FlagAttention"),
     ("flag_train", "FlagTrain"),
     ("flagrand", "FlagRAND"),
+    ("flag_blas", "FlagBLAS"),
     ("flagsparse", "FlagSparse"),
     ("flag_gems", "FlagGems"),
 ]
@@ -628,11 +630,13 @@ def _probe_triton():
     flagtree = _probe_flagtree_distribution()
     if flagtree:
         distribution_name, version = flagtree
+        ENV_INFO["flagtree_name"] = distribution_name
         ENV_INFO["flagtree"] = version
         pinfo(f"FlagTree ({distribution_name}) detected ... {version}")
         has_flagtree = True
     else:
         has_flagtree = False
+        ENV_INFO["flagtree_name"] = None
         ENV_INFO["flagtree"] = None
         pwarn("FlagTree not installed, testing Triton ...")
 
@@ -925,78 +929,137 @@ def op_marker(op):
     return stripped
 
 
-def get_op_timeout_from_tests(op):
-    """
-    Read op_timeout marker from the operator's test file.
-    Returns timeout in seconds, or None if no marker is found.
-    """
-    test_file = ROOT / "tests" / f"test_{op}.py"
-    if not test_file.exists():
-        return None
+def _test_paths(op, directory, files_by_mark):
+    """Return the quoted pytest path arguments for one operator.
 
+    ``-m <marker>`` selects the same items either way, so naming only the
+    files that declare the marker is equivalent to collecting ``directory``
+    and deselecting everything else -- while skipping the import and
+    parametrization of every unrelated test module, which dominates the
+    runtime of a short operator.
+
+    Falls back to the whole directory whenever the narrowed form cannot be
+    proven equivalent: no mark index (mark collection skipped or failed), no
+    entry for this operator, or a recorded path that is missing on disk.
+    """
+    files = files_by_mark.get(op_marker(op)) if files_by_mark else None
+    if not files:
+        return shlex.quote(str(directory))
+    paths = []
+    for name in sorted(files):
+        path = ROOT / name
+        if not path.exists():
+            pwarn(
+                f"Mark index path {name} is missing for {op}, "
+                f"collecting {directory} instead"
+            )
+            return shlex.quote(str(directory))
+        paths.append(shlex.quote(str(path)))
+    return " ".join(paths)
+
+
+def _has_operator_marker(node, marker):
+    """Return True when a test function carries @pytest.mark.<marker>."""
+    for decorator in node.decorator_list:
+        if isinstance(decorator, ast.Call):
+            decorator = decorator.func
+        if (
+            isinstance(decorator, ast.Attribute)
+            and decorator.attr == marker
+            and isinstance(decorator.value, ast.Attribute)
+            and decorator.value.attr == "mark"
+        ):
+            return True
+    return False
+
+
+def _read_op_timeout(path, required_mark=None):
+    """Read an op_timeout marker from one test file.
+
+    With required_mark, only test functions carrying that operator marker are
+    considered and the largest timeout across them is returned. Without it
+    (legacy fallback), the first valid timeout in the file is kept.
+    """
     try:
-        import ast
-
-        source = test_file.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-
-        # Look for @pytest.mark.op_timeout(N) decorators
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                for decorator in node.decorator_list:
-                    if (
-                        isinstance(decorator, ast.Call)
-                        and isinstance(decorator.func, ast.Attribute)
-                        and isinstance(decorator.func.value, ast.Attribute)
-                        and decorator.func.value.attr == "mark"
-                        and decorator.func.attr == "op_timeout"
-                        and decorator.args
-                    ):
-                        # Found @pytest.mark.op_timeout(seconds)
-                        if isinstance(decorator.args[0], ast.Constant):
-                            value = decorator.args[0].value
-                            if isinstance(value, int):
-                                return value
-        return None
+        tree = ast.parse(path.read_text(encoding="utf-8"))
     except Exception:
         return None
+
+    best = None
+    # Look for @pytest.mark.op_timeout(N) decorators
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        if required_mark is not None and not _has_operator_marker(node, required_mark):
+            continue
+        for decorator in node.decorator_list:
+            if (
+                isinstance(decorator, ast.Call)
+                and isinstance(decorator.func, ast.Attribute)
+                and isinstance(decorator.func.value, ast.Attribute)
+                and decorator.func.value.attr == "mark"
+                and decorator.func.attr == "op_timeout"
+                and decorator.args
+                and isinstance(decorator.args[0], ast.Constant)
+                and isinstance(decorator.args[0].value, int)
+            ):
+                value = decorator.args[0].value
+                if required_mark is None:
+                    return value
+                if best is None or value > best:
+                    best = value
+    return best
+
+
+def _timeout_files(op, directory, files_by_mark):
+    """Return (files, required_marker) for timeout lookup."""
+    if files_by_mark:
+        marker = op_marker(op)
+        files = files_by_mark.get(marker)
+        if files:
+            paths = [ROOT / name for name in sorted(files)]
+            if all(path.exists() for path in paths):
+                return paths, marker
+    legacy_file = ROOT / directory / f"test_{op}.py"
+    return ([legacy_file] if legacy_file.exists() else []), None
+
+
+def _op_timeout_from_files(files, required_mark=None):
+    """Return the largest op_timeout marker declared by the selected files."""
+    values = []
+    for path in files:
+        value = _read_op_timeout(path, required_mark)
+        if value is not None:
+            values.append(value)
+    return max(values) if values else None
+
+
+def get_op_timeout_from_tests(op):
+    """
+    Read op_timeout marker from the operator's selected test files.
+
+    Uses the mark index when available, and keeps the legacy
+    ``tests/test_<op>.py`` lookup otherwise.
+    Returns timeout in seconds, or None if no marker is found.
+    """
+    files, required_mark = _timeout_files(
+        op, "tests", getattr(CFG, "accuracy_files", None)
+    )
+    return _op_timeout_from_files(files, required_mark)
 
 
 def get_op_timeout_from_benchmark(op):
     """
-    Read op_timeout marker from the operator's benchmark file.
+    Read op_timeout marker from the operator's selected benchmark files.
+
+    Uses the mark index when available, and keeps the legacy
+    ``benchmark/test_<op>.py`` lookup otherwise.
     Returns timeout in seconds, or None if no marker is found.
     """
-    benchmark_file = ROOT / "benchmark" / f"test_{op}.py"
-    if not benchmark_file.exists():
-        return None
-
-    try:
-        import ast
-
-        source = benchmark_file.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-
-        # Look for @pytest.mark.op_timeout(N) decorators
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                for decorator in node.decorator_list:
-                    if (
-                        isinstance(decorator, ast.Call)
-                        and isinstance(decorator.func, ast.Attribute)
-                        and isinstance(decorator.func.value, ast.Attribute)
-                        and decorator.func.value.attr == "mark"
-                        and decorator.func.attr == "op_timeout"
-                        and decorator.args
-                    ):
-                        # Found @pytest.mark.op_timeout(seconds)
-                        if isinstance(decorator.args[0], ast.Constant):
-                            value = decorator.args[0].value
-                            if isinstance(value, int):
-                                return value
-        return None
-    except Exception:
-        return None
+    files, required_mark = _timeout_files(
+        op, "benchmark", getattr(CFG, "benchmark_files", None)
+    )
+    return _op_timeout_from_files(files, required_mark)
 
 
 def run_accuracy_q(gpu_id, op):
@@ -1006,8 +1069,9 @@ def run_accuracy_q(gpu_id, op):
     accuracy_dir = ROOT / "tests"
     result_file = accuracy_dir / f"accuracy_{op}.json"
     marker = op_marker(op)
+    paths = _test_paths(op, accuracy_dir, getattr(CFG, "accuracy_files", None))
     base = (
-        f"pytest {shlex.quote(str(accuracy_dir))} -m {shlex.quote(marker)} "
+        f"pytest {paths} -m {shlex.quote(marker)} "
         f"--record json --output {shlex.quote(str(result_file))}"
     )
     if op not in CFG.skip_cpu_tests:
@@ -1089,8 +1153,9 @@ def run_benchmark_q(gpu_id, op):
 
     dur = time.time()
     marker = op_marker(op)
+    paths = _test_paths(op, benchmark_dir, getattr(CFG, "benchmark_files", None))
     cmd = (
-        f"pytest {shlex.quote(str(benchmark_dir))} -m {shlex.quote(marker)} "
+        f"pytest {paths} -m {shlex.quote(marker)} "
         f"--level core --record json --output {shlex.quote(str(result_file))} "
         "--continue-on-collection-errors"
     )
@@ -1243,9 +1308,14 @@ def detect_tle_ops(ops):
     attribute TLE to a specific operator.
     """
     tle_ops = set()
+    uses_tle_by_path = {}
     for op in ops:
         try:
-            if any(_file_uses_tle(path) for path in _op_source_files(op)):
+            paths = _op_source_files(op)
+            for path in paths:
+                if path not in uses_tle_by_path:
+                    uses_tle_by_path[path] = _file_uses_tle(path)
+            if any(uses_tle_by_path[path] for path in paths):
                 tle_ops.add(op)
         except Exception:  # noqa: BLE001 - detection must never abort a run
             continue
@@ -1320,6 +1390,18 @@ def worker_proc(gpu_id, work_queue, display_queue):
         "duration": 0,
     }
 
+    # The backend's customized-op inventory is static for a worker. Query it
+    # once instead of repeating possible runtime/device work for every operator.
+    customized_ops = set()
+    try:
+        if GEMS_MODULE is None:
+            raise RuntimeError("FlagOS library is not initialized")
+        customized_ops = {
+            item[0] for item in GEMS_MODULE.runtime.backend.get_customized_ops()
+        }
+    except Exception:
+        pass
+
     # try/finally ensures the exit signal is always sent, even if the worker
     # crashes midway. Without this, display_loop would wait forever for a signal
     # that never arrives, causing the entire test run to hang indefinitely.
@@ -1384,19 +1466,6 @@ def worker_proc(gpu_id, work_queue, display_queue):
                             ("done", gpu_id, "benchmark", op, "NotFound", 0)
                         )
 
-                    # Customized op list from the canonical FlagOS library. Not all
-                    # libraries expose runtime.backend.get_customized_ops(); fall
-                    # back to an empty list so a missing API never fails the op.
-                    customized_ops = []
-                    try:
-                        if GEMS_MODULE is None:
-                            raise RuntimeError("FlagOS library is not initialized")
-                        customized_ops = [
-                            item[0]
-                            for item in GEMS_MODULE.runtime.backend.get_customized_ops()
-                        ]
-                    except Exception:
-                        pass
                     # Static labels are precomputed once in main() and inherited
                     # by forked workers.
                     labels = (
@@ -1884,34 +1953,67 @@ def get_ops_to_test():
     return selected_ops
 
 
+class MarkIndex(NamedTuple):
+    """Operator marks found in a target repository, and where they live.
+
+    ``*_files`` maps a pytest marker name to the test files that declare it.
+    An operator missing from that map keeps the whole-directory command.
+    """
+
+    accuracy_marks: set
+    accuracy_files: dict
+    benchmark_marks: set
+    benchmark_files: dict
+
+
 def _parse_marks_file(marks_file):
+    """Read a ``--collect-marks`` YAML into marks and their declaring files.
+
+    Returns ``(marks, files_by_mark)``. Each item in the YAML carries the
+    marker names it declares plus ``file``, the path pytest reported through
+    ``item.location[0]`` (relative to the target repository root). Collecting
+    only those files selects exactly the same items as collecting the whole
+    directory and deselecting by ``-m``, so the map lets a per-operator run
+    skip importing every unrelated test module in the tree.
+    """
     marks = set()
+    files_by_mark: dict[str, set[str]] = {}
     try:
         with open(marks_file) as f:
             data = yaml.safe_load(f)
         if data:
             for item in data:
+                location = item.get("file")
                 for mark in item.get("marks", []):
                     marks.add(mark)
+                    if location:
+                        files_by_mark.setdefault(mark, set()).add(location)
     except Exception as e:
         pwarn(f"Failed to read or parse marks file {marks_file}: {e}")
-    return marks
+    return marks, files_by_mark
+
+
+def _file_count(files_by_mark):
+    """Distinct test files a mark index references."""
+    return len({name for names in files_by_mark.values() for name in names})
 
 
 def collect_marks(ops):
     if len(ops) <= 10:
         pinfo(f"Only {len(ops)} operators requested, skipping mark collection")
-        return set(ops), set(ops)
+        return MarkIndex(set(ops), {}, set(ops), {})
 
     accuracy_marks = set()
     benchmark_marks = set()
+    accuracy_files: dict[str, set[str]] = {}
+    benchmark_files: dict[str, set[str]] = {}
 
     with tempfile.TemporaryDirectory() as tmpdir:
         acc_file = os.path.join(tmpdir, "accuracy_marks.yaml")
         bench_file = os.path.join(tmpdir, "benchmark_marks.yaml")
 
         pinfo("Collecting accuracy test marks ...")
-        subprocess.call(
+        _run_mark_collection(
             [
                 "pytest",
                 f"--collect-marks={acc_file}",
@@ -1919,17 +2021,18 @@ def collect_marks(ops):
                 "--continue-on-collection-errors",
                 "tests/",
             ],
-            cwd=str(ROOT),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
         )
         if os.path.exists(acc_file):
-            accuracy_marks = _parse_marks_file(acc_file)
+            accuracy_marks, accuracy_files = _parse_marks_file(acc_file)
             if accuracy_marks:
-                pinfo(f"Found accuracy tests for {len(accuracy_marks)} operators")
+                pinfo(
+                    f"Found accuracy tests for {len(accuracy_marks)} operators "
+                    f"in {_file_count(accuracy_files)} files"
+                )
             else:
                 pwarn("Marks file empty, falling back to all ops for accuracy")
                 accuracy_marks = set(ops)
+                accuracy_files = {}
         else:
             pwarn(
                 "Failed to collect accuracy marks, all ops will be tested for accuracy"
@@ -1937,7 +2040,7 @@ def collect_marks(ops):
             accuracy_marks = set(ops)
 
         pinfo("Collecting benchmark marks ...")
-        subprocess.call(
+        _run_mark_collection(
             [
                 "pytest",
                 f"--collect-marks={bench_file}",
@@ -1945,25 +2048,55 @@ def collect_marks(ops):
                 "--continue-on-collection-errors",
                 "benchmark/",
             ],
-            cwd=str(ROOT),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
         )
         if os.path.exists(bench_file):
-            benchmark_marks = _parse_marks_file(bench_file)
+            benchmark_marks, benchmark_files = _parse_marks_file(bench_file)
             if benchmark_marks:
-                pinfo(f"Found benchmark tests for {len(benchmark_marks)} operators")
+                pinfo(
+                    f"Found benchmark tests for {len(benchmark_marks)} operators "
+                    f"in {_file_count(benchmark_files)} files"
+                )
             else:
                 pwarn("Marks file empty, falling back to all ops for benchmark")
                 benchmark_marks = set(ops)
+                benchmark_files = {}
         else:
             pwarn("Failed to collect benchmark marks, all ops will be benchmarked")
             benchmark_marks = set(ops)
 
-    # Ensure all requested ops are included even if mark collection missed them
+    # Ensure all requested ops are included even if mark collection missed them.
+    # An operator added here has no entry in the file maps, so it keeps the
+    # whole-directory command rather than silently collecting nothing.
     accuracy_marks.update(ops)
     benchmark_marks.update(ops)
-    return accuracy_marks, benchmark_marks
+    return MarkIndex(accuracy_marks, accuracy_files, benchmark_marks, benchmark_files)
+
+
+def _run_mark_collection(command):
+    """Collect marks with a bounded wait and terminate child processes on timeout."""
+    process = subprocess.Popen(
+        command,
+        cwd=str(ROOT),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        process.wait(timeout=DEFAULT_COMMAND_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+        except ProcessLookupError:
+            return TIMEOUT
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        return TIMEOUT
+    return process.returncode
 
 
 def main():
@@ -2221,7 +2354,11 @@ def main():
         perror(f"Infrastructure preflight failed: {error}")
         sys.exit(INFRASTRUCTURE_EXIT_CODE)
 
-    CFG.accuracy_marks, CFG.benchmark_marks = collect_marks(ops)
+    mark_index = collect_marks(ops)
+    CFG.accuracy_marks = mark_index.accuracy_marks
+    CFG.benchmark_marks = mark_index.benchmark_marks
+    CFG.accuracy_files = mark_index.accuracy_files
+    CFG.benchmark_files = mark_index.benchmark_files
 
     CFG.ops = ops
 

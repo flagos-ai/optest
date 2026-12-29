@@ -797,6 +797,15 @@ def _measure_latency(
 _detect_operator_label = baseline_refresh.detect_label
 
 
+def _first_supported_case(op_module, bindings, dtypes):
+    unsupported_reason = getattr(op_module, "unsupported_reason", None)
+    for binding in bindings:
+        for dtype in dtypes:
+            if not unsupported_reason or not unsupported_reason(binding, dtype):
+                return binding, dtype
+    return None
+
+
 def _collect_one_op_ops(
     op_module,
     report_dir,
@@ -819,9 +828,11 @@ def _collect_one_op_ops(
     bindings = op_module.grid()
 
     try:
-        probe_args, probe_kwargs = op_module.build_inputs(
-            bindings[0], dtypes[0], "cuda"
-        )
+        probe = _first_supported_case(op_module, bindings, dtypes)
+        if probe is None:
+            print(f"\nskipping {op_name}: no supported shape/dtype combination")
+            return None
+        probe_args, probe_kwargs = op_module.build_inputs(*probe, "cuda")
         op(*probe_args, **probe_kwargs)
         torch.cuda.synchronize()
     except Exception as e:  # noqa: BLE001 - any failure means this host cannot collect it
@@ -990,8 +1001,11 @@ def _check_one_op(op_module, device=None):
     result["call"] = _describe_callable(op)
 
     try:
-        binding = op_module.grid()[0]
-        dtype = op_module.DTYPES[0]
+        probe = _first_supported_case(op_module, op_module.grid(), op_module.DTYPES)
+        if probe is None:
+            result["detail"] = "no supported shape/dtype combination"
+            return result
+        binding, dtype = probe
         result["shape"] = op_module.key_shape(binding)
         result["dtype"] = str(dtype)
         args, kwargs = op_module.build_inputs(binding, dtype, "cuda")
@@ -1031,7 +1045,7 @@ def check_ops(device=None, only=None, ops_dir=None):
     ops_modules = _select_ops(ops_modules, only=only)
 
     print(f"check device: {device_name}  (operator dir={ops_dir})")
-    print("operator check (--check): call each op once (first shape x first dtype)\n")
+    print("operator check (--check): call each op once (first supported shape/dtype)\n")
     if not ops_modules:
         print("warning: no operators to check after filtering")
         return 0
@@ -1283,7 +1297,7 @@ if __name__ == "__main__":
         "--check",
         action="store_true",
         help="only check each operator's native interface can be called "
-        "(one trial call on GPU with the first shape x first dtype); "
+        "(one trial call on GPU with the first supported shape/dtype); "
         "print how it is called and ok/fail, collect nothing and "
         "write no JSON. Works with --ops/--device",
     )

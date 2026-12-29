@@ -1,0 +1,62 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Shared backend hardware configuration (repo-agnostic).
+# This file defines environmentsettings for operator testing
+name: H100
+vendor: Nvidia
+
+
+# Runner labels for this backends (self-hosted)
+runner_labels: h100-flaggems-weekly
+
+# Container image for this backend (DEFAULT).
+# Priority: repos.yaml `images.<BACKEND>` for the selected repo OVERRIDES
+# this value; when that repo has no override here, this default is used.
+container_image: harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev
+
+# Container volumes to mount for this backends
+container_volumes:
+  - /data:/data
+  - /home:/home
+  - /tmp:/tmp
+
+# Container options for this backends
+container_options: >-
+  --uts=host
+  --ipc=host
+  --user 0
+  --security-opt=seccomp=unconfined
+  --privileged
+  --ulimit=stack=67108864
+  --ulimit=memlock=-1
+  --shm-size=32G
+  --gpus all
+
+# Backend-specific FlagTree daily wheel. This backend mapping is the workflow's
+# sole source for the exact package version and index.
+deps:
+  flagtree-nvidia:
+    display_name: FlagTree
+    priority: 100
+    version: 0.7.1.dev20261228
+    index_url: https://resource.flagos.net/repository/flagos-pypi-daily/simple
+    no_deps: true
+    target: /opt/flagtree
+
+# Extra environment variables injected only into the "Run ops tests" step
+test_env: {}
+
+# Output base directory; ops-test appends the GitHub repository name
+output_base_dir: /data/github-outputs

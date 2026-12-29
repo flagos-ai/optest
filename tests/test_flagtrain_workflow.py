@@ -92,6 +92,19 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             if dependency["package_name"] == package_name
         )
 
+    def test_nvidia_matrix_uses_h100(self):
+        for repo, config in self.repos["repos"].items():
+            with self.subTest(repo=repo):
+                self.assertFalse(config["backends"]["H800"]["enabled"])
+                self.assertTrue(config["backends"]["H100"]["enabled"])
+                matrix = self.build_matrix(repo, vendors="Nvidia")
+                (backend,) = matrix["include"]
+                self.assertEqual(backend["name"], "H100")
+                self.assertEqual(backend["runner_labels"], "h100-flaggems-weekly")
+                images = config.get("container_images", {})
+                if "H800" in images:
+                    self.assertEqual(backend["container_image"], images["H800"])
+
     def test_flagtrain_images_and_enabled_backends(self):
         config = self.repos["repos"]["FlagTrain"]
         self.assertEqual(config["default_branch"], "main")
@@ -99,15 +112,16 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             config["container_images"],
             {
+                "H100": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-generic-13.3:2.2.0-0.2.3",
                 "H800": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-generic-13.3:2.2.0-0.2.3",
                 "BW1000": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-hygon-bw1000-dtk26.04:20261208-78d2071b",
                 "BI-V150": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-iluvatar-corex4.5.0:2.2.0-0.2.3",
                 "PPU-ZW810E": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-thead-ppu2.1.0:2.3.0",
                 "P800": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-kunlunxin-xre5.37.1:2.2.0-0.2.3",
-                "910B": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-ascend-cann9.0.0:2.2.0-0.2.3",
-                "C550": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-metax-maca3.8.1.3:2.2.0-0.2.3",
-                "MTT-S5000": "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-mthreads-musa5.2.0:2.2.0-0.2.3",
-                "S60": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b",
+                "910B": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-ascend-910b-cann9.2.1:20261224-47a18610",
+                "C550": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-metax-c550-maca3.10.1.11:20261224-47a18610",
+                "MTT-S5000": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-mthreads-mtt-s5000-musa5.3.0:20261224-47a18610",
+                "S60": "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261224-47a18610",
             },
         )
         enabled = {
@@ -116,7 +130,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertEqual(
             enabled,
             {
-                "H800",
+                "H100",
                 "BW1000",
                 "BI-V150",
                 "910B",
@@ -124,7 +138,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "MTT-S5000",
                 "PPU-ZW810E",
                 "P800",
-                "S60",
             },
         )
         workflow_text = (ROOT / ".github/workflows/ops-test.yaml").read_text(
@@ -139,13 +152,20 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             {
                 "display_name": "FlagGems",
                 "priority": 200,
-                "version": "5.5.0.dev20261206",
+                "version": "5.6.0.dev20261216",
                 "index_url": (
                     "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
                 ),
                 "no_deps": True,
             },
         )
+        version_overrides = []
+        for repo_name, repo_config in self.repos["repos"].items():
+            for scope, dependencies in repo_config.get("deps", {}).items():
+                flag_gems = dependencies.get("flag-gems", {})
+                if "version" in flag_gems:
+                    version_overrides.append((repo_name, scope, flag_gems["version"]))
+        self.assertEqual(version_overrides, [])
         self.assertEqual(set(config["container_images"]), {"C550"})
         self.assertFalse(config["deps"]["default"]["flag-gems"]["enabled"])
         self.assertNotIn("910B", config["deps"])
@@ -180,13 +200,13 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 dependency["package_name"]
                 for dependency in self.upgrade_deps(flaggems_by_name["910B"])
             ],
-            ["flagtree"],
+            ["flagtree-ascend-cann9-2-1"],
         )
         self.assertEqual(self.upgrade_deps(flaggems_by_name["MLU590-M9DE"]), [])
         self.assertEqual(
             [
                 dependency["package_name"]
-                for dependency in self.upgrade_deps(flaggems_by_name["H800"])
+                for dependency in self.upgrade_deps(flaggems_by_name["H100"])
             ],
             ["flagtree-nvidia"],
         )
@@ -212,7 +232,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 dependency["package_name"]
                 for dependency in self.upgrade_deps(flaggems_vllm_by_name["910B"])
             ],
-            ["flagtree", "flag-gems"],
+            ["flagtree-ascend-cann9-2-1", "flag-gems"],
         )
         self.assertEqual(
             flaggems_vllm_by_name["PPU-ZW810E"]["container_image"],
@@ -220,22 +240,22 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         self.assertEqual(
             flaggems_vllm_by_name["BW1000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261211-a26adef1",
+            "harbor.baai.ac.cn/flaggems/vllm0.33.0-hygon-bw1000-dtk26.10:20261221-03a05aaf",
         )
         self.assertEqual(
             flaggems_vllm_by_name["MTT-S5000"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261211-a26adef1",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-mthreads-mtt-s5000-musa5.3.0:20261221-03a05aaf",
         )
         self.assertEqual(
             flaggems_vllm_by_name["C550"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.30.0-metax-c550-maca3.10.1.11:20261211-a26adef1",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-metax-c550-maca3.10.1.11:20261216-92a8fadd",
         )
         self.assertEqual(
             flaggems_vllm_by_name["910B"]["container_image"],
-            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261209-b4434d5c",
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2",
         )
         self.assertEqual(
-            flaggems_vllm_by_name["S60"]["container_image"],
+            self.repos["repos"]["FlagGems-vllm"]["container_images"]["S60"],
             "harbor.baai.ac.cn/flaggems/vllm0.32.0-enflame-s60-tops1.9.29:20261208-78d2071b",
         )
         # FlagGems-vllm no longer disables the FlagTree re-pin for these two
@@ -259,16 +279,15 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             self.upgrade_dep(flaggems_vllm_by_name["BW1000"], "flagtree-hcu-dtk2610")[
                 "version"
             ],
-            "0.7.1.dev20261208",
+            "0.7.1.dev20261222",
         )
         self.assertEqual(
             flaggems_vllm_by_name["BI-V150"]["container_image"],
             "harbor.baai.ac.cn/flagos-test/vllm0.32.0-iluvatar-corex5.0.1:0.5.0-2.3.0-202612010856",
         )
 
-        flaggems_sglang = self.build_matrix("FlagGems-sglang", vendors="Enflame")
         self.assertEqual(
-            flaggems_sglang["include"][0]["container_image"],
+            self.repos["repos"]["FlagGems-sglang"]["container_images"]["S60"],
             "harbor.baai.ac.cn/flaggems/sglang0.5.18-hygon-bw1000-dtk26.04:20261208-78d2071b",
         )
 
@@ -278,25 +297,68 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         self.assertLessEqual(configured_repos, probed_repos)
 
-    def test_flagattention_enables_s60_backend(self):
-        config = self.repos["repos"]["FlagAttention"]
-
-        self.assertTrue(config["backends"]["S60"]["enabled"])
+    def test_s60_backend_is_disabled_for_all_repositories(self):
+        for repo, config in self.repos["repos"].items():
+            with self.subTest(repo=repo):
+                self.assertFalse(config["backends"].get("S60", {}).get("enabled"))
+                self.assertEqual(
+                    self.build_matrix(repo, vendors="Enflame")["include"], []
+                )
 
     def test_flagattention_mirrors_flaggems_vllm_container_images(self):
         flagattention = self.repos["repos"]["FlagAttention"]
         flaggems_vllm = self.repos["repos"]["FlagGems-vllm"]
 
-        # FlagAttention runs on the same per-backend vllm images as
-        # FlagGems-vllm.
+        # FlagAttention keeps the shared vllm images in sync. The 910B image is
+        # pinned independently so it can follow the latest validated rebuild.
         self.assertEqual(
-            flagattention["container_images"],
-            flaggems_vllm["container_images"],
+            {
+                backend: image
+                for backend, image in flagattention["container_images"].items()
+                if backend != "910B"
+            },
+            {
+                backend: image
+                for backend, image in flaggems_vllm["container_images"].items()
+                if backend != "910B"
+            },
+        )
+        self.assertEqual(
+            flagattention["container_images"]["910B"],
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2",
+        )
+        self.assertEqual(
+            flaggems_vllm["container_images"]["910B"],
+            "harbor.baai.ac.cn/flaggems/vllm0.32.0-ascend-910b-cann9.2.1:20261217-a4aee3c2",
         )
         # Neither repository carries a repo-level deps block, so both inherit the
         # shared defaults and backend-default FlagTree re-pins unchanged.
         self.assertNotIn("deps", flagattention)
         self.assertNotIn("deps", flaggems_vllm)
+
+    def test_ascend_container_verification_is_workflow_owned(self):
+        dockerfile = (
+            ROOT / "container/vllm/ascend-910b-cann9.2.1.Dockerfile"
+        ).read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/container-build.yaml").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertNotIn("Version and import tripwire", dockerfile)
+        self.assertNotIn("import importlib.metadata as md", dockerfile)
+        self.assertIn("vllm/ascend)", workflow)
+        self.assertIn('md.version("torch-npu") == "2.10.0.post7"', workflow)
+        self.assertIn(
+            'md.version("flagcx") == "0.14.1+cann9.2.1.torch210"',
+            workflow,
+        )
+        self.assertIn("assert enable_custom_op()", workflow)
+        self.assertIn('hasattr(torch.ops._C_ascend, "compressor")', workflow)
+        self.assertIn(
+            'hasattr(torch.ops._C_ascend, "npu_sparse_flash_attention")',
+            workflow,
+        )
+        self.assertIn("assert torch.npu.is_available()", workflow)
 
     def test_backend_gpu_configuration_uses_dynamic_detection_by_default(self):
         self.assertNotIn("server", self.repos)
@@ -327,37 +389,38 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         }
         daily_index = "https://resource.flagos.net/repository/flagos-pypi-daily/simple"
         expected = {
-            "H800": ("flagtree-nvidia", "0.7.1.dev20261208", daily_index),
+            "H100": ("flagtree-nvidia", "0.7.1.dev20261228", daily_index),
+            "H800": ("flagtree-nvidia", "0.7.1.dev20261222", daily_index),
             "910B": (
-                "flagtree",
-                "0.7.2+ascend3.5",
-                "https://resource.flagos.net/repository/flagos-pypi-hosted/simple",
+                "flagtree-ascend-cann9-2-1",
+                "0.8.0.dev20261222",
+                daily_index,
             ),
-            "C550": ("flagtree-metax", "0.7.1.dev20261209", daily_index),
+            "C550": ("flagtree-metax", "0.7.1.dev20261222", daily_index),
             "BW1000": (
                 "flagtree-hcu-dtk2610",
-                "0.7.1.dev20261208",
+                "0.7.1.dev20261222",
                 daily_index,
             ),
             "MTT-S5000": (
                 "flagtree-mthreads-musa5-3-0",
-                "0.7.1.dev20261208",
+                "0.7.1.dev20261222",
                 daily_index,
             ),
             "BI-V150": (
                 "flagtree-iluvatar",
-                "0.7.1.dev20261208",
+                "0.7.1.dev20261222",
                 daily_index,
             ),
-            "P800": ("flagtree-kunlunxin", "0.7.1.dev20261125", daily_index),
+            "P800": ("flagtree-kunlunxin", "0.7.1.dev20261222", daily_index),
             "TX8110": (
                 "flagtree-tsingmicro",
-                "0.7.1.dev20261207",
+                "0.7.1.dev20261222",
                 daily_index,
             ),
-            "S60": ("flagtree-enflame", "0.7.1.dev20261125", daily_index),
-            "PPU-ZW810E": ("flagtree-ppu", "0.7.1.dev20261208", daily_index),
-            "W7900D": ("flagtree-amd", "0.7.1.dev20261208", daily_index),
+            "S60": ("flagtree-enflame", "0.7.1.dev20261222", daily_index),
+            "PPU-ZW810E": ("flagtree-ppu", "0.7.1.dev20261222", daily_index),
+            "W7900D": ("flagtree-amd", "0.7.1.dev20261222", daily_index),
         }
         for backend_name, (package_name, version, index_url) in expected.items():
             with self.subTest(backend=backend_name):
@@ -382,6 +445,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
     def test_vllm_backend_container_images(self):
         backend_dir = ROOT / ".github/configs/backends"
         expected = {
+            "H100": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
             "H800": "harbor.baai.ac.cn/flagos-dev/vllm-plugin-fl:v0.32.0-cuda-dev",
             "C550": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.10.1.11:2.3.0",
             "BW1000": "harbor.baai.ac.cn/flagos-runtime/flagos-runtime-hygon-dtk26.10:2.3.0",
@@ -404,18 +468,20 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         )
         selected_by_name = {backend["name"]: backend for backend in selected["include"]}
         self.assertEqual(
-            self.upgrade_dep(selected_by_name["H800"], "flagtree-nvidia")["version"],
-            "0.7.1.dev20261208",
+            self.upgrade_dep(selected_by_name["H100"], "flagtree-nvidia")["version"],
+            "0.7.1.dev20261228",
         )
         self.assertEqual(
-            self.upgrade_dep(selected_by_name["910B"], "flagtree")["version"],
-            "0.7.2+ascend3.5",
+            self.upgrade_dep(selected_by_name["910B"], "flagtree-ascend-cann9-2-1")[
+                "version"
+            ],
+            "0.8.0.dev20261222",
         )
         self.assertEqual(
             self.upgrade_dep(selected_by_name["BW1000"], "flagtree-hcu-dtk2610")[
                 "version"
             ],
-            "0.7.1.dev20261208",
+            "0.7.1.dev20261222",
         )
 
         flagtrain = self.build_matrix("FlagTrain", vendors="Hygon")
@@ -434,41 +500,35 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         self.assertNotIn("flagtree_version", build_matrix["run"])
 
     def test_older_app_images_skip_incompatible_flagtree_upgrades(self):
-        excluded_packages = {
-            "BW1000": "flagtree-hcu-dtk2610",
-            "MTT-S5000": "flagtree-mthreads-musa5-3-0",
-        }
         for repo_name in ("FlagGems-sglang", "FlagTrain"):
             config = self.repos["repos"][repo_name]
-            self.assertEqual(
-                config["deps"],
-                {
-                    name: {package: {"enabled": False}}
-                    for name, package in excluded_packages.items()
-                },
-            )
             matrix = self.build_matrix(repo_name)
             by_name = {backend["name"]: backend for backend in matrix["include"]}
-            for name in excluded_packages:
+            for name, old_runtime, package in (
+                ("BW1000", "dtk26.04", "flagtree-hcu-dtk2610"),
+                ("MTT-S5000", "musa5.2.0", "flagtree-mthreads-musa5-3-0"),
+            ):
                 with self.subTest(repo=repo_name, backend=name):
-                    self.assertTrue(config["backends"][name]["enabled"])
-                    self.assertEqual(
-                        by_name[name]["container_image"],
-                        config["container_images"][name],
+                    image = config["container_images"][name]
+                    self.assertEqual(by_name[name]["container_image"], image)
+                    expected = (
+                        ["flag-gems"]
+                        if old_runtime in image
+                        else [package, "flag-gems"]
                     )
                     self.assertEqual(
                         [
                             dep["package_name"]
                             for dep in self.upgrade_deps(by_name[name])
                         ],
-                        ["flag-gems"],
+                        expected,
                     )
             self.assertEqual(
                 [dep["package_name"] for dep in self.upgrade_deps(by_name["910B"])],
-                ["flagtree", "flag-gems"],
+                ["flagtree-ascend-cann9-2-1", "flag-gems"],
             )
             self.assertEqual(
-                [dep["package_name"] for dep in self.upgrade_deps(by_name["H800"])],
+                [dep["package_name"] for dep in self.upgrade_deps(by_name["H100"])],
                 ["flagtree-nvidia", "flag-gems"],
             )
 
@@ -508,7 +568,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 "implicit-enabled": {"priority": 630},
                 "default-priority": {},
             }
-            backend_path = root / ".github/configs/backends/H800.yaml"
+            backend_path = root / ".github/configs/backends/H100.yaml"
             backend = yaml.safe_load(backend_path.read_text(encoding="utf-8"))
             backend["deps"] = {
                 "backend-only": {"version": "2.0", "priority": 400},
@@ -542,7 +602,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         "index_url": "https://disabled.example/simple"
                     },
                 },
-                "H800": {
+                "H100": {
                     "repo-backend-only": {"version": "4.0", "priority": 50},
                     "all-layers": {
                         "display_name": "Repository backend",
@@ -565,7 +625,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             )
             self.assertEqual(len(selected["include"]), 1)
             selected_backend = selected["include"][0]
-            h800_deps = self.upgrade_deps(selected_backend)
+            h100_deps = self.upgrade_deps(selected_backend)
             self.assertNotIn(
                 "UPGRADE_DEPS_JSON",
                 json.loads(selected_backend["test_env"]),
@@ -575,7 +635,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 selected_backend["upgrade_deps"],
             )
             self.assertEqual(
-                [dependency["package_name"] for dependency in h800_deps],
+                [dependency["package_name"] for dependency in h100_deps],
                 [
                     "repo-backend-only",
                     "all-layers",
@@ -592,7 +652,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                 ],
             )
             dependencies = {
-                dependency["package_name"]: dependency for dependency in h800_deps
+                dependency["package_name"]: dependency for dependency in h100_deps
             }
             self.assertEqual(
                 dependencies["all-layers"],
@@ -648,8 +708,8 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             repos_path = root / ".github/configs/repos.yaml"
             repos = yaml.safe_load(repos_path.read_text(encoding="utf-8"))
             flagattention = repos["repos"]["FlagAttention"]
-            flagattention["backends"]["H800"]["enabled"] = False
-            flagattention["deps"] = {"H800": {"forced-package": {"enabled": True}}}
+            flagattention["backends"]["H100"]["enabled"] = False
+            flagattention["deps"] = {"H100": {"forced-package": {"enabled": True}}}
             repos_path.write_text(
                 yaml.safe_dump(repos, sort_keys=False),
                 encoding="utf-8",
@@ -671,7 +731,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             copytree(ROOT / ".github/configs", root / ".github/configs")
-            backend_path = root / ".github/configs/backends/H800.yaml"
+            backend_path = root / ".github/configs/backends/H100.yaml"
             backend = yaml.safe_load(backend_path.read_text(encoding="utf-8"))
             backend["deps"]["flagtree-nvidia"]["target"] = "/opt/../etc"
             backend_path.write_text(
@@ -699,7 +759,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
 
         self.assertNotEqual(completed.returncode, 0)
         self.assertIn(
-            "H800: flagtree-nvidia.target must be a specific normalized "
+            "H100: flagtree-nvidia.target must be a specific normalized "
             "absolute path such as /opt/flagtree",
             completed.stderr,
         )
@@ -1035,8 +1095,14 @@ class FlagTrainWorkflowTest(unittest.TestCase):
         atb_setup = ascend_image.index(
             "echo '    . /usr/local/Ascend/nnal/atb/set_env.sh'"
         )
+        flagtree_pythonpath_setup = ascend_image.index(
+            "echo 'export PYTHONPATH=\"/opt/flagtree${PYTHONPATH:+:$PYTHONPATH}\"'"
+        )
         self.assertLess(work_path_setup, cann_setup)
         self.assertLess(cann_setup, atb_setup)
+        self.assertLess(atb_setup, flagtree_pythonpath_setup)
+        self.assertIn("/etc/profile.d/zz-flagos-ascend.sh", ascend_image)
+        self.assertNotIn("/etc/profile.d/flagos-ascend.sh", ascend_image)
 
     def test_matrix_resolves_command_timeout_without_dependency_policy(self):
         prepare_steps = self.workflow["jobs"]["prepare"]["steps"]
@@ -1088,7 +1154,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                         backend["name"]: backend for backend in matrix["include"]
                     }
                     self.assertIn("P800", backends)
-                    self.assertIn("S60", backends)
+                    self.assertNotIn("S60", backends)
                     ppu = next(
                         backend
                         for backend in matrix["include"]
@@ -1101,10 +1167,6 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     self.assertEqual(
                         backends["P800"]["container_image"],
                         "harbor.baai.ac.cn/flagos-app/megatron_rl0.17.1-kunlunxin-xre5.37.1:2.2.0-0.2.3",
-                    )
-                    self.assertEqual(
-                        backends["S60"]["container_image"],
-                        "harbor.baai.ac.cn/flaggems/megatron_rl0.18.2-enflame-s60-tops1.9.29:20261208-78d2071b",
                     )
 
     def test_matrix_sets_persistent_per_vendor_cache(self):

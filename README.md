@@ -65,6 +65,19 @@ The target operator repository is expected to provide its own runtime and test
 dependencies, including torch, the operator library, pytest, and the plugins that
 provide options such as `--record` and `--collect-marks`.
 
+`--collect-marks` is collected once per run and reports, for every operator
+marker, the test files that declare it. Each per-operator pytest call then names
+only those files instead of the whole `tests/` or `benchmark/` directory. `-m
+<marker>` selects the same items either way, so the selection is unchanged,
+but a short operator no longer pays for importing and parametrizing every
+unrelated test module in the tree. An operator with no entry in that index --
+mark collection skipped (10 or fewer operators), a target repository without
+`--collect-marks` support, or a collection failure -- keeps the
+whole-directory command. The same selected file set is used to resolve
+`@pytest.mark.op_timeout` markers; within those files, only tests carrying the
+operator's marker (bare or called, e.g. `@pytest.mark.foo` / `@pytest.mark.foo()`)
+contribute timeouts.
+
 ## Requirements
 
 The operator library under test must provide the following files and directorys.
@@ -182,13 +195,18 @@ def test_grouped_topk_performance(): ...
 ```
 
 **Timeout priority (highest to lowest):**
-1. `@pytest.mark.op_timeout(seconds)` in the test file (per-operator)
+1. `@pytest.mark.op_timeout(seconds)` in the files selected for the operator
+   (per-operator)
 2. `--timeout SECONDS` command-line argument (global)
 3. Default: 1800 seconds
 
-Accuracy tests (`tests/test_<op>.py`) and performance benchmarks
-(`benchmark/test_<op>.py`) can use different timeout values. If no marker is
-present, the operator uses the global timeout.
+Accuracy and performance timeouts are resolved independently. A marker may be
+placed in any test file selected by the operator's marker; within an indexed
+file, only tests carrying that marker contribute their timeout, and when several
+such tests or files declare markers, the largest value is used because they
+share one subprocess. If mark collection is skipped or unavailable, timeout
+lookup falls back to the legacy `tests/test_<op>.py` or
+`benchmark/test_<op>.py` file (first valid marker), then to the global timeout.
 
 ```
 
@@ -820,14 +838,13 @@ deps:
 ```
 
 Most backends use a complete daily version. This matters for runtimes with a different version base; for example,
-the CANN 9.0.0 and CANN 9.2.1 daily distributions use `0.7.0.devYYYYMMDD`,
-while most other daily distributions use `0.7.1.devYYYYMMDD`. The 910B backend
-uses the hosted release `flagtree==0.7.2+ascend3.5`; both `FlagGems-sglang`
-and `FlagTrain` use this release for their 910B jobs. The previous
-`flagtree-ascend-cann9-2-1==0.7.0.dev20261208` daily definition remains
-commented in the backend YAML for reference.
+the CANN 9.0.0 daily distribution uses `0.7.0.devYYYYMMDD`, while the CANN 9.2.1
+daily distribution now uses `flagtree-ascend-cann9-2-1==0.8.0.dev20261222`.
+The 910B backend uses this daily wheel for its FlagTree upgrade. The hosted
+release `flagtree==0.7.2+ascend3.5` remains commented in the backend YAML for a
+future rollback or explicit re-enable.
 
-BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261208` from the FlagOS daily
+BW1000 uses `flagtree-hcu-dtk2610==0.7.1.dev20261222` from the FlagOS daily
 index with its DTK 26.10 runtime image.
 
 The backend YAML is the sole source of the FlagTree version. Updating a wheel
@@ -1236,7 +1253,7 @@ hardware configuration shared by all repositories:
 | `test_env` | Environment variables injected into the operator-test step. |
 | `output_base_dir` | Base directory for result folders and archives. |
 
-Current backend defaults cover H800/NVIDIA, 910B/Ascend, C550/MetaX,
+Current backend defaults cover H100/NVIDIA, H800/NVIDIA, 910B/Ascend, C550/MetaX,
 BW1000/Hygon, MTT-S5000/Moore Threads, BI-V150/Iluvatar, PPU-ZW810E/T-Head,
 MLU590-M9DE/Cambricon, P800/KunlunXin, W7900D/AMD, TX8110/TsingMicro, and
 S60/Enflame. Their current scheduling defaults are summarized below; the image,
@@ -1245,6 +1262,7 @@ backend YAML file.
 
 | Backend | Vendor | Runner label | FlagTree package | Default test devices | Output base |
 | --- | --- | --- | --- | --- | --- |
+| `H100` | Nvidia | `h100-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
 | `H800` | Nvidia | `h800-flaggems-weekly` | `flagtree-nvidia` | detected | `/data/github-outputs` |
 | `910B` | Ascend | `910b-flaggems-weekly` | `flagtree` | detected | `/data/github-outputs` |
 | `C550` | Metax | `c550-flaggems-weekly` | `flagtree-metax` | detected | `/data/github-outputs` |

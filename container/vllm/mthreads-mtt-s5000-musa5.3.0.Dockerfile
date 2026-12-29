@@ -75,6 +75,16 @@ ARG VLLM_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/packa
 ARG VLLM_MUSA_WHEEL=https://resource.flagos.net/repository/flagos-pypi-mthreads/packages/vllm-musa/0.1.32/vllm_musa-0.1.32-cp312-cp312-linux_x86_64.whl
 ARG MATE_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/mate/0.2.8.post2/mate-0.2.8.post2-py3-none-any.whl#sha256=3ecf328a7e64218b722f4149a6dde8fafda86ef7f3734976ce89bef2dfb05989
 ARG TILELANG_MUSA_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/tilelang-musa/0.1.12%2Bmusa.5/tilelang_musa-0.1.12%2Bmusa.5-cp38-abi3-linux_x86_64.whl#sha256=dcab436758a669be227beee0af41f0fad63a9e87be964bdc7a04fe7d5d427374
+# Full vllm_musa [musa] extras. All come from the MThreads index (direct URLs),
+# including MThreads' own DeepGEMM build (not the public deep-gemm package).
+ARG MATE_MUBIN_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/mate-mubin/0.2.8.post2/mate_mubin-0.2.8.post2-py3-none-any.whl#sha256=ecb7de46a76ee1196045a7fba67186b3ba21dfb55fb3768ecf9c92bf07c6aad0
+ARG FLASH_ATTN_3_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/flash-attn-3/0.2.8.post2+musa/flash_attn_3-0.2.8.post2+musa-py3-none-any.whl#sha256=415a8df2c1e183aa8858721db2a26799b565a1db897008ead045ab33882abc75
+ARG FLASH_MLA_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/flash-mla/0.2.8.post2+musa/flash_mla-0.2.8.post2+musa-py3-none-any.whl#sha256=8d0e2b3ae4dbfc30921d2480517981bc1a3089d348287fc620589ac5f334a780
+ARG DEEP_GEMM_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/deep-gemm/0.2.8.post2+musa/deep_gemm-0.2.8.post2+musa-py3-none-any.whl#sha256=14e3618398bea80848b9f9d819c0a9a969e6d16ab09e39d4a261a89d2b3e38b6
+ARG FLASHINFER_PYTHON_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/flashinfer-python/0.2.8.post2+musa/flashinfer_python-0.2.8.post2+musa-py3-none-any.whl#sha256=0a60ecbfa84f299a67b18a30f9010ea3fd9459e6001d6839f674d1c2ccd9100c
+ARG SAGEATTENTION_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/sageattention/0.2.8.post2+musa/sageattention-0.2.8.post2+musa-py3-none-any.whl#sha256=09decbed02f398e2de7922e5a400d79a17372f0c73788606da94b1b5cc672060
+ARG DEEP_EP_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/deep-ep/1.1.0+musa5.2.0torch2.13.0.post1/deep_ep-1.1.0+musa5.2.0torch2.13.0.post1-cp312-cp312-linux_x86_64.whl#sha256=3fc1554170808d8f76efcccbbf945bb8baec4d7f93fe4918609147d7c3b404f1
+ARG TORCH_C_DLPACK_EXT_WHEEL=https://dl.mthreads.com/repo/api/pypi/pypi/torch-c-dlpack-ext/0.1.5/torch_c_dlpack_ext-0.1.5-cp312-cp312-manylinux_2_34_x86_64.whl#sha256=d179bea994b9f89dd2b2f9077add3d19754cde6521321bf8f033cd0f5f57d937
 ARG MTHREADS_INDEX_URL=https://resource.flagos.net/repository/flagos-pypi-mthreads/simple
 ARG EXTRA_PYPI=https://mirrors.aliyun.com/pypi/simple
 
@@ -211,6 +221,25 @@ RUN uv pip install \
         --extra-index-url "${EXTRA_PYPI}" \
         "apache-tvm-ffi==${APACHE_TVM_FFI_MUSA}" \
         "ml-dtypes==${ML_DTYPES_MUSA}"
+
+# Complete the vllm_musa [musa] extra. These wheels are all built for MUSA and are
+# index-independent direct URLs; their only dependencies are the already-installed
+# MATE 0.2.8.post2 (flash/deep-gemm extras) and base torch (torch-c-dlpack-ext), so
+# dependency resolution stays enabled. deep-gemm is the MThreads-specific build
+# required by the fused-MoE path (the public deep-gemm package is not equivalent).
+# Installed after MATE so the MUSA extra versions win over any MATE deps-on choice.
+RUN uv pip install \
+        --python "$(command -v python3 || command -v python)" \
+        --no-cache --break-system-packages \
+        --index-url "${MUSA_DIRECT_INDEX_URL}" \
+        "${MATE_MUBIN_WHEEL}" \
+        "${FLASH_ATTN_3_WHEEL}" \
+        "${FLASH_MLA_WHEEL}" \
+        "${DEEP_GEMM_WHEEL}" \
+        "${FLASHINFER_PYTHON_WHEEL}" \
+        "${SAGEATTENTION_WHEEL}" \
+        "${DEEP_EP_WHEEL}" \
+        "${TORCH_C_DLPACK_EXT_WHEEL}"
 
 # flagos-optest test-harness deps (installed last): the optest operator tests
 # run under pytest, and distro is an optest runtime requirement. Both are

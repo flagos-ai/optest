@@ -322,6 +322,38 @@ def test_probe_gems_success_and_failures(monkeypatch):
             run_tests._probe_gems()
 
 
+def test_probe_flagblas_precedes_preinstalled_flaggems(monkeypatch):
+    assert run_tests._KNOWN_LIBS.index(
+        ("flag_blas", "FlagBLAS")
+    ) < run_tests._KNOWN_LIBS.index(("flag_gems", "FlagGems"))
+    blas = types.SimpleNamespace(
+        __version__="0.4.0.dev1", vendor_name="nvidia", device="cuda"
+    )
+    gems = types.SimpleNamespace(
+        __version__="5.5.0", vendor_name="nvidia", device="cuda"
+    )
+
+    def importer(name):
+        if name == "flag_blas":
+            return blas
+        if name == "flag_gems":
+            return gems
+        raise ModuleNotFoundError(name=name)
+
+    monkeypatch.setattr(run_tests.importlib, "import_module", importer)
+    monkeypatch.setattr(run_tests, "ENV_INFO", {})
+    run_tests._probe_gems()
+    assert run_tests.GEMS_MODULE is blas
+    assert run_tests.GEMS_ENV == {
+        "library_name": "FlagBLAS",
+        "version": "0.4.0.dev1",
+        "vendor": "nvidia",
+        "device": "cuda",
+    }
+    assert run_tests.ENV_INFO["flag_blas"] == run_tests.GEMS_ENV
+    assert run_tests.ENV_INFO["flag_gems"]["library_name"] == "FlagGems"
+
+
 def test_probe_flagsparse_records_metadata_and_inherits_device_context(monkeypatch):
     assert ("flagsparse", "FlagSparse") in run_tests._KNOWN_LIBS
     names = [name for name, _ in run_tests._KNOWN_LIBS]
@@ -456,6 +488,46 @@ def test_run_cmd_no_logs_and_second_kill_missing(monkeypatch):
         mock.Mock(side_effect=[None, ProcessLookupError()]),
     )
     assert run_tests.run_cmd("x", "true") == run_tests.TIMEOUT
+
+
+@pytest.mark.parametrize(
+    ("waits", "kill_effects", "expected"),
+    [
+        ([None], [], 7),
+        ([subprocess.TimeoutExpired("x", 1), None], [None], run_tests.TIMEOUT),
+        (
+            [subprocess.TimeoutExpired("x", 1)],
+            [ProcessLookupError()],
+            run_tests.TIMEOUT,
+        ),
+        (
+            [subprocess.TimeoutExpired("x", 1), subprocess.TimeoutExpired("x", 1)],
+            [None, None],
+            run_tests.TIMEOUT,
+        ),
+    ],
+)
+def test_run_mark_collection_outcomes(monkeypatch, waits, kill_effects, expected):
+    process = _Process(waits, returncode=7)
+    monkeypatch.setattr(run_tests.subprocess, "Popen", lambda *_a, **_k: process)
+    monkeypatch.setattr(run_tests.os, "getpgid", lambda _pid: 99)
+    killer = mock.Mock(side_effect=kill_effects)
+    monkeypatch.setattr(run_tests.os, "killpg", killer)
+    assert run_tests._run_mark_collection(["pytest"]) == expected
+
+
+def test_run_mark_collection_second_kill_missing(monkeypatch):
+    process = _Process(
+        [subprocess.TimeoutExpired("x", 1), subprocess.TimeoutExpired("x", 1)]
+    )
+    monkeypatch.setattr(run_tests.subprocess, "Popen", lambda *_a, **_k: process)
+    monkeypatch.setattr(run_tests.os, "getpgid", lambda _pid: 99)
+    monkeypatch.setattr(
+        run_tests.os,
+        "killpg",
+        mock.Mock(side_effect=[None, ProcessLookupError()]),
+    )
+    assert run_tests._run_mark_collection(["pytest"]) == run_tests.TIMEOUT
 
 
 def _accuracy_file(tmp_path, payload):
@@ -611,13 +683,14 @@ def test_worker_success_skips_customized_and_error(tmp_path, monkeypatch):
         "run_benchmark_q",
         lambda *_a: {"status": "Passed", "duration": 2},
     )
-    backend = types.SimpleNamespace(get_customized_ops=lambda: [("add",)])
+    get_customized_ops = mock.Mock(return_value=[("add",)])
+    backend = types.SimpleNamespace(get_customized_ops=get_customized_ops)
     monkeypatch.setattr(
         run_tests,
         "GEMS_MODULE",
         types.SimpleNamespace(runtime=types.SimpleNamespace(backend=backend)),
     )
-    work = _ListQueue(["", "add"])
+    work = _ListQueue(["", "add", "sub"])
     display = _ListQueue([])
     with (
         mock.patch.object(sys, "stdout", io.StringIO()),
@@ -629,9 +702,12 @@ def test_worker_success_skips_customized_and_error(tmp_path, monkeypatch):
     assert [record["type"] for record in records] == [
         "start",
         "operator",
+        "operator",
         "complete",
     ]
     assert records[1]["result"]["customized"] is True
+    assert records[2]["result"]["customized"] is False
+    get_customized_ops.assert_called_once()
     assert display.sent[-1] == ("exit", 0)
 
     config.accuracy_marks = set()
@@ -1332,12 +1408,24 @@ def test_cleanup_workers_interrupt_and_selection(tmp_path, monkeypatch):
 
 def test_marks_parsing_and_collection(tmp_path, monkeypatch):
     marks = tmp_path / "marks.yaml"
-    marks.write_text("- marks: [add, mul]\n", encoding="utf-8")
-    assert run_tests._parse_marks_file(marks) == {"add", "mul"}
+    marks.write_text(
+        "- marks: [add, mul]\n  file: tests/test_binary.py\n"
+        "- marks: [add]\n  file: tests/core/test_add.py\n"
+        "- marks: [nofile]\n",
+        encoding="utf-8",
+    )
+    parsed_marks, parsed_files = run_tests._parse_marks_file(marks)
+    assert parsed_marks == {"add", "mul", "nofile"}
+    assert parsed_files == {
+        "add": {"tests/test_binary.py", "tests/core/test_add.py"},
+        "mul": {"tests/test_binary.py"},
+    }
     marks.write_text("", encoding="utf-8")
-    assert run_tests._parse_marks_file(marks) == set()
-    assert run_tests._parse_marks_file(tmp_path / "missing") == set()
-    assert run_tests.collect_marks(["add"])[0] == {"add"}
+    assert run_tests._parse_marks_file(marks) == (set(), {})
+    assert run_tests._parse_marks_file(tmp_path / "missing") == (set(), {})
+    assert run_tests.collect_marks(["add"]) == run_tests.MarkIndex(
+        {"add"}, {}, {"add"}, {}
+    )
 
     ops = [f"op{i}" for i in range(11)]
 
@@ -1350,18 +1438,26 @@ def test_marks_parsing_and_collection(tmp_path, monkeypatch):
             )
         )
         if command[-1] == "tests/":
-            target.write_text("- marks: [extra]\n", encoding="utf-8")
+            target.write_text(
+                "- marks: [extra]\n  file: tests/test_extra.py\n", encoding="utf-8"
+            )
         else:
             target.write_text("", encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests.subprocess, "call", call)
-    accuracy, benchmark = run_tests.collect_marks(ops)
-    assert "extra" in accuracy
-    assert benchmark == set(ops)
+    monkeypatch.setattr(run_tests, "_run_mark_collection", call)
+    index = run_tests.collect_marks(ops)
+    assert "extra" in index.accuracy_marks
+    assert index.accuracy_files == {"extra": {"tests/test_extra.py"}}
+    assert index.benchmark_marks == set(ops)
+    # An empty benchmark marks file falls back to all ops with no file map, so
+    # every operator keeps the whole-directory benchmark command.
+    assert index.benchmark_files == {}
 
-    monkeypatch.setattr(run_tests.subprocess, "call", lambda *_a, **_k: 1)
-    assert run_tests.collect_marks(ops) == (set(ops), set(ops))
+    monkeypatch.setattr(run_tests, "_run_mark_collection", lambda *_a, **_k: 1)
+    assert run_tests.collect_marks(ops) == run_tests.MarkIndex(
+        set(ops), {}, set(ops), {}
+    )
 
     def empty_accuracy_nonempty_benchmark(command, **_kwargs):
         target = Path(
@@ -1371,14 +1467,137 @@ def test_marks_parsing_and_collection(tmp_path, monkeypatch):
                 if arg.startswith("--collect-marks=")
             )
         )
-        text = "" if command[-1] == "tests/" else "- marks: [bench]\n"
+        text = (
+            ""
+            if command[-1] == "tests/"
+            else "- marks: [bench]\n  file: benchmark/test_bench.py\n"
+        )
         target.write_text(text, encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests.subprocess, "call", empty_accuracy_nonempty_benchmark)
-    accuracy, benchmark = run_tests.collect_marks(ops)
-    assert accuracy == set(ops)
-    assert "bench" in benchmark
+    monkeypatch.setattr(
+        run_tests, "_run_mark_collection", empty_accuracy_nonempty_benchmark
+    )
+    index = run_tests.collect_marks(ops)
+    assert index.accuracy_marks == set(ops)
+    # Empty accuracy marks file: all ops, no narrowing.
+    assert index.accuracy_files == {}
+    assert "bench" in index.benchmark_marks
+    assert index.benchmark_files == {"bench": {"benchmark/test_bench.py"}}
+
+
+def test_test_paths_narrows_to_mark_index_files(tmp_path, monkeypatch):
+    """A mapped operator collects only its own files, in sorted order."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    monkeypatch.setattr(run_tests, "CFG", types.SimpleNamespace(all_op_ids={"stack"}))
+    for relative in (
+        "tests/test_binary.py",
+        "tests/core/test_add.py",
+        "tests/test_under.py",
+    ):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+
+    index = {
+        "add": {"tests/test_binary.py", "tests/core/test_add.py"},
+        # ``_stack`` collides with the distinct ``stack`` operator, so its
+        # marker -- and therefore its mark-index key -- is ``underscore_stack``.
+        "underscore_stack": {"tests/test_under.py"},
+    }
+
+    assert run_tests._test_paths("add", tmp_path / "tests", index) == " ".join(
+        [
+            str(tmp_path / "tests/core/test_add.py"),
+            str(tmp_path / "tests/test_binary.py"),
+        ]
+    )
+    assert run_tests._test_paths("_stack", tmp_path / "tests", index) == str(
+        tmp_path / "tests/test_under.py"
+    )
+
+
+def test_test_paths_falls_back_to_directory(tmp_path, monkeypatch, capsys):
+    """Every unprovable case keeps the whole-directory command."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    monkeypatch.setattr(run_tests, "CFG", types.SimpleNamespace(all_op_ids=set()))
+    directory = tmp_path / "tests"
+    quoted = run_tests.shlex.quote(str(directory))
+
+    # No mark index at all (mark collection skipped or failed).
+    assert run_tests._test_paths("add", directory, None) == quoted
+    assert run_tests._test_paths("add", directory, {}) == quoted
+    # Indexed, but this operator was force-added to the selection.
+    assert run_tests._test_paths("add", directory, {"mul": {"t.py"}}) == quoted
+    # Recorded path missing on disk.
+    assert run_tests._test_paths("add", directory, {"add": {"gone.py"}}) == quoted
+    assert "Mark index path gone.py is missing for add" in capsys.readouterr().out
+
+
+def test_test_paths_quotes_unusual_file_names(tmp_path, monkeypatch):
+    """Paths reach a shlex.split command line intact."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    monkeypatch.setattr(run_tests, "CFG", types.SimpleNamespace(all_op_ids=set()))
+    relative = "tests/test odd$name.py"
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
+
+    rendered = run_tests._test_paths("add", tmp_path / "tests", {"add": {relative}})
+    assert run_tests.shlex.split(rendered) == [str(path)]
+
+
+def _narrowing_cfg(tmp_path, **extra):
+    cfg = types.SimpleNamespace(
+        timeout=1800,
+        output_dir=tmp_path / "output",
+        skip_cpu_tests={"add"},
+        quick=False,
+        dump_output=False,
+        all_op_ids=set(),
+        **extra,
+    )
+    cfg.output_dir.mkdir(exist_ok=True)
+    return cfg
+
+
+@pytest.mark.parametrize(
+    "runner, directory, attribute, relative",
+    [
+        ("run_accuracy_q", "tests", "accuracy_files", "tests/test_binary.py"),
+        ("run_benchmark_q", "benchmark", "benchmark_files", "benchmark/test_bin.py"),
+    ],
+)
+def test_runners_use_narrowed_paths(
+    tmp_path, monkeypatch, runner, directory, attribute, relative
+):
+    """Both phases name the operator's files instead of the whole directory."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
+
+    captured = []
+
+    def mock_run_cmd(op, cmd, cwd, env, timeout, flavor):
+        captured.append(cmd)
+        return 0
+
+    monkeypatch.setattr(run_tests, "run_cmd", mock_run_cmd)
+    monkeypatch.setattr(run_tests, "get_env", lambda gpu: {})
+
+    # Narrowed: only the mapped file appears.
+    monkeypatch.setattr(
+        run_tests, "CFG", _narrowing_cfg(tmp_path, **{attribute: {"add": {relative}}})
+    )
+    getattr(run_tests, runner)(0, "add")
+    assert str(path) in captured[-1]
+    assert f"pytest {str(tmp_path / directory)} " not in captured[-1]
+
+    # Unmapped: the directory, exactly as before this change.
+    monkeypatch.setattr(run_tests, "CFG", _narrowing_cfg(tmp_path))
+    getattr(run_tests, runner)(0, "add")
+    assert captured[-1].startswith(f"pytest {str(tmp_path / directory)} ")
 
 
 def test_collect_marks_only_collects_tests(tmp_path, monkeypatch):
@@ -1397,7 +1616,7 @@ def test_collect_marks_only_collects_tests(tmp_path, monkeypatch):
         target.write_text("[]\n", encoding="utf-8")
         return 0
 
-    monkeypatch.setattr(run_tests.subprocess, "call", call)
+    monkeypatch.setattr(run_tests, "_run_mark_collection", call)
     run_tests.collect_marks(ops)
 
     assert [command[-1] for command in commands] == ["tests/", "benchmark/"]
@@ -1464,7 +1683,11 @@ def test_main_device_selection_and_summary_errors(tmp_path, monkeypatch, capsys)
         mock.patch.object(run_tests, "probe_env"),
         mock.patch.object(run_tests, "get_ops_to_test", return_value=["add"]),
         mock.patch.object(run_tests, "check_shared_memory"),
-        mock.patch.object(run_tests, "collect_marks", return_value=({"add"}, {"add"})),
+        mock.patch.object(
+            run_tests,
+            "collect_marks",
+            return_value=run_tests.MarkIndex({"add"}, {}, {"add"}, {}),
+        ),
         mock.patch.object(run_tests, "detect_tle_ops", return_value={"add"}),
         mock.patch.object(run_tests, "Process", FakeProcess),
         mock.patch.object(run_tests, "display_loop"),
@@ -1522,7 +1745,11 @@ def test_main_device_selection_and_summary_errors(tmp_path, monkeypatch, capsys)
         mock.patch.object(run_tests, "probe_env"),
         mock.patch.object(run_tests, "get_ops_to_test", return_value=["add", "mul"]),
         mock.patch.object(run_tests, "check_shared_memory"),
-        mock.patch.object(run_tests, "collect_marks", return_value=({"add"}, {"add"})),
+        mock.patch.object(
+            run_tests,
+            "collect_marks",
+            return_value=run_tests.MarkIndex({"add"}, {}, {"add"}, {}),
+        ),
         mock.patch.object(run_tests, "Process", WritingProcess),
         mock.patch.object(run_tests, "display_loop"),
         mock.patch.object(run_tests, "WORKER_PROCESSES", []),
@@ -1694,9 +1921,12 @@ def test_detect_tle_ops(tmp_path, monkeypatch):
         raise RuntimeError("resolution blew up")  # must be swallowed
 
     monkeypatch.setattr(run_tests, "_op_source_files", fake_sources)
+    file_uses_tle = mock.Mock(side_effect=run_tests._file_uses_tle)
+    monkeypatch.setattr(run_tests, "_file_uses_tle", file_uses_tle)
     assert run_tests.detect_tle_ops(["uses_tle", "plain", "unresolved", "boom"]) == {
         "uses_tle"
     }
+    assert file_uses_tle.call_args_list == [mock.call(plain_file), mock.call(tle_file)]
 
 
 def test_worker_attaches_tle_label(tmp_path, monkeypatch):
@@ -2155,3 +2385,155 @@ def test_standard_op_performance():
     # Verify global timeout was used
     assert len(captured_timeout) == 1
     assert captured_timeout[0] == 2400
+
+
+@pytest.mark.parametrize(
+    "getter, attribute, relative, marker",
+    [
+        (
+            run_tests.get_op_timeout_from_tests,
+            "accuracy_files",
+            "tests/test_split_suite.py",
+            "split_op",
+        ),
+        (
+            run_tests.get_op_timeout_from_benchmark,
+            "benchmark_files",
+            "benchmark/test_fused_moe.py",
+            "fused_experts_impl",
+        ),
+    ],
+)
+def test_timeout_uses_mark_index_selected_files(
+    tmp_path, monkeypatch, getter, attribute, relative, marker
+):
+    """Timeout lookup reads markers from files selected by the mark index."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        "import pytest\n\n\n"
+        "@pytest.mark.op_timeout(2400)\n"
+        f"@pytest.mark.{marker}\n"
+        "def test_case():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(run_tests, "CFG", types.SimpleNamespace(all_op_ids=set()))
+    assert getter(marker) is None
+
+    monkeypatch.setattr(
+        run_tests,
+        "CFG",
+        types.SimpleNamespace(all_op_ids=set(), **{attribute: {marker: {relative}}}),
+    )
+    assert getter(marker) == 2400
+
+
+def test_timeout_uses_max_selected_file_and_falls_back(tmp_path, monkeypatch):
+    """Multiple selected files use the max marker; legacy fallback is preserved."""
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    benchmark_dir = tmp_path / "benchmark"
+    benchmark_dir.mkdir()
+
+    def write_benchmark(name, marker, timeout=None):
+        decorators = ""
+        if timeout is not None:
+            decorators += f"@pytest.mark.op_timeout({timeout})\n"
+        decorators += f"@pytest.mark.{marker}\n"
+        path = benchmark_dir / name
+        path.write_text(
+            f"import pytest\n\n\n{decorators}def test_case():\n    pass\n",
+            encoding="utf-8",
+        )
+        return path
+
+    write_benchmark("test_shared.py", "shared_op")
+    write_benchmark("test_variant_a.py", "shared_op", 1800)
+    write_benchmark("test_variant_b.py", "shared_op", 2400)
+    write_benchmark("test_other.py", "other_op", 9999)
+    write_benchmark("test_shared_op.py", "shared_op", 900)
+
+    cfg = types.SimpleNamespace(all_op_ids=set())
+    monkeypatch.setattr(run_tests, "CFG", cfg)
+    getter = run_tests.get_op_timeout_from_benchmark
+
+    assert getter("shared_op") == 900
+    cfg.benchmark_files = {
+        "shared_op": {
+            "benchmark/test_shared.py",
+            "benchmark/test_variant_a.py",
+            "benchmark/test_variant_b.py",
+        }
+    }
+    assert getter("shared_op") == 2400
+    cfg.benchmark_files = {"shared_op": {"benchmark/test_shared.py"}}
+    assert getter("shared_op") is None
+    cfg.benchmark_files = {"shared_op": {"benchmark/test_gone.py"}}
+    assert getter("shared_op") == 900
+    cfg.benchmark_files = {"other_op": {"benchmark/test_shared.py"}}
+    assert getter("shared_op") == 900
+
+
+@pytest.mark.parametrize(
+    "operator, expected",
+    [
+        ("foo", 60),
+        ("bar", 2400),
+        ("baz", None),
+        ("qux", 3600),
+    ],
+)
+def test_indexed_timeout_filters_by_operator_marker(
+    tmp_path, monkeypatch, operator, expected
+):
+    """Shared files only contribute timeouts from the requested operator's tests.
+
+    Covers both bare (@pytest.mark.foo) and called (@pytest.mark.qux()) markers.
+    """
+    monkeypatch.setattr(run_tests, "ROOT", tmp_path)
+    benchmark_dir = tmp_path / "benchmark"
+    benchmark_dir.mkdir()
+    shared = benchmark_dir / "test_shared_ops.py"
+    shared.write_text(
+        "import pytest\n\n\n"
+        "@pytest.mark.op_timeout(60)\n"
+        "@pytest.mark.foo\n"
+        "def test_foo():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(120)\n"
+        "@pytest.mark.bar\n"
+        "def test_bar_a():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(2400)\n"
+        "@pytest.mark.bar\n"
+        "def test_bar_b():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(60)\n"
+        "@pytest.mark.bar\n"
+        "def test_bar_c():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.baz\n"
+        "def test_baz():\n"
+        "    pass\n\n\n"
+        "@pytest.mark.op_timeout(3600)\n"
+        "@pytest.mark.qux()\n"
+        "def test_qux():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+    relative = "benchmark/test_shared_ops.py"
+    cfg = types.SimpleNamespace(
+        all_op_ids=set(),
+        benchmark_files={
+            "foo": {relative},
+            "bar": {relative},
+            "baz": {relative},
+            "qux": {relative},
+        },
+    )
+    monkeypatch.setattr(run_tests, "CFG", cfg)
+    getter = run_tests.get_op_timeout_from_benchmark
+
+    assert getter(operator) == expected

@@ -182,3 +182,48 @@ class TestReportTag:
         first = collector._report_tag("op", long_prefix + "A", "torch.float16")
         second = collector._report_tag("op", long_prefix + "B", "torch.float16")
         assert first != second
+
+
+@pytest.mark.parametrize("supported", [("large", "fp32"), None])
+def test_preflight_uses_first_supported_case(
+    collector, monkeypatch, tmp_path, supported
+):
+    def build_inputs(binding, dtype, device):
+        assert (binding, dtype) == supported
+        return (), {}
+
+    module = types.SimpleNamespace(
+        OP_NAME="example",
+        __name__="example",
+        __file__=__file__,
+        IS_INPLACE=False,
+        DTYPES=["fp16", "fp32"],
+        native=lambda: lambda: None,
+        grid=lambda: ["small", "large"],
+        key_shape=str,
+        unsupported_reason=lambda b, d: None if (b, d) == supported else "unsupported",
+        build_inputs=mock.Mock(side_effect=build_inputs),
+    )
+    monkeypatch.setattr(
+        collector.torch.cuda, "synchronize", lambda: None, raising=False
+    )
+    monkeypatch.setattr(
+        collector.torch.cuda, "empty_cache", lambda: None, raising=False
+    )
+    monkeypatch.setattr(collector, "_measure_latency", lambda *a, **kw: 1.0)
+    monkeypatch.setattr(
+        collector, "profile_with_ncu", lambda *a, **kw: collector._empty_result()
+    )
+
+    checked = collector._check_one_op(module)
+    entry = collector._collect_one_op_ops(module, tmp_path)
+    if supported is None:
+        assert checked["status"] == "skip"
+        assert entry is None
+        module.build_inputs.assert_not_called()
+    else:
+        assert (checked["shape"], checked["dtype"]) == supported
+        assert checked["status"] == "ok"
+        assert entry["shapes"]["small"]["fp32"]["reason"] == "unsupported"
+        assert entry["shapes"]["large"]["fp16"]["status"] == "unsupported"
+        assert entry["shapes"]["large"]["fp32"]["latency_ms"] == 1.0

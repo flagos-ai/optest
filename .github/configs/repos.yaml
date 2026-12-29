@@ -268,6 +268,22 @@ repos:
       S60: {enabled: false}
 
   # =========================================================================
+  FlagSparse:
+    default_branch: main
+    # Enable the seven backends for the gather/spmv_csr smoke test.
+    # Keep the shared FlagGems package for current vendor/device fallback.
+    backends:
+      H800: {enabled: false}
+      H100: {enabled: true}
+      BW1000: {enabled: true}
+      C550: {enabled: true}
+      MTT-S5000: {enabled: true}
+      910B: {enabled: true}
+      P800: {enabled: true}
+      BI-V150: {enabled: true}
+      MLU590-M9DE: {enabled: false}
+
+  # =========================================================================
   FlagRAND:
     default_branch: main
     # Only backends FlagRAND supports in CI.

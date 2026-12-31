@@ -173,8 +173,9 @@ def test_write_and_render_markdown(tmp_path):
         },
     )
     assert "# flagos-ai/Flag\\|Gems" in text
-    assert "| vendor | backend | device |" in text
-    assert "| nvidia | H800 | H800 |" in text
+    assert "| vendor | backend | driver |" in text
+    assert "| device |" not in text
+    assert "| nvidia | H800 | 610.57.04 |" in text
     rows = {
         line.split(" | ")[1]: line
         for line in text.splitlines()
@@ -309,5 +310,5 @@ def test_render_replays_backend_job_and_scheduler_results(tmp_path):
         },
     )
     assert "| 249 | 189/14/36/9/1/0 | 169/10/48/20/0/2 | 2:14:03 | ✅ Passed |" in text
-    assert "| 910B | — | — | — | — | — | — | — | — | — | — | ❌ Failed |" in text
-    assert "| H800 | — | — | — | — | — | — | — | — | — | — | ❔ No result |" in text
+    assert "| 910B | — | — | — | — | — | — | — | — | — | ❌ Failed |" in text
+    assert "| H800 | — | — | — | — | — | — | — | — | — | ❔ No result |" in text

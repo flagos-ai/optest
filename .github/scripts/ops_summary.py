@@ -27,7 +27,6 @@ COUNT_FIELDS = ("passed", "failed", "skipped", "not_found", "error", "timeout")
 TABLE_FIELDS = (
     "vendor",
     "backend",
-    "device",
     "driver",
     "runtime",
     "runtime_version",

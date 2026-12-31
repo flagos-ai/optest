@@ -398,6 +398,9 @@ jobs:
       options: ${{ matrix.container_options }}
       volumes: ${{ matrix.container_volumes }}
     env:
+      # HTTP read timeouts in seconds for package downloads on slow runners.
+      UV_HTTP_TIMEOUT: "600"
+      PIP_DEFAULT_TIMEOUT: "120"
       DATE: ${{ needs.prepare.outputs.date }}
       TIME_SUFFIX: ${{ needs.prepare.outputs.time_suffix }}
       # Library/repo name drives the results path, archive name and upload label.
@@ -647,6 +650,7 @@ jobs:
           print_cache_debug "optest install: after"
 
       - name: Upgrade configured packages (FlagTree, FlagGems)
+        timeout-minutes: 15
         if: ${{ matrix.upgrade_deps != '[]' }}
         env: ${{ fromJSON(matrix.upgrade_env) }}
         shell: bash --login -e -o pipefail {0}

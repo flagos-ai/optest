@@ -18,7 +18,7 @@ Unified vendor GPU availability check: ``flagos-gpu-check``.
 
 This single command replaces the thirteen per-vendor ``gpu_check_<vendor>.sh``
 scripts. It probes the host vendor, collects device and runtime metadata, and
-reports memory availability once at least one device has enough free memory.
+reports devices that meet the memory and utilization limits in three samples.
 
 Probing uses two signals, in this priority order:
 
@@ -54,7 +54,10 @@ if __package__:
 else:
     from gpu_metadata import VENDOR_NAMES, collect_metadata  # type: ignore[no-redef]
 
-# Configuration parameters (identical to the original shell scripts).
+MAX_MEMORY_PERCENT = 10
+MAX_UTIL_PERCENT = 10
+CONFIRMATIONS = 3
+SAMPLE_INTERVAL = 5
 MEM_THRESHOLD = 30000  # Minimum free memory required (MiB)
 SLEEP_TIME = 120  # Wait time between retries (seconds)
 MAX_WAIT = 600  # Maximum total wait time (seconds)
@@ -132,11 +135,17 @@ def _vendor_env(key):
 #                       after printing a diagnostic to stderr.
 # sample(env, count) -> (gpus, available) where gpus is a list of
 #                       {"index","total","used","free"} dicts and available is a
-#                       list of indices with free >= MEM_THRESHOLD.
+#                       list of indices that meet both memory limits.
 # --------------------------------------------------------------------------- #
 
 
 # ---- nvidia --------------------------------------------------------------- #
+def _memory_ok(total, used):
+    return (
+        total - used >= MEM_THRESHOLD and 0 <= used * 100 <= total * MAX_MEMORY_PERCENT
+    )
+
+
 def detect_nvidia(env):
     if shutil.which("nvidia-smi", path=env.get("PATH")) is None:
         eprint("Error: nvidia-smi command not found.")
@@ -163,7 +172,7 @@ def _sample_mib_pair(cmd, env, count, unit, warn_query, warn_parse):
         total = int(m.group(2))
         free = total - used
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -223,7 +232,7 @@ def sample_ascend(env, count):
         total = int(total_s)
         free = total - used
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -266,7 +275,7 @@ def sample_cambricon(env, count):
         total = int(total_m.group(0))
         free = total - used
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
         i += 1
     return gpus, available
@@ -307,7 +316,7 @@ def sample_amd(env, count):
         used = used_b // (1024 * 1024)
         free = total - used
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -357,7 +366,7 @@ def sample_enflame(env, count):
         free = int(free_s)
         used = total - free
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -399,7 +408,7 @@ def sample_hygon(env, count):
         used_i = int(usage[i])
         free_i = total_i - used_i
         gpus.append({"index": i, "total": total_i, "used": used_i, "free": free_i})
-        if free_i >= MEM_THRESHOLD:
+        if _memory_ok(total_i, used_i):
             available.append(i)
     return gpus, available
 
@@ -437,7 +446,7 @@ def sample_iluvatar(env, count):
         total_i = int(total[i])
         free_i = total_i - used_i
         gpus.append({"index": i, "total": total_i, "used": used_i, "free": free_i})
-        if free_i >= MEM_THRESHOLD:
+        if _memory_ok(total_i, used_i):
             available.append(i)
     return gpus, available
 
@@ -475,7 +484,7 @@ def sample_kunlunxin(env, count):
         used_i = int(usage[i][:-3])
         free_i = total_i - used_i
         gpus.append({"index": i, "total": total_i, "used": used_i, "free": free_i})
-        if free_i >= MEM_THRESHOLD:
+        if _memory_ok(total_i, used_i):
             available.append(i)
     return gpus, available
 
@@ -531,7 +540,7 @@ def sample_metax(env, count):
         total_i = int(parts[1])
         free_i = total_i - used_i
         gpus.append({"index": i, "total": total_i, "used": used_i, "free": free_i})
-        if free_i >= MEM_THRESHOLD:
+        if _memory_ok(total_i, used_i):
             available.append(i)
         i += 1
     return gpus, available
@@ -578,7 +587,7 @@ def sample_mthreads(env, count):
         used_i = int(used_s)
         free_i = total_i - used_i
         gpus.append({"index": i, "total": total_i, "used": used_i, "free": free_i})
-        if free_i >= MEM_THRESHOLD:
+        if _memory_ok(total_i, used_i):
             available.append(i)
     return gpus, available
 
@@ -624,7 +633,7 @@ def sample_sunrise(env, count):
         total = _to_mib(total_s, total_unit, ROUND_FLOOR)
         free = total - used
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -655,7 +664,7 @@ def sample_thead(env, count):
         total = int(m.group(2))
         free = total - used
         gpus.append({"index": i, "total": total, "used": used, "free": free})
-        if free >= MEM_THRESHOLD:
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -682,34 +691,18 @@ def detect_tsingmicro(env):
     return count
 
 
+# TX8110 shares a host across assignments. Use the chip ID, never row position.
+_TX_ROW = r"\|\s*(\d+)\s+\S+:\S+\s+[^|\n]*?(\d+)M\s*/\s*(\d+)M\s+"
+
+
 def sample_tsingmicro(env, count):
     _, out, _ = _run(["tsm_smi"], env=env)
-    usage = []
-    total = []
-    # Mirror the two original awk programs (single pass; qualifying lines are
-    # identical for the used/total passes):
-    #   used : $2=="|" -> $9 ; $4=="|" && $11!="|" -> $11
-    #   total: $2=="|" -> $11; $4=="|" && $11!="|" -> $13
-    for line in out.splitlines():
-        fields = line.split()
-        if len(fields) > 1 and fields[1] == "|":
-            if len(fields) > 10:
-                usage.append(fields[8])
-                total.append(fields[10])
-        elif len(fields) > 12 and fields[3] == "|" and fields[10] != "|":
-            usage.append(fields[10])
-            total.append(fields[12])
     gpus = []
     available = []
-    for i in range(count):
-        if i >= len(total) or i >= len(usage):
-            continue
-        # Strip the trailing unit char (shell: ${var%?} drops 1 char).
-        total_i = int(total[i][:-1])
-        used_i = int(usage[i][:-1])
-        free_i = total_i - used_i
-        gpus.append({"index": i, "total": total_i, "used": used_i, "free": free_i})
-        if free_i >= MEM_THRESHOLD:
+    for chip, usage, capacity in re.findall(_TX_ROW, out):
+        i, used, total = int(chip), int(usage), int(capacity)
+        gpus.append({"index": i, "total": total, "used": used, "free": total - used})
+        if _memory_ok(total, used):
             available.append(i)
     return gpus, available
 
@@ -910,17 +903,72 @@ def probe_accelerator_metadata(key=None):
 # --------------------------------------------------------------------------- #
 # Retry loop and output rendering
 # --------------------------------------------------------------------------- #
-def run_vendor_check(key):
-    """Run detect + the retry/sample loop for ``key``; return the result dict."""
+# Match the compute column, not fan speed, VRAM%, decoder or encoder usage.
+# Each expression captures one value per device in the memory sampler's order.
+_PERCENT = r"(\d+(?:\.\d+)?)%"
+_SMI_UTIL = r"MiB\s*/\s*\d+MiB\s*\|\s*" + _PERCENT
+_UTIL_PATTERNS = {
+    "nvidia": _SMI_UTIL,
+    "iluvatar": _SMI_UTIL,
+    "kunlunxin": _SMI_UTIL,
+    "thead": _SMI_UTIL,
+    "ascend": r"0000:[\da-fA-F:.]+\s*\|\s*(\d+(?:\.\d+)?)\s+\d+\s*/",
+    "cambricon": r"0000:[\da-fA-F:.]+\s*\|\s*" + _PERCENT,
+    "metax": r"0000:[\da-fA-F:.]+\s*\|\s*" + _PERCENT,
+    "mthreads": r"0000:[\da-fA-F:.]+\s*\|\s*" + _PERCENT,
+    "tsingmicro": _TX_ROW + _PERCENT,
+    "enflame": r"\d+MiB\s+\S+\s*\|\s*" + _PERCENT,
+    "amd": r"^\s*\d+\s+.+%\s+" + _PERCENT + r"\s*$",
+    "hygon": r"^\s*\d+\s+(?:\S+\s+){5}" + _PERCENT,
+}
+
+
+def _utilization(key, env, count):
+    """Reject incomplete tables so a missing row cannot shift the device IDs."""
+    if key not in _UTIL_PATTERNS:
+        return None
+    cmd = ["npu-smi", "info"] if key == "ascend" else [VENDORS[key]["command"]]
+    rc, out, _ = _run(cmd, env=env, timeout=10)
+    matches = re.findall(_UTIL_PATTERNS[key], out, re.MULTILINE)
+    if key == "tsingmicro":
+        values = {int(chip): float(util) for chip, _, _, util in matches}
+    else:
+        values = {i: float(value) for i, value in enumerate(matches)}
+    if rc or len(values) != count:
+        eprint(
+            f"Warning: {key} utilization query failed or incomplete ({len(values)}/{count})."
+        )
+        return {}
+    return values
+
+
+def run_vendor_check(key, allowed=None):
+    """Only return IDs that qualified throughout the confirmation window."""
     vendor = VENDORS[key]
     env = _vendor_env(key)
     unit = vendor["unit"]
     count = vendor["detect"](env)
     metadata = probe_accelerator_metadata(key)
-    waited = 0
+    deadline = time.monotonic() + MAX_WAIT
+    waited = 0.0
+    candidates = None
+    streak = 0
     while True:
-        gpus, available = vendor["sample"](env, count)
-        if available:
+        gpus, memory_ids = vendor["sample"](env, count)
+        utilization = _utilization(key, env, count if count is not None else len(gpus))
+        available = [
+            i
+            for i in memory_ids
+            if (allowed is None or i in allowed)
+            and (candidates is None or i in candidates)
+            and (utilization is None or utilization.get(i, 101) <= MAX_UTIL_PERCENT)
+        ]
+        streak = streak + 1 if available else 0
+        candidates = set(available) if available else None
+        remaining = min(MAX_WAIT - waited, deadline - time.monotonic())
+        if remaining <= 0:
+            break
+        if streak == CONFIRMATIONS:
             avail_str = ",".join(str(i) for i in available)
             return {
                 "vendor": key,
@@ -939,12 +987,18 @@ def run_vendor_check(key):
                     for g in gpus
                 ],
             }
-        eprint(f"No {unit} has sufficient memory, waiting for {SLEEP_TIME} seconds...")
-        time.sleep(SLEEP_TIME)
-        waited += SLEEP_TIME
-        if waited >= MAX_WAIT:
-            eprint(f"Error: Timed out waiting for available {unit}.")
-            raise VendorCheckError()
+        delay = min(SAMPLE_INTERVAL if available else SLEEP_TIME, remaining)
+        if not available:
+            eprint(
+                f"No eligible {unit}. Memory-qualified IDs: {memory_ids}, "
+                f"utilization (%): {utilization}, waiting {delay:g}s."
+            )
+        time.sleep(delay)
+        waited += delay
+        if waited >= MAX_WAIT or time.monotonic() >= deadline:
+            break
+    eprint(f"Error: Timed out waiting for available {unit}.")
+    raise VendorCheckError()
 
 
 def render_text(result):
@@ -1005,6 +1059,9 @@ def main():
         metavar="VENDOR",
         help=f"skip auto-probe and force a specific vendor (one of: {', '.join(sorted(VENDORS))})",
     )
+    parser.add_argument(
+        "--allowed-gpus", help="limit candidates to these comma-separated device IDs"
+    )
     args = parser.parse_args()
 
     if args.vendor:
@@ -1016,7 +1073,12 @@ def main():
             return 1
 
     try:
-        result = run_vendor_check(key)
+        if args.allowed_gpus is not None:
+            if not re.fullmatch(r"[0-9]+(?:,[0-9]+)*", args.allowed_gpus):
+                parser.error("--allowed-gpus requires comma-separated device IDs")
+            result = run_vendor_check(key, set(map(int, args.allowed_gpus.split(","))))
+        else:
+            result = run_vendor_check(key)
     except VendorCheckError:
         return 1
 

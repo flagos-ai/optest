@@ -510,14 +510,24 @@ flagos-psum-web --raw-dir /path/to/platform-results \
 ### Purpose and behavior
 
 `flagos-gpu-check` is a unified installed command for all supported
-accelerator vendors. It detects the host vendor, queries device memory, waits
-when no device has enough free memory, and returns the available device IDs for
-test scheduling.
+accelerator vendors. Each returned device must pass three consecutive samples
+five seconds apart. Each sample requires at least 30,000 MiB free, at most
+10% memory used and at most 10% compute utilization. All limits are inclusive.
+The twelve vendors with configured backends use their management tables.
+A failed or incomplete utilization table disqualifies that sample. Sunrise
+currently checks memory only. The final memory table shows the last sample,
+while `available_gpus` contains only IDs that passed all three.
 
-A device is available when it has at least 30,000 MiB of free memory. If no
-device meets that threshold, the command retries every 120 seconds for up to
-600 seconds and exits nonzero on timeout. These values are currently fixed by
-the implementation rather than exposed as command-line parameters.
+If no eligible IDs remain, the probe waits 120 seconds before starting over.
+The 600-second budget includes confirmation delays. Timeout exits nonzero.
+A successful probe does not reserve devices or prevent other jobs from
+starting later.
+
+The workflow passes `test_gpus` as an allowlist. On TX8110 only chips 0–15
+can qualify. For example, if chips 4 and 16 qualify, only 4 is scheduled.
+If only 16 qualifies, the check keeps waiting. At 8,224 MiB used out of
+65,536 MiB, even an assigned chip exceeds 10%. KunlunXin also excludes ID 0
+before scheduling. An empty final list or failed check stops the job.
 
 Auto-detection first looks for vendor-specific `/dev` nodes and confirms the
 vendor's management command on `PATH`. Device nodes are the primary signal
@@ -533,6 +543,7 @@ when a specific implementation must be checked.
 | `-f, --format json` | A single JSON document on stdout, suitable for direct parsing or redirection. |
 | `-f, --format yaml` | A single YAML document on stdout. |
 | `-o, --output PATH` | Write the same final document to a UTF-8 file instead of stdout, in any format. |
+| `--allowed-gpus 0,1` | Restrict every sample to the listed comma-separated device IDs. |
 | `--vendor VENDOR` | Skip auto-detection and force a supported vendor key below. |
 | `-h, --help` | Show command help. |
 
@@ -1249,7 +1260,7 @@ hardware configuration shared by all repositories:
 | `container_volumes` | Host paths mounted into the job container. |
 | `container_options` | Device mappings, privileges, IPC, shared memory, and other container runtime options. |
 | `deps.<package>` | Hardware-specific package defaults merged into the generic upgrade map. |
-| `test_gpus` | Optional device-ID override; when omitted, `flagos-gpu-check` supplies the available devices. |
+| `test_gpus` | Optional device-ID allowlist intersected with the passing IDs from `flagos-gpu-check`. |
 | `test_env` | Environment variables injected into the operator-test step. |
 | `output_base_dir` | Base directory for result folders and archives. |
 
@@ -1273,7 +1284,7 @@ backend YAML file.
 | `MLU590-M9DE` | Cambricon | `mlu590-m9de-flaggems-weekly` | image-provided | detected | `/data/github-outputs` |
 | `P800` | KunLunXin | `p800-flaggems-weekly` | `flagtree-kunlunxin` | detected | `/data/github-outputs` |
 | `W7900D` | AMD | `w7900d-flaggems-weekly` | `flagtree-amd` | detected | `/data/github-outputs` |
-| `TX8110` | TsingMicro | `tx8110-flaggems-weekly` | `flagtree-tsingmicro` | `0-15` (override) | `/data/github-outputs` |
+| `TX8110` | TsingMicro | `tx8110-flaggems-weekly` | `flagtree-tsingmicro` | `0-15` (allowlist) | `/data/github-outputs` |
 | `S60` | Enflame | `s60-flaggems-weekly` | `flagtree-enflame` | detected | `/data/github-outputs` |
 
 All current backends use containers, and the workflow always invokes

@@ -54,7 +54,7 @@ dev = [
     "build>=1.2",
     "mypy>=2.4,<3",
     "pre-commit>=4.0,<5",
-    "ruff==0.17.3",
+    "ruff==0.17.8",
     "types-PyYAML",
 ]
 

@@ -350,7 +350,7 @@ def test_metadata_retry_render_and_auto_main(monkeypatch, capsys):
 
     monkeypatch.setattr(sys, "argv", ["flagos-gpu-check"])
     monkeypatch.setattr(gpu_check, "probe_vendor", lambda: "fake")
-    monkeypatch.setattr(gpu_check, "run_vendor_check", lambda _key: result)
+    monkeypatch.setattr(gpu_check, "run_vendor_check", lambda *args, **kwargs: result)
     assert gpu_check.main() == 0
     assert "no supported vendor" in capsys.readouterr().err
 

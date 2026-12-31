@@ -104,7 +104,12 @@ class GPUCheckTest(unittest.TestCase):
         return status, stdout.getvalue(), stderr.getvalue()
 
     def test_allowed_gpu_ids(self):
-        status, out, _ = self.call_main(["--format", "json", "--allowed-gpus", "1,3"])
+        status, out, err = self.call_main(
+            ["--format", "json", "--allowed-gpus", "1,3", "--verbose"]
+        )
+        self.assertIn("Sample 3/3", err)
+        self.assertIn("Compute %", err)
+        self.assertIn("candidates=[1]", err)
         self.assertEqual(status, 0)
         self.assertEqual(json.loads(out)["available_gpus"], "1")
         with self.assertRaises(SystemExit):

@@ -1701,17 +1701,31 @@ class FlagTrainWorkflowTest(unittest.TestCase):
                     text=True,
                 )
 
-            self.assertIn('--allowed-gpus "$ALLOWED_GPUS"', script)
+            self.assertIn('--allowed-gpus "${ALLOWED_GPUS}"', script)
             completed = run_check(script)
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertIn("AVAILABLE_GPUS=8", github_env.read_text().splitlines())
+            self.assertIn("[GPU check] GPU availability check JSON:", completed.stdout)
+            self.assertIn(json.dumps(result), completed.stdout)
+            self.assertIn("Configured test_gpus allowlist: 8,9", completed.stdout)
+            self.assertIn("Final AVAILABLE_GPUS=8", completed.stdout)
+            github_env.write_text("")
+            p800 = script.replace("8,9", "").replace("TsingMicro", "KunLunXin")
+            completed = run_check(p800)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("[GPU check] Available GPUs: 0,8,10", completed.stdout)
+            self.assertIn("KunLunXin skips GPU 0; using GPUs: 8,10", completed.stdout)
+            self.assertIn("Final AVAILABLE_GPUS=8,10", completed.stdout)
+            self.assertIn("AVAILABLE_GPUS=8,10", github_env.read_text().splitlines())
             for command in (
                 script.replace("8,9", "1,2"),
                 script.replace("8,9", "0").replace("TsingMicro", "KunLunXin"),
                 script.replace("GPU_RC=$?", "GPU_RC=1"),
             ):
                 github_env.write_text("")
-                self.assertNotEqual(run_check(command).returncode, 0)
+                completed = run_check(command)
+                self.assertNotEqual(completed.returncode, 0)
+                self.assertIn("[GPU check] ERROR:", completed.stdout)
                 self.assertNotIn("AVAILABLE_GPUS=", github_env.read_text())
 
 

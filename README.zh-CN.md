@@ -492,6 +492,7 @@ flagos-psum-web --raw-dir /path/to/platform-results \
 | `-f, --format json` | 在标准输出中生成单个 JSON 文档，适合直接解析或重定向。 |
 | `-f, --format yaml` | 在标准输出中生成单个 YAML 文档。 |
 | `-o, --output PATH` | 不输出到标准输出，而是将相同的最终文档以任意格式写入 UTF-8 文件。 |
+| `--verbose` | 向标准错误输出阈值、每轮逐卡显存、计算利用率和候选 ID。ops-test 默认开启。 |
 | `--allowed-gpus 0,1` | 每次采样只允许指定的设备 ID 通过，多个 ID 用逗号分隔。 |
 | `--vendor VENDOR` | 跳过自动检测，强制使用下表中受支持的厂商键。 |
 | `-h, --help` | 显示帮助信息并退出。 |

@@ -942,13 +942,20 @@ def _utilization(key, env, count):
     return values
 
 
-def run_vendor_check(key, allowed=None):
+def run_vendor_check(key, allowed=None, *, verbose=False):
     """Only return IDs that qualified throughout the confirmation window."""
     vendor = VENDORS[key]
     env = _vendor_env(key)
     unit = vendor["unit"]
     count = vendor["detect"](env)
     metadata = probe_accelerator_metadata(key)
+    if verbose:
+        eprint(
+            f"[GPU check] {key}: free >= {MEM_THRESHOLD} MiB, used <= {MAX_MEMORY_PERCENT}%, "
+            f"compute <= {MAX_UTIL_PERCENT}% where supported, "
+            f"{CONFIRMATIONS} samples at {SAMPLE_INTERVAL}s intervals, "
+            f"retry {SLEEP_TIME}s, timeout {MAX_WAIT}s"
+        )
     deadline = time.monotonic() + MAX_WAIT
     waited = 0.0
     candidates = None
@@ -963,6 +970,21 @@ def run_vendor_check(key, allowed=None):
             and (candidates is None or i in candidates)
             and (utilization is None or utilization.get(i, 101) <= MAX_UTIL_PERCENT)
         ]
+        if verbose:
+            eprint(
+                f"[GPU check] Sample {streak + 1}/{CONFIRMATIONS}: "
+                f"memory-qualified IDs={memory_ids}, candidates={available}"
+            )
+            eprint(_table_header(unit) + "   Used %   Compute %")
+            for gpu in gpus:
+                i = gpu["index"]
+                total, used = gpu["total"], gpu["used"]
+                percent = f"{100 * used / total:.2f}" if total else "N/A"
+                compute = (utilization or {}).get(i, "N/A")
+                eprint(
+                    _table_row(i, total, used, gpu["free"])
+                    + f" {percent:>8} {compute:>11}"
+                )
         streak = streak + 1 if available else 0
         candidates = set(available) if available else None
         remaining = min(MAX_WAIT - waited, deadline - time.monotonic())
@@ -1062,6 +1084,11 @@ def main():
     parser.add_argument(
         "--allowed-gpus", help="limit candidates to these comma-separated device IDs"
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="print limits and per-device samples to stderr",
+    )
     args = parser.parse_args()
 
     if args.vendor:
@@ -1072,13 +1099,13 @@ def main():
             eprint("Error: no supported vendor GPU detected on this host.")
             return 1
 
+    allowed = None
+    if args.allowed_gpus is not None:
+        if not re.fullmatch(r"[0-9]+(?:,[0-9]+)*", args.allowed_gpus):
+            parser.error("--allowed-gpus requires comma-separated device IDs")
+        allowed = set(map(int, args.allowed_gpus.split(",")))
     try:
-        if args.allowed_gpus is not None:
-            if not re.fullmatch(r"[0-9]+(?:,[0-9]+)*", args.allowed_gpus):
-                parser.error("--allowed-gpus requires comma-separated device IDs")
-            result = run_vendor_check(key, set(map(int, args.allowed_gpus.split(","))))
-        else:
-            result = run_vendor_check(key)
+        result = run_vendor_check(key, allowed, verbose=args.verbose)
     except VendorCheckError:
         return 1
 

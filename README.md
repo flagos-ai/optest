@@ -543,6 +543,7 @@ when a specific implementation must be checked.
 | `-f, --format json` | A single JSON document on stdout, suitable for direct parsing or redirection. |
 | `-f, --format yaml` | A single YAML document on stdout. |
 | `-o, --output PATH` | Write the same final document to a UTF-8 file instead of stdout, in any format. |
+| `--verbose` | Print limits, per-device memory and compute utilization, and candidate IDs for every sample to stderr. Enabled by ops-test. |
 | `--allowed-gpus 0,1` | Restrict every sample to the listed comma-separated device IDs. |
 | `--vendor VENDOR` | Skip auto-detection and force a supported vendor key below. |
 | `-h, --help` | Show command help. |

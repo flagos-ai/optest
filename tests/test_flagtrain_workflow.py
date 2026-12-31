@@ -764,6 +764,17 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             completed.stderr,
         )
 
+    def test_package_download_timeouts(self):
+        job = self.workflow["jobs"]["test-container"]
+        upgrade = next(
+            step
+            for step in job["steps"]
+            if step.get("name") == "Upgrade configured packages (FlagTree, FlagGems)"
+        )
+        self.assertEqual(job["env"]["UV_HTTP_TIMEOUT"], "300")
+        self.assertEqual(job["env"]["PIP_DEFAULT_TIMEOUT"], "120")
+        self.assertNotIn("timeout-minutes", upgrade)
+
     def test_gpu_probe_precedes_vendor_dependency_install(self):
         steps = self.workflow["jobs"]["test-container"]["steps"]
         names = [step.get("name") for step in steps]

@@ -58,19 +58,44 @@ def capture(request, tmp_path, monkeypatch):
     monkeypatch.setattr(
         gpu_check.shutil, "which", lambda *args, **kwargs: "/captured/tool"
     )
-    monkeypatch.setattr(gpu_check, "MAX_WAIT", 0)
+    monkeypatch.setattr(gpu_check.time, "sleep", lambda seconds: None)
+    if data["vendor"] == "amd":
+        # Keep the original busy snapshot and its legacy output for comparison.
+        monkeypatch.setattr(gpu_check, "MAX_WAIT", 1)
     return data
 
 
 def test_live_metadata_and_memory(capture):
-    result = gpu_check.run_vendor_check(capture["vendor"])
+    key = capture["vendor"]
+    count = capture["expected"]["device_count"]
+    assert gpu_check._utilization(key, {}, count) == dict.fromkeys(
+        range(count), 100 if key == "amd" else 0
+    )
+    if key == "amd":
+        rows, ids = gpu_check.VENDORS[key]["sample"]({}, count)
+        assert not ids
+        assert [row["used"] for row in rows] == [
+            g["used"] for g in capture["expected"]["gpus"]
+        ]
+        with pytest.raises(gpu_check.VendorCheckError):
+            gpu_check.run_vendor_check(key)
+        return
+    result = gpu_check.run_vendor_check(key)
     assert result == capture["expected"]
+    if key == "tsingmicro":
+        assigned = gpu_check.run_vendor_check(key, set(range(16)))
+        assert assigned["available_gpus"] == "4,9,10,11,12,13,14,15"
 
 
 @pytest.mark.parametrize("fmt", ["text", "json", "yaml"])
 def test_live_cli_documents(capture, fmt, capsys, tmp_path):
     argv = ["flagos-gpu-check", "--vendor", capture["vendor"], "--format", fmt]
     with mock.patch.object(sys, "argv", argv):
+        if capture["vendor"] == "amd":
+            assert gpu_check.main() == 1
+            stdout, stderr = capsys.readouterr()
+            assert not stdout and "Timed out" in stderr
+            return
         assert gpu_check.main() == 0
     stdout, stderr = capsys.readouterr()
     assert stderr == ""

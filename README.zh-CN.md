@@ -462,11 +462,23 @@ flagos-psum-web --raw-dir /path/to/platform-results \
 ### 用途与行为
 
 `flagos-gpu-check` 是面向所有受支持加速器厂商的统一安装命令。它会检测主机厂商、
-查询设备显存，在没有设备具备足够空闲显存时等待，并返回可用于测试调度的设备 ID。
+每隔 5 秒采样一次。仅返回连续 3 次均满足以下条件的设备 ID。
 
-当设备至少有 30,000 MiB 空闲显存时，即视为可用。如果没有设备达到该阈值，
-命令会每 120 秒重试一次，最长等待 600 秒，并在超时后以非零状态退出。
-这些值目前固定在实现中，尚未作为命令行参数开放。
+- 剩余显存 ≥ 30,000 MiB
+- 已用显存占总显存的比例 ≤ 15%
+- 计算利用率 ≤ 10%
+
+已配置后端的 12 个厂商均从管理工具读取利用率。读取失败或表格不完整时，
+本次采样不通过。Sunrise 暂时仅检查显存。显存表展示最后一次采样，
+`available_gpus` 仅包含连续 3 次均通过的 ID。
+
+没有符合条件的设备时，等待 120 秒再重新检测。600 秒的等待预算包含连续采样间隔，
+超时以非零状态退出。检测不会锁定设备，其他任务仍可能在检测后占用设备。
+
+工作流将 `test_gpus` 作为允许使用的 ID 范围。TX8110 仅允许使用 0–15 号芯片。
+例如，4 和 16 同时通过时只调度 4，仅 16 通过时继续等待。
+已用 8,224 MiB、总量 65,536 MiB 的芯片占用率为 12.55%，符合统一的 15% 显存上限。
+昆仑芯在调度前还会排除 0 号卡。检测失败或最终列表为空时停止任务。
 
 自动检测会先查找厂商专用的 `/dev` 节点，再确认该厂商的管理命令位于 `PATH` 中。
 设备节点是主要判断依据，因为有些厂商会提供与 NVIDIA 兼容的命令 shim。
@@ -480,6 +492,8 @@ flagos-psum-web --raw-dir /path/to/platform-results \
 | `-f, --format json` | 在标准输出中生成单个 JSON 文档，适合直接解析或重定向。 |
 | `-f, --format yaml` | 在标准输出中生成单个 YAML 文档。 |
 | `-o, --output PATH` | 不输出到标准输出，而是将相同的最终文档以任意格式写入 UTF-8 文件。 |
+| `--verbose` | 向标准错误输出阈值、每轮逐卡显存、计算利用率和候选 ID。ops-test 默认开启。 |
+| `--allowed-gpus 0,1` | 每次采样只允许指定的设备 ID 通过，多个 ID 用逗号分隔。 |
 | `--vendor VENDOR` | 跳过自动检测，强制使用下表中受支持的厂商键。 |
 | `-h, --help` | 显示帮助信息并退出。 |
 
@@ -1112,7 +1126,7 @@ Dockerfile 自带 Hygon、MThreads 和 Ascend 的运行时准备，避免影响�
 | `container_volumes` | 挂载到作业容器中的主机路径。 |
 | `container_options` | 设备映射、权限、IPC、共享内存和其他容器运行时选项。 |
 | `deps.<package>` | 合并到通用升级映射中的硬件专用 package 默认值。 |
-| `test_gpus` | 可选的设备 ID 覆盖项；省略时由 `flagos-gpu-check` 提供可用设备。 |
+| `test_gpus` | 可选的设备 ID 允许列表，与 `flagos-gpu-check` 检测通过的 ID 取交集。 |
 | `test_env` | 注入算子测试步骤的环境变量。 |
 | `output_base_dir` | 结果目录和归档文件的基础目录。 |
 
@@ -1134,7 +1148,7 @@ MLU590-M9DE/寒武纪、P800/昆仑芯、W7900D/AMD、TX8110/清微智能和 S60
 | `MLU590-M9DE` | Cambricon | `mlu590-m9de-flaggems-weekly` | 镜像自带 | 自动检测 | `/data/github-outputs` |
 | `P800` | KunLunXin | `p800-flaggems-weekly` | `flagtree-kunlunxin` | 自动检测 | `/data/github-outputs` |
 | `W7900D` | AMD | `w7900d-flaggems-weekly` | `flagtree-amd` | 自动检测 | `/data/github-outputs` |
-| `TX8110` | TsingMicro | `tx8110-flaggems-weekly` | `flagtree-tsingmicro` | `0-15`（覆盖） | `/data/github-outputs` |
+| `TX8110` | TsingMicro | `tx8110-flaggems-weekly` | `flagtree-tsingmicro` | `0-15`（允许范围） | `/data/github-outputs` |
 | `S60` | Enflame | `s60-flaggems-weekly` | `flagtree-enflame` | 自动检测 | `/data/github-outputs` |
 
 当前所有后端都使用容器，工作流始终会调用 `flagos-gpu-check`。仓库专用策略应保留在

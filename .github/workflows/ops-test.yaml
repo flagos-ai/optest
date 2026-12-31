@@ -821,16 +821,19 @@ jobs:
       - name: Check GPU availability
         shell: bash --login -e -o pipefail {0}
         run: |
-          echo "[GPU check] Running GPU availability check script: flagos-gpu-check --format json"
-          # Use JSON output and parse it with python3 (stdlib) instead of
-          # grepping text: in --format json mode the command prints ONLY the
-          # JSON document to stdout (progress tables and the vendor line go to
-          # stderr, still visible in the step log), so parsing is exact and
-          # robust against formatting changes.
+          ALLOWED_GPUS="${{ matrix.test_gpus }}"
+          GPU_ARGS=(--format json --verbose)
+          if [ -n "${ALLOWED_GPUS}" ]; then
+            echo "[GPU check] Configured test_gpus allowlist: ${ALLOWED_GPUS}"
+            GPU_ARGS+=(--allowed-gpus "${ALLOWED_GPUS}")
+          fi
+          echo "[GPU check] Running GPU availability check script: flagos-gpu-check ${GPU_ARGS[*]}"
+          # Capture only the JSON. Per-sample diagnostics stay visible on stderr.
           set +e
-          GPU_JSON=$(flagos-gpu-check --format json)
+          GPU_JSON=$(flagos-gpu-check "${GPU_ARGS[@]}")
           GPU_RC=$?
           set -e
+          echo "[GPU check] Exit code: ${GPU_RC}"
           if [ -n "${GPU_JSON}" ]; then
             echo "[GPU check] GPU availability check JSON:"
             echo "${GPU_JSON}"
@@ -842,7 +845,12 @@ jobs:
           import os
           import sys
 
-          data = json.load(sys.stdin)
+          try:
+              data = json.load(sys.stdin)
+          except json.JSONDecodeError as exc:
+              sys.exit(f"[GPU check] ERROR: invalid GPU-check JSON: {exc}")
+          if not isinstance(data, dict):
+              sys.exit("[GPU check] ERROR: expected a JSON object.")
           fields = {
               "FLAGOS_GPU_VENDOR": data.get("vendor"),
               "FLAGOS_GPU_DEVICE": data.get("device"),
@@ -862,30 +870,28 @@ jobs:
           else
             echo "[GPU check] Metadata unavailable; GPU check returned no JSON."
           fi
-          if [ -n "${{ matrix.test_gpus }}" ]; then
-            # A backend can deliberately override the detected GPUs. The check
-            # still runs for logging and metadata, but its result does not gate
-            # tests when an explicit list is configured.
-            AVAILABLE_GPUS="${{ matrix.test_gpus }}"
-            echo "[GPU check] Using configured test_gpus override: ${AVAILABLE_GPUS}"
-          else
-            # Capture the exit code explicitly (instead of relying on set -e)
-            # so a failure is reported clearly before we stop. A failed GPU
-            # check means we have no reliable GPU list, so the job must exit 1.
-            if [ "${GPU_RC}" -ne 0 ]; then
-              echo "[GPU check] ERROR: 'flagos-gpu-check' failed with exit code ${GPU_RC}."
-              exit 1
-            fi
-            # Extract available_gpus (a CSV string, e.g. "0,1,2") from the JSON.
-            # A parse failure or empty list exits 1 (handled via PARSE_RC).
-            set +e
-            AVAILABLE_GPUS=$(printf '%s' "${GPU_JSON}" | python3 -c 'import json, sys; v = str(json.load(sys.stdin).get("available_gpus", "")).strip(); print(v) if v else sys.exit("[GPU check] ERROR: JSON contains no available_gpus.")')
-            PARSE_RC=$?
-            set -e
-            if [ "${PARSE_RC}" -ne 0 ]; then
-              echo "[GPU check] ERROR: failed to parse available_gpus from GPU-check JSON (rc=${PARSE_RC})."
-              exit 1
-            fi
+          if [ "${GPU_RC}" -ne 0 ]; then
+            echo "[GPU check] ERROR: 'flagos-gpu-check' failed with exit code ${GPU_RC}."
+            exit 1
+          fi
+          # Extract available_gpus and enforce the assignment before vendor filtering.
+          set +e
+          AVAILABLE_GPUS=$(printf '%s' "${GPU_JSON}" | python3 -c '
+          import json, re, sys
+
+          value = json.load(sys.stdin).get("available_gpus")
+          if not value:
+              sys.exit("[GPU check] ERROR: JSON contains no available_gpus.")
+          if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:,[0-9]+)*", value):
+              sys.exit(f"[GPU check] ERROR: invalid available_gpus: {value!r}")
+          allowed = set(sys.argv[1].split(",")) if sys.argv[1] else None
+          print(",".join(i for i in value.split(",") if allowed is None or i in allowed))
+          ' "${ALLOWED_GPUS}")
+          PARSE_RC=$?
+          set -e
+          if [ "${PARSE_RC}" -ne 0 ]; then
+            echo "[GPU check] ERROR: failed to parse available_gpus from GPU-check JSON (rc=${PARSE_RC})."
+            exit 1
           fi
           echo "[GPU check] Available GPUs: ${AVAILABLE_GPUS}"
           if [ "${{ matrix.vendor }}" = "KunLunXin" ]; then
@@ -905,6 +911,11 @@ jobs:
             ')
             echo "[GPU check] KunLunXin skips GPU 0; using GPUs: ${AVAILABLE_GPUS}"
           fi
+          if [ -z "${AVAILABLE_GPUS}" ]; then
+            echo "[GPU check] ERROR: no eligible GPUs remain after assignment and vendor filtering."
+            exit 1
+          fi
+          echo "[GPU check] Final AVAILABLE_GPUS=${AVAILABLE_GPUS}"
           echo "AVAILABLE_GPUS=${AVAILABLE_GPUS}" >> "$GITHUB_ENV"
       - name: Install target repository and dependencies
         env: ${{ fromJSON(matrix.test_env) }}

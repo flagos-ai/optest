@@ -1655,7 +1655,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             self.assertIn("FLAGOS_GPU_VENDOR=nvidia", exported)
             self.assertIn("FLAGOS_GPU_DRIVER=", exported)
 
-    def test_configured_test_gpus_override_detected_devices(self):
+    def test_configured_test_gpus_limit_detected_devices(self):
         steps = self.workflow["jobs"]["test-container"]["steps"]
         script = next(
             step["run"]
@@ -1676,7 +1676,7 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             "driver": "1.0",
             "runtime": "tsingmicro",
             "runtime_version": "1.0",
-            "available_gpus": "0,1",
+            "available_gpus": "0,8,10",
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1687,27 +1687,46 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             )
             gpu_check.chmod(0o755)
             github_env = root / "github-env"
-            completed = subprocess.run(
-                ["bash", "-e", "-o", "pipefail", "-c", script],
-                check=False,
-                capture_output=True,
-                env={
-                    **os.environ,
-                    "GITHUB_ENV": str(github_env),
-                    "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
-                },
-                text=True,
-            )
 
+            def run_check(command):
+                return subprocess.run(
+                    ["bash", "-e", "-o", "pipefail", "-c", command],
+                    check=False,
+                    capture_output=True,
+                    env={
+                        **os.environ,
+                        "GITHUB_ENV": str(github_env),
+                        "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                    },
+                    text=True,
+                )
+
+            self.assertIn('--allowed-gpus "${ALLOWED_GPUS}"', script)
+            completed = run_check(script)
             self.assertEqual(completed.returncode, 0, completed.stderr)
-            self.assertIn(
-                "[GPU check] Using configured test_gpus override: 8,9",
-                completed.stdout,
-            )
-            self.assertIn(
-                "AVAILABLE_GPUS=8,9",
-                github_env.read_text(encoding="utf-8").splitlines(),
-            )
+            self.assertIn("AVAILABLE_GPUS=8", github_env.read_text().splitlines())
+            self.assertIn("[GPU check] GPU availability check JSON:", completed.stdout)
+            self.assertIn(json.dumps(result), completed.stdout)
+            self.assertIn("Configured test_gpus allowlist: 8,9", completed.stdout)
+            self.assertIn("Final AVAILABLE_GPUS=8", completed.stdout)
+            github_env.write_text("")
+            p800 = script.replace("8,9", "").replace("TsingMicro", "KunLunXin")
+            completed = run_check(p800)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertIn("[GPU check] Available GPUs: 0,8,10", completed.stdout)
+            self.assertIn("KunLunXin skips GPU 0; using GPUs: 8,10", completed.stdout)
+            self.assertIn("Final AVAILABLE_GPUS=8,10", completed.stdout)
+            self.assertIn("AVAILABLE_GPUS=8,10", github_env.read_text().splitlines())
+            for command in (
+                script.replace("8,9", "1,2"),
+                script.replace("8,9", "0").replace("TsingMicro", "KunLunXin"),
+                script.replace("GPU_RC=$?", "GPU_RC=1"),
+            ):
+                github_env.write_text("")
+                completed = run_check(command)
+                self.assertNotEqual(completed.returncode, 0)
+                self.assertIn("[GPU check] ERROR:", completed.stdout)
+                self.assertNotIn("AVAILABLE_GPUS=", github_env.read_text())
 
 
 if __name__ == "__main__":

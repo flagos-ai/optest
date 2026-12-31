@@ -318,6 +318,7 @@ def test_metadata_retry_render_and_auto_main(monkeypatch, capsys):
             "runtime_version": None,
         },
     )
+    monkeypatch.setattr(gpu_check.time, "sleep", lambda _seconds: None)
     result = gpu_check.run_vendor_check("fake")
     assert result["device_count"] == 1
     assert "unknown" in gpu_check.render_text(result)
@@ -349,7 +350,7 @@ def test_metadata_retry_render_and_auto_main(monkeypatch, capsys):
 
     monkeypatch.setattr(sys, "argv", ["flagos-gpu-check"])
     monkeypatch.setattr(gpu_check, "probe_vendor", lambda: "fake")
-    monkeypatch.setattr(gpu_check, "run_vendor_check", lambda _key: result)
+    monkeypatch.setattr(gpu_check, "run_vendor_check", lambda *args, **kwargs: result)
     assert gpu_check.main() == 0
     assert "no supported vendor" in capsys.readouterr().err
 
@@ -358,3 +359,68 @@ def test_metadata_retry_render_and_auto_main(monkeypatch, capsys):
         gpu_check, "run_vendor_check", mock.Mock(side_effect=gpu_check.VendorCheckError)
     )
     assert gpu_check.main() == 1
+
+
+def test_memory_limits():
+    assert gpu_check._memory_ok(30000, 0)
+    assert not gpu_check._memory_ok(29999, 0)
+    assert gpu_check._memory_ok(65540, 9831)
+    assert not gpu_check._memory_ok(65540, 9832)
+    assert gpu_check._memory_ok(65536, 8224)
+    assert not gpu_check._memory_ok(81559, 32377)
+
+
+def test_confirm_same_ids_and_retry_within_assignment(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(gpu_check.time, "sleep", sleeps.append)
+    monkeypatch.setattr(gpu_check, "probe_accelerator_metadata", lambda key: {})
+    vendor = gpu_check.VENDORS["nvidia"]
+    monkeypatch.setitem(vendor, "detect", lambda env: 3)
+    monkeypatch.setitem(vendor, "sample", lambda env, count: ([], [0, 1, 2]))
+    values = iter(
+        [
+            [11, 12, 0],  # Only an unassigned card qualifies.
+            [10, 0, 0],
+            [10, 10.1, 0],
+            [10, 0, 0],
+        ]
+    )
+    monkeypatch.setattr(
+        gpu_check, "_utilization", lambda *args: dict(enumerate(next(values)))
+    )
+    result = gpu_check.run_vendor_check("nvidia", {0, 1})
+    assert result["available_gpus"] == "0"
+    assert sleeps == [120, 5, 5]
+
+
+def test_utilization_read_errors(monkeypatch):
+    monkeypatch.setattr(gpu_check, "_run", _runner(stdout="0MiB / 81920MiB | 0%"))
+    assert gpu_check._utilization("nvidia", {}, 2) == {}
+    monkeypatch.setattr(gpu_check, "_run", _runner(returncode=1))
+    assert gpu_check._utilization("nvidia", {}, 1) == {}
+
+
+def test_sampling_deadline(monkeypatch):
+    monkeypatch.setattr(gpu_check, "probe_accelerator_metadata", lambda key: {})
+    vendor = gpu_check.VENDORS["sunrise"]
+    monkeypatch.setitem(vendor, "detect", lambda env: 1)
+    monkeypatch.setitem(vendor, "sample", lambda env, count: ([], [0]))
+    monkeypatch.setattr(gpu_check, "MAX_WAIT", 0)
+    with pytest.raises(gpu_check.VendorCheckError):
+        gpu_check.run_vendor_check("sunrise")
+
+
+def test_idle_amd_and_reordered_tx_chips(monkeypatch):
+    monkeypatch.setattr(
+        gpu_check,
+        "_run",
+        _runner(stdout='{"card0":{"total memory":68719476736,"used memory":0}}'),
+    )
+    assert gpu_check.sample_amd({}, None)[1] == [0]
+    table = (
+        "| 4 TX8110 | 16 0000:01:00.0 44C 62W / 200W 0M / 65536M 0% |\n"
+        "|          |  1 0000:02:00.0 44C 62W / 200W 2M / 65536M 99% |"
+    )
+    monkeypatch.setattr(gpu_check, "_run", _runner(stdout=table))
+    assert gpu_check.sample_tsingmicro({}, 2)[1] == [16, 1]
+    assert gpu_check._utilization("tsingmicro", {}, 2) == {16: 0, 1: 99}

@@ -47,6 +47,9 @@ def command_runner(outputs):
 
 class GPUCheckTest(unittest.TestCase):
     def setUp(self):
+        sleep = mock.patch.object(gpu_check.time, "sleep")
+        sleep.start()
+        self.addCleanup(sleep.stop)
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
@@ -99,6 +102,19 @@ class GPUCheckTest(unittest.TestCase):
         ):
             status = gpu_check.main()
         return status, stdout.getvalue(), stderr.getvalue()
+
+    def test_allowed_gpu_ids(self):
+        status, out, err = self.call_main(
+            ["--format", "json", "--allowed-gpus", "1,3", "--verbose"]
+        )
+        self.assertIn("used <= 15%, compute <= 10%", err)
+        self.assertIn("Sample 3/3", err)
+        self.assertIn("Compute %", err)
+        self.assertIn("candidates=[1]", err)
+        self.assertEqual(status, 0)
+        self.assertEqual(json.loads(out)["available_gpus"], "1")
+        with self.assertRaises(SystemExit):
+            self.call_main(["--allowed-gpus", "0,bad"])
 
     def test_iluvatar_text_and_independent_versions(self):
         self.install_version("corex", "version.txt", "CoreX Version: 4.5.0\n")
@@ -384,7 +400,7 @@ Available GPUs: 0,1
         run = self.iluvatar_runner()
 
         def without_metadata(cmd, env=None, timeout=None):
-            if cmd == ["ixsmi"]:
+            if cmd == ["ixsmi"] and timeout == 5:
                 return 1, "", "unsupported"
             return run(cmd, env)
 
@@ -436,7 +452,9 @@ Available GPUs: 0,1
         timeouts = []
 
         def track(cmd, env=None, timeout=None):
-            if cmd == ["ixsmi"] or "--query-gpu=driver_version" in cmd:
+            if timeout == 5 and (
+                cmd == ["ixsmi"] or "--query-gpu=driver_version" in cmd
+            ):
                 timeouts.append(timeout)
                 return 124, "", "timed out"
             return run(cmd, env)

@@ -268,6 +268,23 @@ repos:
       S60: {enabled: false}
 
   # =========================================================================
+  FlagTensor:
+    default_branch: main
+    # Use the shared backend images for the initial operator smoke tests.
+    backends:
+      H800: {enabled: false}
+      H100: {enabled: true}
+      910B: {enabled: true}
+      C550: {enabled: true}
+      BW1000: {enabled: true}
+      MTT-S5000: {enabled: true}
+      BI-V150: {enabled: true}
+      PPU-ZW810E: {enabled: true}
+      P800: {enabled: true}
+      MLU590-M9DE: {enabled: false}
+      S60: {enabled: false}
+
+  # =========================================================================
   FlagSparse:
     default_branch: main
     # Enable the seven backends for the gather/spmv_csr smoke test.

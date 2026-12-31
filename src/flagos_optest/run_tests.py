@@ -184,6 +184,7 @@ _KNOWN_LIBS = [
     ("flagrand", "FlagRAND"),
     ("flag_blas", "FlagBLAS"),
     ("flagsparse", "FlagSparse"),
+    ("flagtensor", "FlagTensor"),
     ("flag_gems", "FlagGems"),
 ]
 

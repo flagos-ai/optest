@@ -364,8 +364,9 @@ def test_metadata_retry_render_and_auto_main(monkeypatch, capsys):
 def test_memory_limits():
     assert gpu_check._memory_ok(30000, 0)
     assert not gpu_check._memory_ok(29999, 0)
-    assert gpu_check._memory_ok(65540, 6554)
-    assert not gpu_check._memory_ok(65540, 6555)
+    assert gpu_check._memory_ok(65540, 9831)
+    assert not gpu_check._memory_ok(65540, 9832)
+    assert gpu_check._memory_ok(65536, 8224)
     assert not gpu_check._memory_ok(81559, 32377)
 
 

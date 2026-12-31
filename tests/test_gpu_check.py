@@ -107,6 +107,7 @@ class GPUCheckTest(unittest.TestCase):
         status, out, err = self.call_main(
             ["--format", "json", "--allowed-gpus", "1,3", "--verbose"]
         )
+        self.assertIn("used <= 15%, compute <= 10%", err)
         self.assertIn("Sample 3/3", err)
         self.assertIn("Compute %", err)
         self.assertIn("candidates=[1]", err)

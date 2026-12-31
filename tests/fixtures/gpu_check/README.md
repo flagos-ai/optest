@@ -27,12 +27,12 @@ Enflame capture to cover the device-count regression.
 | AMD | W7900D | 8 | 6.16.13 | rocm | 7.2.3 |
 | T-Head | PPU-ZW810E | 16 | 1.3.2-d7f5a2 | ppu | 2.1.0-a5f865 |
 
-The original captures predate the 10% memory and compute limits. AMD and
-TsingMicro retain their historical expected documents for reference. Both
-snapshots now time out because every device exceeds 10% memory usage. AMD
-also reports 100% compute utilization. Replay checks these failures and the
-parsed utilization values for all twelve vendors. Successful cases replay the
-same snapshot three times with sleep mocked.
+Replay checks utilization for all twelve vendors using a 15% memory limit
+and a 10% compute limit. The AMD snapshot times out because every card exceeds
+both limits. Its historical output is retained for comparison. On TX8110, chips
+using 8,224 of 65,536 MiB pass the shared memory limit. Intersecting the result
+with IDs 0–15 leaves 4 and 9–15. Successful cases replay the same snapshot
+three times with sleep mocked.
 
 Ascend, AMD and T-Head were rechecked after their bastion access was restored.
 CANN 9 uses the distribution manifest `share/info/runtime/version.info`; the

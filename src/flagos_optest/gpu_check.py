@@ -54,7 +54,7 @@ if __package__:
 else:
     from gpu_metadata import VENDOR_NAMES, collect_metadata  # type: ignore[no-redef]
 
-MAX_MEMORY_PERCENT = 10
+MAX_MEMORY_PERCENT = 15
 MAX_UTIL_PERCENT = 10
 CONFIRMATIONS = 3
 SAMPLE_INTERVAL = 5

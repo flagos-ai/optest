@@ -512,7 +512,7 @@ flagos-psum-web --raw-dir /path/to/platform-results \
 `flagos-gpu-check` is a unified installed command for all supported
 accelerator vendors. Each returned device must pass three consecutive samples
 five seconds apart. Each sample requires at least 30,000 MiB free, at most
-10% memory used and at most 10% compute utilization. All limits are inclusive.
+15% memory used and at most 10% compute utilization. All limits are inclusive.
 The twelve vendors with configured backends use their management tables.
 A failed or incomplete utilization table disqualifies that sample. Sunrise
 currently checks memory only. The final memory table shows the last sample,
@@ -526,7 +526,8 @@ starting later.
 The workflow passes `test_gpus` as an allowlist. On TX8110 only chips 0–15
 can qualify. For example, if chips 4 and 16 qualify, only 4 is scheduled.
 If only 16 qualifies, the check keeps waiting. At 8,224 MiB used out of
-65,536 MiB, even an assigned chip exceeds 10%. KunlunXin also excludes ID 0
+65,536 MiB, a chip uses 12.55% and passes the shared 15% memory limit.
+KunlunXin also excludes ID 0
 before scheduling. An empty final list or failed check stops the job.
 
 Auto-detection first looks for vendor-specific `/dev` nodes and confirms the

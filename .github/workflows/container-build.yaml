@@ -426,7 +426,7 @@ jobs:
 
       - name: Upload image record
         if: ${{ steps.push.outcome == 'success' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: image-record-${{ steps.record.outputs.slug }}
           path: /tmp/image-records/${{ steps.record.outputs.slug }}.json

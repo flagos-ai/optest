@@ -771,10 +771,9 @@ class FlagTrainWorkflowTest(unittest.TestCase):
             for step in job["steps"]
             if step.get("name") == "Upgrade configured packages (FlagTree, FlagGems)"
         )
-        self.assertEqual(job["env"]["UV_HTTP_TIMEOUT"], "600")
+        self.assertEqual(job["env"]["UV_HTTP_TIMEOUT"], "300")
         self.assertEqual(job["env"]["PIP_DEFAULT_TIMEOUT"], "120")
-        self.assertEqual(upgrade["timeout-minutes"], 15)
-        self.assertGreater(job["timeout-minutes"], upgrade["timeout-minutes"])
+        self.assertNotIn("timeout-minutes", upgrade)
 
     def test_gpu_probe_precedes_vendor_dependency_install(self):
         steps = self.workflow["jobs"]["test-container"]["steps"]
